@@ -1,0 +1,220 @@
+# Datenformat
+
+## Grundsätze
+
+- **Markdown ist die Quelle der Wahrheit.** Jede Notiz ist eine `.md`-Datei mit YAML-Frontmatter und lesbarem Text.
+- **UTF-8, LF, ein abschließender Zeilenumbruch.** Beim Speichern normalisiert.
+- **PDFs bleiben unverändert.** Annotationen liegen in einer eigenen Datei daneben.
+- **Ordner und Dateinamen sind stabil.** Umbenennen in der App ändert den Anzeigenamen im Frontmatter, nicht den Pfad.
+- **Alles ist optional lesbar.** Ohne OpenStudy bleiben Notizen, Skripte und Karten verständlich.
+
+## Ordnerstruktur
+
+```
+OpenStudy-Daten/
+├── 2026-WS/                          Semester (Slug: Jahr + WS/SS)
+│   ├── semester.md                   Metadaten des Semesters
+│   └── lineare-algebra/              Kurs (Slug)
+│       ├── kurs.md                   Metadaten des Kurses
+│       ├── vorlesungen/
+│       │   ├── 01-vektoren/          Vorlesung (Nummer + Slug)
+│       │   │   ├── notiz.md
+│       │   │   ├── skript.pdf
+│       │   │   └── annotationen.json
+│       │   └── 02-matrizen/
+│       │       └── notiz.md
+│       ├── karten/
+│       │   └── karten.json           Karteikarten des Kurses
+│       └── aufgaben.md               Aufgaben und Termine
+└── .openstudy/
+    ├── index.sqlite                  Suchindex, jederzeit neu aufbaubar
+    ├── settings.json                 lokale Einstellungen
+    └── backups/                      automatische Sicherungen
+```
+
+Der Datenordner ist frei wählbar. Standard ist `~/Documents/OpenStudy`.
+
+## Frontmatter
+
+### `semester.md`
+
+```yaml
+---
+schema: openstudy/semester@1
+title: Wintersemester 2026/27
+slug: 2026-WS
+start: 2026-10-01
+end: 2027-03-31
+created: 2026-11-30T10:00:00+01:00
+updated: 2026-11-30T10:00:00+01:00
+---
+```
+
+### `kurs.md`
+
+```yaml
+---
+schema: openstudy/course@1
+title: Lineare Algebra I
+slug: lineare-algebra
+semester: 2026-WS
+lecturer: Prof. Dr. Beispiel
+credits: 8
+color: "#206A4F"
+created: 2026-11-30T10:00:00+01:00
+updated: 2026-11-30T10:00:00+01:00
+---
+```
+
+### `notiz.md`
+
+```yaml
+---
+schema: openstudy/note@1
+title: Vektoren und Räume
+slug: 01-vektoren
+course: lineare-algebra
+semester: 2026-WS
+lecture: 1
+tags: [definition, klausurrelevant]
+created: 2026-11-30T10:00:00+01:00
+updated: 2026-11-30T10:42:00+01:00
+---
+
+# Vektoren und Räume
+
+Ein Vektorraum über einem Körper $K$ ist eine Menge $V$ mit …
+```
+
+Regeln:
+
+- `schema` erlaubt spätere Migrationen.
+- `slug` bleibt beim Umbenennen stabil.
+- `tags` sind eine Liste kleingeschriebener Begriffe.
+- Der Markdown-Text enthält keine HTML-Blöcke; Formeln als `$…$`/`$$…$$`, Code als Fenced Blocks.
+
+## Annotationen
+
+`annotationen.json` liegt neben der PDF und beschreibt nur Markierungen – nie die PDF selbst.
+
+```json
+{
+  "schema": "openstudy/annotations@1",
+  "file": "skript.pdf",
+  "pageCount": 42,
+  "highlights": [
+    {
+      "id": "01J8Z3K4T7",
+      "page": 7,
+      "rects": [
+        { "x": 0.12, "y": 0.31, "w": 0.54, "h": 0.02 }
+      ],
+      "color": "yellow",
+      "text": "Ein Vektorraum ist eine Menge mit zwei Verknüpfungen.",
+      "comment": "Definition aus der Vorlesung",
+      "created": "2026-11-30T11:00:00+01:00",
+      "updated": "2026-11-30T11:02:00+01:00"
+    }
+  ],
+  "ink": []
+}
+```
+
+- Koordinaten sind relativ zur Seite (`0…1`), damit Zoom und Fenstergröße keine Rolle spielen.
+- `ink` ist für Handschrift reserviert (Phase 5) und bleibt zunächst leer.
+- Geht die JSON verloren, bleibt die PDF nutzbar; nur die Markierungen fehlen.
+
+## Karteikarten
+
+`karten/karten.json` bündelt die Karten eines Kurses.
+
+```json
+{
+  "schema": "openstudy/cards@1",
+  "cards": [
+    {
+      "id": "01J8Z4M2Q9",
+      "front": "Was ist ein Vektorraum?",
+      "back": "Eine Menge V über einem Körper K mit Addition und skalarer Multiplikation, die die Vektorraumaxiome erfüllt.",
+      "tags": ["definition"],
+      "source": {
+        "note": "vorlesungen/01-vektoren/notiz.md",
+        "highlight": null
+      },
+      "created": "2026-11-30T11:10:00+01:00",
+      "fsrs": {
+        "due": "2026-12-01T08:00:00+01:00",
+        "stability": 2.4,
+        "difficulty": 4.1,
+        "reps": 1,
+        "lapses": 0,
+        "state": "review"
+      }
+    }
+  ]
+}
+```
+
+- `source` hält fest, woher die Karte stammt – dadurch bleibt der Bezug zur Notiz erhalten.
+- Der FSRS-Zustand ist pro Karte gespeichert, nicht in der Datenbank. Ein Neuaufbau des Index verliert keinen Lernfortschritt.
+
+## Aufgaben
+
+`aufgaben.md` ist eine normale Markdown-Datei mit Aufgabenliste:
+
+```markdown
+# Aufgaben
+
+- [ ] Übungsblatt 3 abgeben · 2026-12-04
+- [x] Vorlesung 2 nachbereiten
+```
+
+Termine werden als ISO-Datum hinter dem Mittelpunkt erkannt. Das Format bleibt bewusst menschlich lesbar.
+
+## Index
+
+`.openstudy/index.sqlite` ist wegwerfbar. Tabellen (geplant):
+
+| Tabelle | Inhalt |
+| --- | --- |
+| `notes` | Pfad, Titel, Kurs, Semester, Zeitstempel, Hash |
+| `notes_fts` | FTS5-Index über Titel und Text |
+| `links` | Verknüpfungen zwischen Notizen |
+| `cards` | Karten-ID, Kurs, Fälligkeit (Spiegel der JSON) |
+| `annotations` | Datei, Seite, Kurztext (Spiegel der JSON) |
+
+Beim Start wird die Dateiversion mit dem Index verglichen (Hash und `updated`). Abweichungen führen zu gezieltem Nachladen oder einem vollständigen Neuaufbau.
+
+## Schreiben und Sichern
+
+1. Inhalt validieren und normalisieren.
+2. `<datei>.tmp` schreiben, `fsync`, atomar umbenennen.
+3. Vorherige Fassung nach `.openstudy/backups/` kopieren (Rotation: 20 pro Datei).
+4. Index aktualisieren.
+
+## Import und Export
+
+Ein OpenStudy-Paket ist ein ZIP:
+
+```
+mein-kurs.openstudy.zip
+├── manifest.json          schema, Titel, Version, Ersteller, Datum
+├── kurs.md
+├── vorlesungen/…
+├── karten/karten.json
+└── README.md              lesbare Beschreibung
+```
+
+Beim Import wird zuerst das Manifest geprüft, dann eine Vorschau gezeigt. Konflikte (gleicher Slug, gleicher Pfad) werden gemeldet, nie still überschrieben.
+
+## Kompatibilität
+
+- **Obsidian:** Notizen lassen sich als Vault öffnen. Wikilinks werden erst ab Phase 1 unterstützt, normale Markdown-Links funktionieren sofort.
+- **VS Code:** reine Markdown-Dateien, keine proprietären Erweiterungen nötig.
+- **Git:** der Datenordner ist ein normales Verzeichnis; `.openstudy/index.sqlite` und Backups gehören in `.gitignore`.
+
+## Offene Punkte
+
+- Ob Notizen zusätzlich eine stabile ID im Frontmatter brauchen (für Umbenennungen ohne Linkbruch).
+- Ob Karten pro Datei oder pro Kurs gebündelt werden (aktuell: pro Kurs).
+- Wie Handschrift in `annotationen.json` abgelegt wird (Phase 5).

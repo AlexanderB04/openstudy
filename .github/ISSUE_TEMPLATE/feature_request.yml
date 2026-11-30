@@ -1,0 +1,52 @@
+name: Funktionswunsch
+description: Eine Idee für OpenStudy.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für die Idee. Bitte beschreibe zuerst das Problem, nicht nur die Lösung – so finden wir den besten Weg.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Welches Problem löst die Idee?
+      description: Was ist heute umständlich oder fehlt?
+      placeholder: Beim Lernen für …
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Deine Idee
+      placeholder: OpenStudy könnte …
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativen
+      description: Wie machst du das heute? Gibt es andere Werkzeuge, die es gut lösen?
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Bereich
+      options:
+        - Notizen
+        - Skripte / PDF
+        - Karteikarten / Lernen
+        - Teilen / Export
+        - Einstellungen / Oberfläche
+        - Dokumentation
+        - Anderes
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Vorab geprüft
+      options:
+        - label: Ich habe nach bestehenden Issues und in der Roadmap gesucht.
+          required: true

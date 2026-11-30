@@ -1,0 +1,154 @@
+{
+  "app": {
+    "name": "OpenStudy",
+    "tagline": "Notizen, Skripte und Lernen an einem Ort.",
+    "phase": "Phase 0 · Fundament"
+  },
+  "common": {
+    "phase": "Phase {{number}}",
+    "planned": "Geplant",
+    "next": "Als Nächstes",
+    "done": "Fertig",
+    "example": "Beispiel",
+    "comingSoon": "Verfügbar in Phase {{number}}"
+  },
+  "nav": {
+    "home": "Start",
+    "study": "Mein Studium",
+    "notes": "Notizen",
+    "scripts": "Skripte",
+    "cards": "Karteikarten",
+    "tasks": "Aufgaben",
+    "roadmap": "Roadmap",
+    "settings": "Einstellungen"
+  },
+  "search": {
+    "placeholder": "Notizen durchsuchen …",
+    "hint": "Kommt in Phase 1"
+  },
+  "sidebar": {
+    "preview": "Vorschau",
+    "empty": "Noch kein Semester angelegt",
+    "emptyHint": "In Phase 1 legst du dein erstes Semester an.",
+    "semester": "Wintersemester 2026/27",
+    "course": "Lineare Algebra I",
+    "lectureA": "01 · Vektoren und Räume",
+    "lectureB": "02 · Matrizen",
+    "sections": "Bereiche"
+  },
+  "theme": {
+    "label": "Design",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "vivid": "Farbig"
+  },
+  "language": {
+    "label": "Sprache"
+  },
+  "welcome": {
+    "eyebrow": "Das Fundament steht",
+    "title": "Willkommen bei OpenStudy.",
+    "subtitle": "Deine Notizen, Skripte und Karteikarten an einem Ort – lokal auf deinem Rechner, als offene Markdown-Dateien, die dir gehören.",
+    "primary": "Was ist geplant?",
+    "secondary": "Einstellungen öffnen",
+    "status": "Version {{version}} · {{platform}}",
+    "note": "Diese Vorschau zeigt das Grundgerüst. Die eigentlichen Funktionen entstehen Schritt für Schritt – ohne Zeitdruck."
+  },
+  "features": {
+    "notes": {
+      "title": "Notizen schreiben",
+      "description": "WYSIWYG wie in Notion, gespeichert als Markdown. Semester, Kurse und Vorlesungen sauber strukturiert."
+    },
+    "scripts": {
+      "title": "Skripte annotieren",
+      "description": "PDFs direkt in OpenStudy lesen, markieren und kommentieren – die Datei bleibt unverändert."
+    },
+    "cards": {
+      "title": "Karteikarten lernen",
+      "description": "Aus Markierungen Karten erzeugen und mit Spaced Repetition wiederholen, bis es sitzt."
+    },
+    "share": {
+      "title": "Notizen teilen",
+      "description": "Als Paket exportieren und per WhatsApp, Mail oder Git weitergeben. Ganz ohne Konto."
+    }
+  },
+  "views": {
+    "notes": {
+      "title": "Notizen",
+      "description": "Der WYSIWYG-Editor mit Markdown-Speicherung entsteht in Phase 1: Semester, Kurse und Vorlesungen, Tags und Volltextsuche."
+    },
+    "scripts": {
+      "title": "Skripte",
+      "description": "PDF-Import, Reader und Annotationen entstehen in Phase 2. Markierungen und Kommentare werden neben der PDF gespeichert."
+    },
+    "cards": {
+      "title": "Karteikarten",
+      "description": "Kartenvorschläge aus deinen Markierungen und Spaced Repetition entstehen in Phase 3."
+    },
+    "tasks": {
+      "title": "Aufgaben",
+      "description": "Aufgaben und Abgabetermine pro Kurs entstehen in Phase 5."
+    }
+  },
+  "roadmap": {
+    "eyebrow": "Plan",
+    "title": "Der Weg zu OpenStudy 1.0",
+    "subtitle": "Jede Phase ist für sich benutzbar. Du bekommst also früh etwas in die Hand, statt monatelang auf „fertig“ zu warten.",
+    "phases": {
+      "foundation": {
+        "title": "Fundament",
+        "description": "Tauri, React, drei Themes, Deutsch/Englisch, CI und eine klare Projektstruktur."
+      },
+      "notes": {
+        "title": "Notizen",
+        "description": "Semester, Kurse und Vorlesungen anlegen, WYSIWYG-Editor, Tags, Volltextsuche und automatische Backups."
+      },
+      "scripts": {
+        "title": "Skripte",
+        "description": "PDF-Import, Reader, Textmarker und Kommentare, verknüpft mit den passenden Notizen."
+      },
+      "study": {
+        "title": "Lernen",
+        "description": "Karteikarten automatisch vorschlagen, Lernmodus mit FSRS, Fortschritt und Statistik."
+      },
+      "share": {
+        "title": "Teilen",
+        "description": "Export als Markdown-Paket oder PDF, Import und Versand per WhatsApp und Co."
+      },
+      "polish": {
+        "title": "Feinschliff",
+        "description": "Handschrift auf PDFs, Aufgaben und Deadlines, Literaturverwaltung und Onboarding."
+      }
+    }
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "subtitle": "Aussehen, Sprache und Speicherort.",
+    "appearance": {
+      "title": "Erscheinungsbild",
+      "description": "Drei Themes – hell, dunkel oder farbig."
+    },
+    "language": {
+      "title": "Sprache",
+      "description": "Die Oberfläche ist zweisprachig; Code und Dateiformate bleiben auf Englisch."
+    },
+    "data": {
+      "title": "Datenordner",
+      "description": "Hier liegen deine Notizen, Skripte und Karteikarten.",
+      "path": "~/Documents/OpenStudy",
+      "button": "Ordner wählen",
+      "hint": "Wählbar ab Phase 1"
+    },
+    "about": {
+      "title": "Über OpenStudy",
+      "description": "Freie Software unter der GPL-3.0-Lizenz.",
+      "version": "Version",
+      "platform": "Plattform",
+      "license": "Lizenz"
+    }
+  },
+  "footer": {
+    "phase": "Phase 0 · Fundament",
+    "madeFor": "Für Studierende gebaut"
+  }
+}

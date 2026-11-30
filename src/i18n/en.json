@@ -1,0 +1,154 @@
+{
+  "app": {
+    "name": "OpenStudy",
+    "tagline": "Notes, scripts and learning in one place.",
+    "phase": "Phase 0 · Foundation"
+  },
+  "common": {
+    "phase": "Phase {{number}}",
+    "planned": "Planned",
+    "next": "Up next",
+    "done": "Done",
+    "example": "Example",
+    "comingSoon": "Available in phase {{number}}"
+  },
+  "nav": {
+    "home": "Home",
+    "study": "My studies",
+    "notes": "Notes",
+    "scripts": "Scripts",
+    "cards": "Flashcards",
+    "tasks": "Tasks",
+    "roadmap": "Roadmap",
+    "settings": "Settings"
+  },
+  "search": {
+    "placeholder": "Search notes …",
+    "hint": "Coming in phase 1"
+  },
+  "sidebar": {
+    "preview": "Preview",
+    "empty": "No semester yet",
+    "emptyHint": "You will create your first semester in phase 1.",
+    "semester": "Winter term 2026/27",
+    "course": "Linear Algebra I",
+    "lectureA": "01 · Vectors and spaces",
+    "lectureB": "02 · Matrices",
+    "sections": "Sections"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "vivid": "Vivid"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "welcome": {
+    "eyebrow": "The foundation is in place",
+    "title": "Welcome to OpenStudy.",
+    "subtitle": "Your notes, scripts and flashcards in one place – local on your computer, as open Markdown files that belong to you.",
+    "primary": "What is planned?",
+    "secondary": "Open settings",
+    "status": "Version {{version}} · {{platform}}",
+    "note": "This preview shows the foundation. The actual features will arrive step by step – without time pressure."
+  },
+  "features": {
+    "notes": {
+      "title": "Write notes",
+      "description": "WYSIWYG like Notion, stored as Markdown. Semesters, courses and lectures neatly structured."
+    },
+    "scripts": {
+      "title": "Annotate scripts",
+      "description": "Read PDFs inside OpenStudy, highlight and comment – the original file stays untouched."
+    },
+    "cards": {
+      "title": "Learn with flashcards",
+      "description": "Turn highlights into cards and review them with spaced repetition until they stick."
+    },
+    "share": {
+      "title": "Share notes",
+      "description": "Export as a package and send it via WhatsApp, mail or Git. No account required."
+    }
+  },
+  "views": {
+    "notes": {
+      "title": "Notes",
+      "description": "The WYSIWYG editor with Markdown storage arrives in phase 1: semesters, courses and lectures, tags and full-text search."
+    },
+    "scripts": {
+      "title": "Scripts",
+      "description": "PDF import, reader and annotations arrive in phase 2. Highlights and comments are stored next to the PDF."
+    },
+    "cards": {
+      "title": "Flashcards",
+      "description": "Card suggestions from your highlights and spaced repetition arrive in phase 3."
+    },
+    "tasks": {
+      "title": "Tasks",
+      "description": "Tasks and due dates per course arrive in phase 5."
+    }
+  },
+  "roadmap": {
+    "eyebrow": "Plan",
+    "title": "The road to OpenStudy 1.0",
+    "subtitle": "Every phase is usable on its own, so you get something in your hands early instead of waiting months for “done”.",
+    "phases": {
+      "foundation": {
+        "title": "Foundation",
+        "description": "Tauri, React, three themes, German/English, CI and a clear project structure."
+      },
+      "notes": {
+        "title": "Notes",
+        "description": "Create semesters, courses and lectures, WYSIWYG editor, tags, full-text search and automatic backups."
+      },
+      "scripts": {
+        "title": "Scripts",
+        "description": "PDF import, reader, highlights and comments, linked to the matching notes."
+      },
+      "study": {
+        "title": "Study",
+        "description": "Automatic card suggestions, a study mode with FSRS, progress and statistics."
+      },
+      "share": {
+        "title": "Share",
+        "description": "Export as a Markdown package or PDF, import and send via WhatsApp and friends."
+      },
+      "polish": {
+        "title": "Polish",
+        "description": "Handwriting on PDFs, tasks and deadlines, bibliography management and onboarding."
+      }
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Appearance, language and storage location.",
+    "appearance": {
+      "title": "Appearance",
+      "description": "Three themes – light, dark or vivid."
+    },
+    "language": {
+      "title": "Language",
+      "description": "The interface is bilingual; code and file formats stay in English."
+    },
+    "data": {
+      "title": "Data folder",
+      "description": "Your notes, scripts and flashcards live here.",
+      "path": "~/Documents/OpenStudy",
+      "button": "Choose folder",
+      "hint": "Selectable from phase 1"
+    },
+    "about": {
+      "title": "About OpenStudy",
+      "description": "Free software under the GPL-3.0 licence.",
+      "version": "Version",
+      "platform": "Platform",
+      "license": "Licence"
+    }
+  },
+  "footer": {
+    "phase": "Phase 0 · Foundation",
+    "madeFor": "Built for students"
+  }
+}

@@ -1,0 +1,141 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter,
+    system-ui, sans-serif;
+  --font-serif:
+    "New York", ui-serif, Georgia, "Iowan Old Style", "Times New Roman", serif;
+
+  --color-bg: var(--os-bg);
+  --color-surface: var(--os-surface);
+  --color-elevated: var(--os-elevated);
+  --color-ink: var(--os-ink);
+  --color-muted: var(--os-muted);
+  --color-line: var(--os-line);
+  --color-accent: var(--os-accent);
+  --color-accent-soft: var(--os-accent-soft);
+  --color-accent-ink: var(--os-accent-ink);
+  --color-warn: var(--os-warn);
+}
+
+:root,
+[data-theme="light"] {
+  --os-bg: #f7f6f2;
+  --os-surface: #ffffff;
+  --os-elevated: #fbfaf7;
+  --os-ink: #1b1d1a;
+  --os-muted: #6c7069;
+  --os-line: #e5e3dc;
+  --os-accent: #206a4f;
+  --os-accent-soft: #e3efe7;
+  --os-accent-ink: #ffffff;
+  --os-warn: #a4551f;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --os-bg: #121412;
+  --os-surface: #191c19;
+  --os-elevated: #1f231f;
+  --os-ink: #edeee8;
+  --os-muted: #a2a79e;
+  --os-line: #2b302b;
+  --os-accent: #7bd3a8;
+  --os-accent-soft: #1f3a2c;
+  --os-accent-ink: #0e1712;
+  --os-warn: #f0b46b;
+  color-scheme: dark;
+}
+
+[data-theme="vivid"] {
+  --os-bg: #fdf5ea;
+  --os-surface: #fffdf8;
+  --os-elevated: #fff7ee;
+  --os-ink: #2b2118;
+  --os-muted: #7d6c5c;
+  --os-line: #efdfcc;
+  --os-accent: #d9532b;
+  --os-accent-soft: #fbe4d8;
+  --os-accent-ink: #fffaf5;
+  --os-warn: #a4551f;
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--os-bg);
+  color: var(--os-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+::selection {
+  background: var(--os-accent);
+  color: var(--os-accent-ink);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--os-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Slim, theme-aware scrollbars for long note lists. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--os-line) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--os-line);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@keyframes os-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.os-rise {
+  animation: os-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .os-rise {
+    animation: none;
+  }
+}

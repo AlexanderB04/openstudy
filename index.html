@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="OpenStudy – Notizen, Skripte und Karteikarten für Studierende. Lokal, offen, als Markdown."
+    />
+    <title>OpenStudy</title>
+    <script>
+      // Theme before first paint to avoid a flash of the wrong colours.
+      (function () {
+        try {
+          var stored = localStorage.getItem("openstudy.theme");
+          var valid = ["light", "dark", "vivid"];
+          var theme =
+            stored && valid.indexOf(stored) !== -1
+              ? stored
+              : window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          document.documentElement.dataset.theme = theme;
+        } catch (_) {
+          /* localStorage can be unavailable; the light theme is the fallback. */
+        }
+      })();
+    </script>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
