@@ -4,7 +4,6 @@ import {
   Layers,
   Map,
   NotebookPen,
-  Plus,
   Share2,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -18,7 +17,6 @@ type WelcomeProps = {
   info: AppInfo | null;
   workspace: WorkspaceInfo | null;
   onNavigate: (view: View) => void;
-  onCreateSemester: () => void;
 };
 
 type Feature = {
@@ -35,14 +33,10 @@ const FEATURES: Feature[] = [
   { key: "share", view: "roadmap", icon: Share2, phase: 4 },
 ];
 
-export function Welcome({
-  info,
-  workspace,
-  onNavigate,
-  onCreateSemester,
-}: WelcomeProps) {
+export function Welcome({ info, workspace, onNavigate }: WelcomeProps) {
   const { t } = useTranslation();
-  const hasSemesters = (workspace?.semesters.length ?? 0) > 0;
+  const hasNotes = (workspace?.noteCount ?? 0) > 0;
+  const notebookCount = workspace?.notebooks.length ?? 0;
 
   return (
     <div className="mx-auto max-w-5xl px-10 py-12">
@@ -67,30 +61,20 @@ export function Welcome({
             {t("welcome.stats", {
               notes: workspace.noteCount,
               semesters: workspace.semesters.length,
+              notebooks: notebookCount,
             })}
           </p>
         )}
 
         <div className="mt-7 flex flex-wrap items-center gap-3">
-          {hasSemesters ? (
-            <button
-              type="button"
-              onClick={() => onNavigate("notes")}
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-[13.5px] font-medium text-accent-ink transition-opacity hover:opacity-90"
-            >
-              <NotebookPen size={15} />
-              {t("welcome.startNotes")}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onCreateSemester}
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-[13.5px] font-medium text-accent-ink transition-opacity hover:opacity-90"
-            >
-              <Plus size={15} />
-              {t("welcome.firstSemester")}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => onNavigate("notes")}
+            className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-[13.5px] font-medium text-accent-ink transition-opacity hover:opacity-90"
+          >
+            <NotebookPen size={15} />
+            {hasNotes ? t("welcome.startNotes") : t("welcome.setup")}
+          </button>
           <button
             type="button"
             onClick={() => onNavigate("roadmap")}

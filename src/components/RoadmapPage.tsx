@@ -5,8 +5,9 @@ type PhaseStatus = "done" | "next" | "planned";
 
 const PHASES: { key: string; status: PhaseStatus }[] = [
   { key: "foundation", status: "done" },
-  { key: "notes", status: "next" },
-  { key: "scripts", status: "planned" },
+  { key: "notes", status: "done" },
+  { key: "personal", status: "done" },
+  { key: "scripts", status: "next" },
   { key: "study", status: "planned" },
   { key: "share", status: "planned" },
   { key: "polish", status: "planned" },

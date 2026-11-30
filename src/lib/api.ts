@@ -22,9 +22,24 @@ export type SemesterNode = {
   courses: CourseNode[];
 };
 
+export type NoteSummary = {
+  path: string;
+  title: string;
+  slug: string;
+  updated: string | null;
+};
+
+export type NotebookNode = {
+  dir: string;
+  title: string;
+  slug: string;
+  notes: NoteSummary[];
+};
+
 export type WorkspaceInfo = {
   path: string;
   semesters: SemesterNode[];
+  notebooks: NotebookNode[];
   noteCount: number;
 };
 
@@ -32,6 +47,8 @@ export type NoteMeta = {
   schema: string;
   title: string;
   slug: string;
+  area: string;
+  notebook: string | null;
   course: string;
   semester: string;
   lecture: number | null;
@@ -57,6 +74,11 @@ export type SearchHit = {
   snippet: string;
 };
 
+export type NoteRef = {
+  path: string;
+  title: string;
+};
+
 export const api = {
   workspaceInfo: () => invoke<WorkspaceInfo>("workspace_info"),
 
@@ -80,6 +102,15 @@ export const api = {
   createLecture: (courseDir: string, title: string) =>
     invoke<Note>("create_lecture", { courseDir, title }),
 
+  createNotebook: (title: string) =>
+    invoke<NotebookNode>("create_notebook", { title }),
+
+  createPersonalNote: (notebookDir: string, title: string) =>
+    invoke<Note>("create_personal_note", { notebookDir, title }),
+
+  createDailyNote: (notebookDir: string) =>
+    invoke<Note>("create_daily_note", { notebookDir }),
+
   readNote: (path: string) => invoke<Note>("read_note", { path }),
 
   saveNote: (args: {
@@ -94,4 +125,6 @@ export const api = {
 
   searchNotes: (query: string, limit = 20) =>
     invoke<SearchHit[]>("search_notes", { query, limit }),
+
+  backlinks: (path: string) => invoke<NoteRef[]>("backlinks", { path }),
 };

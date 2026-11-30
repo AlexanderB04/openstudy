@@ -12,27 +12,36 @@
 
 ```
 OpenStudy-Daten/
-├── 2026-WS/                          Semester (Slug: Jahr + WS/SS)
-│   ├── semester.md                   Metadaten des Semesters
-│   └── lineare-algebra/              Kurs (Slug)
-│       ├── kurs.md                   Metadaten des Kurses
-│       ├── vorlesungen/
-│       │   ├── 01-vektoren/          Vorlesung (Nummer + Slug)
-│       │   │   ├── notiz.md
-│       │   │   ├── skript.pdf
-│       │   │   └── annotationen.json
-│       │   └── 02-matrizen/
-│       │       └── notiz.md
-│       ├── karten/
-│       │   └── karten.json           Karteikarten des Kurses
-│       └── aufgaben.md               Aufgaben und Termine
+├── studium/
+│   ├── 2026-WS/                      Semester (Slug: Jahr + WS/SS)
+│   │   ├── semester.md               Metadaten des Semesters
+│   │   └── lineare-algebra/          Kurs (Slug)
+│   │       ├── kurs.md               Metadaten des Kurses
+│   │       ├── vorlesungen/
+│   │       │   ├── 01-vektoren/      Vorlesung (Nummer + Slug)
+│   │       │   │   ├── notiz.md
+│   │       │   │   ├── skript.pdf
+│   │       │   │   └── annotationen.json
+│   │       │   └── 02-matrizen/
+│   │       │       └── notiz.md
+│   │       ├── karten/
+│   │       │   └── karten.json       Karteikarten des Kurses
+│   │       └── aufgaben.md           Aufgaben und Termine
+├── persoenlich/
+│   ├── alltag/                       Notizbuch (Slug)
+│   │   ├── notizbuch.md              Metadaten des Notizbuchs
+│   │   ├── einkaufsliste.md          freie Notiz
+│   │   └── ideen.md
+│   └── journal/
+│       ├── notizbuch.md
+│       └── 2026-11-30.md             Tagesnotiz
 └── .openstudy/
     ├── index.sqlite                  Suchindex, jederzeit neu aufbaubar
     ├── settings.json                 lokale Einstellungen
     └── backups/                      automatische Sicherungen
 ```
 
-Der Datenordner ist frei wählbar. Standard ist `~/Documents/OpenStudy`.
+Der Datenordner ist frei wählbar. Standard ist `~/Documents/OpenStudy`. Bestehende Semester aus der alten flachen Struktur werden beim Start automatisch nach `studium/` verschoben.
 
 ## Frontmatter
 
@@ -73,6 +82,7 @@ updated: 2026-11-30T10:00:00+01:00
 schema: openstudy/note@1
 title: Vektoren und Räume
 slug: 01-vektoren
+area: studium
 course: lineare-algebra
 semester: 2026-WS
 lecture: 1
@@ -86,10 +96,42 @@ updated: 2026-11-30T10:42:00+01:00
 Ein Vektorraum über einem Körper $K$ ist eine Menge $V$ mit …
 ```
 
+### Persönliche Notiz
+
+```yaml
+---
+schema: openstudy/note@1
+title: Einkaufsliste
+slug: einkaufsliste
+area: persoenlich
+notebook: alltag
+tags: [alltag]
+created: 2026-11-30T18:00:00+01:00
+updated: 2026-11-30T18:05:00+01:00
+---
+
+- Milch
+- Brot
+```
+
+### `notizbuch.md`
+
+```yaml
+---
+schema: openstudy/notebook@1
+title: Alltag & Ideen
+slug: alltag
+area: persoenlich
+created: 2026-11-30T18:00:00+01:00
+updated: 2026-11-30T18:00:00+01:00
+---
+```
+
 Regeln:
 
 - `schema` erlaubt spätere Migrationen.
 - `slug` bleibt beim Umbenennen stabil.
+- `area` unterscheidet `studium` und `persoenlich`; ältere Notizen ohne Feld gelten als `studium`.
 - `tags` sind eine Liste kleingeschriebener Begriffe.
 - Der Markdown-Text enthält keine HTML-Blöcke; Formeln als `$…$`/`$$…$$`, Code als Fenced Blocks.
 
@@ -209,7 +251,7 @@ Beim Import wird zuerst das Manifest geprüft, dann eine Vorschau gezeigt. Konfl
 
 ## Kompatibilität
 
-- **Obsidian:** Notizen lassen sich als Vault öffnen. Wikilinks werden erst ab Phase 1 unterstützt, normale Markdown-Links funktionieren sofort.
+- **Obsidian:** Notizen lassen sich als Vault öffnen. Relative Markdown-Links funktionieren sofort; Wikilinks folgen später.
 - **VS Code:** reine Markdown-Dateien, keine proprietären Erweiterungen nötig.
 - **Git:** der Datenordner ist ein normales Verzeichnis; `.openstudy/index.sqlite` und Backups gehören in `.gitignore`.
 

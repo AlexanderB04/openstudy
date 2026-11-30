@@ -5,7 +5,9 @@ import { Modal } from "./Modal";
 export type CreateTarget =
   | { kind: "semester" }
   | { kind: "course"; semesterDir: string; semesterTitle: string }
-  | { kind: "lecture"; courseDir: string; courseTitle: string };
+  | { kind: "lecture"; courseDir: string; courseTitle: string }
+  | { kind: "notebook" }
+  | { kind: "personalNote"; notebookDir: string; notebookTitle: string };
 
 type CreateDialogProps = {
   target: CreateTarget;
@@ -28,25 +30,39 @@ export function CreateDialog({ target, onClose, onSubmit }: CreateDialogProps) {
       ? t("create.semesterTitle")
       : target.kind === "course"
         ? t("create.courseTitle")
-        : t("create.lectureTitle");
+        : target.kind === "lecture"
+          ? t("create.lectureTitle")
+          : target.kind === "notebook"
+            ? t("create.notebookTitle")
+            : t("create.noteTitle");
   const description =
     target.kind === "semester"
       ? t("create.semesterDescription")
       : target.kind === "course"
         ? t("create.courseDescription")
-        : t("create.lectureDescription");
+        : target.kind === "lecture"
+          ? t("create.lectureDescription")
+          : target.kind === "notebook"
+            ? t("create.notebookDescription")
+            : t("create.noteDescription");
   const placeholder =
     target.kind === "semester"
       ? t("create.semesterPlaceholder")
       : target.kind === "course"
         ? t("create.namePlaceholder")
-        : t("create.lecturePlaceholder");
+        : target.kind === "lecture"
+          ? t("create.lecturePlaceholder")
+          : target.kind === "notebook"
+            ? t("create.notebookPlaceholder")
+            : t("create.notePlaceholder");
   const parent =
     target.kind === "course"
       ? target.semesterTitle
       : target.kind === "lecture"
         ? target.courseTitle
-        : null;
+        : target.kind === "personalNote"
+          ? target.notebookTitle
+          : null;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();

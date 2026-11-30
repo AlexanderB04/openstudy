@@ -25,6 +25,33 @@ impl Workspace {
             .map_err(|error| format!("Papierkorb konnte nicht angelegt werden: {error}"))?;
 
         let root = fs::canonicalize(&root).unwrap_or(root);
+        let study = root.join("studium");
+        let personal = root.join("persoenlich");
+
+        fs::create_dir_all(&study)
+            .map_err(|error| format!("Studienordner konnte nicht angelegt werden: {error}"))?;
+        fs::create_dir_all(&personal).map_err(|error| {
+            format!("Persönlicher Ordner konnte nicht angelegt werden: {error}")
+        })?;
+
+        // Move semesters from the old flat layout into `studium/`.
+        if let Ok(entries) = fs::read_dir(&root) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if !path.is_dir() || !path.join("semester.md").is_file() {
+                    continue;
+                }
+
+                let name = dir_name(&path);
+                let destination = study.join(&name);
+                if !destination.exists() {
+                    fs::rename(&path, &destination).map_err(|error| {
+                        format!("Semester konnte nicht migriert werden: {error}")
+                    })?;
+                }
+            }
+        }
+
         Ok(Self { root })
     }
 
@@ -42,9 +69,17 @@ impl Workspace {
 
     pub fn scan(&self) -> Result<WorkspaceInfo, String> {
         let mut semesters = Vec::new();
+        let mut notebooks = Vec::new();
         let mut note_count = 0;
 
-        for semester_path in subdirs(&self.root)? {
+        let study_root = self.root.join("studium");
+        let study_entries = if study_root.is_dir() {
+            subdirs(&study_root)?
+        } else {
+            Vec::new()
+        };
+
+        for semester_path in study_entries {
             let folder_name = dir_name(&semester_path);
             if folder_name.starts_with('.') {
                 continue;
@@ -140,9 +175,91 @@ impl Workspace {
             });
         }
 
+        let personal_root = self.root.join("persoenlich");
+        if personal_root.is_dir() {
+            for notebook_path in subdirs(&personal_root)? {
+                let folder_name = dir_name(&notebook_path);
+                if folder_name.starts_with('.') {
+                    continue;
+                }
+
+                let notebook_meta: Option<NotebookMeta> =
+                    read_meta(&notebook_path.join("notizbuch.md"));
+                let notebook_title = notebook_meta
+                    .as_ref()
+                    .map(|meta| meta.title.clone())
+                    .unwrap_or_else(|| folder_name.clone());
+                let notebook_slug = notebook_meta
+                    .as_ref()
+                    .map(|meta| meta.slug.clone())
+                    .filter(|value| !value.is_empty())
+                    .unwrap_or_else(|| folder_name.clone());
+
+                let mut notes = Vec::new();
+
+                for entry in fs::read_dir(&notebook_path)
+                    .map_err(|error| format!("Notizbuch konnte nicht gelesen werden: {error}"))?
+                {
+                    let entry = entry
+                        .map_err(|error| format!("Eintrag konnte nicht gelesen werden: {error}"))?;
+                    if !entry
+                        .file_type()
+                        .map_err(|error| format!("Dateityp konnte nicht gelesen werden: {error}"))?
+                        .is_file()
+                    {
+                        continue;
+                    }
+
+                    let path = entry.path();
+                    let file_name = dir_name(&path);
+                    if file_name == "notizbuch.md" || !file_name.ends_with(".md") {
+                        continue;
+                    }
+
+                    let note_meta: Option<NoteMeta> = read_meta(&path);
+                    let fallback = file_name.trim_end_matches(".md").to_string();
+                    let note_title = note_meta
+                        .as_ref()
+                        .map(|meta| meta.title.clone())
+                        .unwrap_or_else(|| fallback.clone());
+                    let note_slug = note_meta
+                        .as_ref()
+                        .map(|meta| meta.slug.clone())
+                        .filter(|value| !value.is_empty())
+                        .unwrap_or_else(|| fallback.clone());
+                    let updated = note_meta
+                        .as_ref()
+                        .map(|meta| meta.updated.clone())
+                        .filter(|value| !value.is_empty());
+
+                    notes.push(NoteSummary {
+                        path: self.relative(&path),
+                        title: note_title,
+                        slug: note_slug,
+                        updated,
+                    });
+                    note_count += 1;
+                }
+
+                notes.sort_by(|left, right| {
+                    left.title.to_lowercase().cmp(&right.title.to_lowercase())
+                });
+
+                notebooks.push(NotebookNode {
+                    dir: self.relative(&notebook_path),
+                    title: notebook_title,
+                    slug: notebook_slug,
+                    notes,
+                });
+            }
+        }
+
+        notebooks.sort_by(|left, right| left.title.to_lowercase().cmp(&right.title.to_lowercase()));
+
         Ok(WorkspaceInfo {
             path: self.root.to_string_lossy().to_string(),
             semesters,
+            notebooks,
             note_count,
         })
     }
@@ -158,7 +275,7 @@ impl Workspace {
             return Err("Bitte einen Titel für das Semester angeben.".to_string());
         }
 
-        let directory = unique_dir(&self.root, &slug::slugify(title));
+        let directory = unique_dir(&self.root.join("studium"), &slug::slugify(title));
         fs::create_dir_all(&directory)
             .map_err(|error| format!("Semesterordner konnte nicht angelegt werden: {error}"))?;
 
@@ -277,6 +394,8 @@ impl Workspace {
             schema: "openstudy/note@1".to_string(),
             title: title.to_string(),
             slug: dir_name(&directory),
+            area: "studium".to_string(),
+            notebook: None,
             course: course_slug,
             semester: semester_slug,
             lecture: Some(number),
@@ -298,6 +417,122 @@ impl Workspace {
             meta,
             body,
         })
+    }
+
+    pub fn create_notebook(&self, title: &str) -> Result<NotebookNode, String> {
+        let title = title.trim();
+        if title.is_empty() {
+            return Err("Bitte einen Titel für das Notizbuch angeben.".to_string());
+        }
+
+        let personal_root = self.root.join("persoenlich");
+        fs::create_dir_all(&personal_root)
+            .map_err(|error| format!("Persönlicher Ordner fehlt: {error}"))?;
+
+        let directory = unique_dir(&personal_root, &slug::slugify(title));
+        fs::create_dir_all(&directory)
+            .map_err(|error| format!("Notizbuch konnte nicht angelegt werden: {error}"))?;
+
+        let now = now_iso();
+        let meta = NotebookMeta {
+            schema: "openstudy/notebook@1".to_string(),
+            title: title.to_string(),
+            slug: dir_name(&directory),
+            area: "persoenlich".to_string(),
+            created: now.clone(),
+            updated: now,
+        };
+
+        let yaml = yaml_for(&meta)?;
+        write_atomic(
+            &directory.join("notizbuch.md"),
+            &frontmatter::join(&yaml, ""),
+        )?;
+
+        Ok(NotebookNode {
+            dir: self.relative(&directory),
+            title: meta.title,
+            slug: meta.slug,
+            notes: Vec::new(),
+        })
+    }
+
+    pub fn create_personal_note(&self, notebook_dir: &str, title: &str) -> Result<Note, String> {
+        let title = title.trim();
+        if title.is_empty() {
+            return Err("Bitte einen Titel für die Notiz angeben.".to_string());
+        }
+
+        let (notebook_path, notebook_slug) = self.personal_notebook(notebook_dir)?;
+        let file = unique_file(&notebook_path, &slug::slugify(title), "md");
+        self.write_personal_note(&file, title, &notebook_slug)
+    }
+
+    pub fn create_daily_note(&self, notebook_dir: &str) -> Result<Note, String> {
+        let (notebook_path, notebook_slug) = self.personal_notebook(notebook_dir)?;
+        let date = Local::now().format("%Y-%m-%d").to_string();
+        let file = notebook_path.join(format!("{date}.md"));
+
+        if file.is_file() {
+            return self.read_note(&self.relative(&file));
+        }
+
+        self.write_personal_note(&file, &date, &notebook_slug)
+    }
+
+    fn write_personal_note(
+        &self,
+        file: &Path,
+        title: &str,
+        notebook: &str,
+    ) -> Result<Note, String> {
+        let now = now_iso();
+        let meta = NoteMeta {
+            schema: "openstudy/note@1".to_string(),
+            title: title.to_string(),
+            slug: file
+                .file_stem()
+                .map(|value| value.to_string_lossy().to_string())
+                .unwrap_or_else(|| slug::slugify(title)),
+            area: "persoenlich".to_string(),
+            notebook: Some(notebook.to_string()),
+            course: String::new(),
+            semester: String::new(),
+            lecture: None,
+            tags: Vec::new(),
+            created: now.clone(),
+            updated: now,
+        };
+
+        let yaml = yaml_for(&meta)?;
+        write_atomic(file, &frontmatter::join(&yaml, ""))?;
+
+        let path = self.relative(file);
+        index::upsert_note(&self.index_db(), &path, &meta.title, "")?;
+
+        Ok(Note {
+            path,
+            meta,
+            body: String::new(),
+        })
+    }
+
+    fn personal_notebook(&self, notebook_dir: &str) -> Result<(PathBuf, String), String> {
+        let path = self.abs(notebook_dir)?;
+        let personal_root = self.root.join("persoenlich");
+
+        if !path.is_dir() || !path.starts_with(&personal_root) {
+            return Err("Das Notizbuch wurde nicht gefunden.".to_string());
+        }
+
+        let meta: Option<NotebookMeta> = read_meta(&path.join("notizbuch.md"));
+        let slug = meta
+            .as_ref()
+            .map(|value| value.slug.clone())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| dir_name(&path));
+
+        Ok((path, slug))
     }
 
     pub fn read_note(&self, relative_path: &str) -> Result<Note, String> {
@@ -521,6 +756,18 @@ fn unique_dir(parent: &Path, base: &str) -> PathBuf {
     candidate
 }
 
+fn unique_file(parent: &Path, base: &str, extension: &str) -> PathBuf {
+    let mut candidate = parent.join(format!("{base}.{extension}"));
+    let mut counter = 2;
+
+    while candidate.exists() {
+        candidate = parent.join(format!("{base}-{counter}.{extension}"));
+        counter += 1;
+    }
+
+    candidate
+}
+
 fn next_lecture_number(lecture_root: &Path) -> u32 {
     let mut highest = 0;
 
@@ -682,5 +929,61 @@ mod tests {
         assert!(workspace.read_note("../notiz.md").is_err());
         assert!(workspace.read_note("/etc/passwd").is_err());
         assert!(workspace.read_note(".openstudy/index.sqlite").is_err());
+    }
+
+    #[test]
+    fn migrates_flat_semesters_into_studium() {
+        let directory = tempdir().unwrap();
+        let legacy = directory.path().join("2025-WS");
+        fs::create_dir_all(&legacy).unwrap();
+        fs::write(
+            legacy.join("semester.md"),
+            "---\ntitle: Altes Semester\nslug: 2025-WS\n---\n",
+        )
+        .unwrap();
+
+        let workspace = Workspace::open(directory.path().to_path_buf()).unwrap();
+        assert!(
+            workspace
+                .root()
+                .join("studium/2025-WS/semester.md")
+                .is_file()
+        );
+        assert!(!legacy.exists());
+
+        let info = workspace.scan().unwrap();
+        assert_eq!(info.semesters.len(), 1);
+        assert_eq!(info.semesters[0].title, "Altes Semester");
+    }
+
+    #[test]
+    fn creates_personal_notebooks_notes_and_daily_notes() {
+        let (_directory, workspace) = setup();
+        let notebook = workspace.create_notebook("Alltag & Ideen").unwrap();
+        assert!(notebook.dir.starts_with("persoenlich/"));
+
+        let note = workspace
+            .create_personal_note(&notebook.dir, "Einkaufsliste")
+            .unwrap();
+        assert_eq!(note.meta.area, "persoenlich");
+        assert_eq!(note.meta.notebook.as_deref(), Some("alltag-ideen"));
+        assert!(note.path.ends_with("einkaufsliste.md"));
+
+        workspace
+            .save_note(&note.path, "Einkaufsliste", "Milch, Brot", Vec::new(), None)
+            .unwrap();
+
+        let info = workspace.scan().unwrap();
+        assert_eq!(info.note_count, 1);
+        assert_eq!(info.notebooks[0].notes.len(), 1);
+        assert_eq!(info.notebooks[0].notes[0].title, "Einkaufsliste");
+
+        let hits = index::search(&workspace.index_db(), "Milch", 10).unwrap();
+        assert_eq!(hits.len(), 1);
+
+        let daily = workspace.create_daily_note(&notebook.dir).unwrap();
+        assert!(daily.path.contains("persoenlich/alltag-ideen/"));
+        let again = workspace.create_daily_note(&notebook.dir).unwrap();
+        assert_eq!(daily.path, again.path);
     }
 }

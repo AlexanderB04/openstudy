@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { CreateDialog, type CreateTarget } from "./components/CreateDialog";
-import { NoteEditor } from "./components/NoteEditor";
 import { NotesLanding } from "./components/NotesLanding";
 import { PlaceholderView } from "./components/PlaceholderView";
 import { RoadmapPage } from "./components/RoadmapPage";
@@ -14,6 +14,7 @@ import { Welcome } from "./components/Welcome";
 import { useWorkspace } from "./hooks/useWorkspace";
 import { loadAppInfo, type AppInfo } from "./lib/appInfo";
 import type { WorkspaceInfo } from "./lib/api";
+import type { NoteTarget } from "./lib/links";
 import {
   getInitialLanguage,
   setLanguage,
@@ -22,15 +23,51 @@ import {
 import { applyTheme, getInitialTheme, type Theme } from "./lib/theme";
 import type { View } from "./lib/views";
 
-function findContext(info: WorkspaceInfo | null, notePath: string) {
-  for (const semester of info?.semesters ?? []) {
+const NoteEditor = lazy(() =>
+  import("./components/NoteEditor").then((module) => ({
+    default: module.NoteEditor,
+  })),
+);
+
+function findContext(info: WorkspaceInfo | null, notePath: string) {  for (const semester of info?.semesters ?? []) {
     for (const course of semester.courses) {
       if (course.lectures.some((lecture) => lecture.notePath === notePath)) {
         return { semester: semester.title, course: course.title };
       }
     }
   }
+
+  for (const notebook of info?.notebooks ?? []) {
+    if (notebook.notes.some((note) => note.path === notePath)) {
+      return { notebook: notebook.title };
+    }
+  }
+
   return null;
+}
+
+function collectNoteTargets(info: WorkspaceInfo | null): NoteTarget[] {
+  const study =
+    info?.semesters.flatMap((semester) =>
+      semester.courses.flatMap((course) =>
+        course.lectures.map((lecture) => ({
+          path: lecture.notePath,
+          title: lecture.title,
+          context: `${semester.title} · ${course.title}`,
+        })),
+      ),
+    ) ?? [];
+
+  const personal =
+    info?.notebooks.flatMap((notebook) =>
+      notebook.notes.map((note) => ({
+        path: note.path,
+        title: note.title,
+        context: notebook.title,
+      })),
+    ) ?? [];
+
+  return [...study, ...personal];
 }
 
 export default function App() {
@@ -81,6 +118,28 @@ export default function App() {
     return () => window.removeEventListener("keydown", handleKey);
   }, []);
 
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let active = true;
+
+    void listen<{ paths: string[] }>("workspace-changed", () => {
+      void workspace.refresh();
+    })
+      .then((fn) => {
+        if (active) {
+          unlisten = fn;
+        } else {
+          fn();
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [workspace.refresh]);
+
   function handleLanguageChange(value: Language) {
     setLanguageState(value);
     setLanguage(value);
@@ -117,7 +176,28 @@ export default function App() {
       return;
     }
 
+    if (createTarget.kind === "notebook") {
+      await workspace.createNotebook(data.title);
+      return;
+    }
+
+    if (createTarget.kind === "personalNote") {
+      const note = await workspace.createPersonalNote(
+        createTarget.notebookDir,
+        data.title,
+      );
+      setSelectedPath(note.path);
+      setView("notes");
+      return;
+    }
+
     const note = await workspace.createLecture(createTarget.courseDir, data.title);
+    setSelectedPath(note.path);
+    setView("notes");
+  }
+
+  async function handleDailyNote(notebookDir: string) {
+    const note = await workspace.createDailyNote(notebookDir);
     setSelectedPath(note.path);
     setView("notes");
   }
@@ -144,7 +224,6 @@ export default function App() {
             info={info}
             workspace={workspace.info}
             onNavigate={setView}
-            onCreateSemester={() => setCreateTarget({ kind: "semester" })}
           />
         );
 
@@ -168,14 +247,25 @@ export default function App() {
         if (workspace.note) {
           const context = findContext(workspace.info, workspace.note.path);
           return (
-            <NoteEditor
-              key={workspace.note.path}
-              note={workspace.note}
-              semesterTitle={context?.semester}
-              courseTitle={context?.course}
-              onBack={handleBack}
-              onSave={workspace.saveNote}
-            />
+            <Suspense
+              fallback={
+                <div className="px-10 py-12 text-[13px] text-muted">
+                  {t("common.loading")}
+                </div>
+              }
+            >
+              <NoteEditor
+                key={workspace.note.path}
+                note={workspace.note}
+                notes={collectNoteTargets(workspace.info)}
+                semesterTitle={context?.semester}
+                courseTitle={context?.course}
+                notebookTitle={context?.notebook}
+                onBack={handleBack}
+                onSave={workspace.saveNote}
+                onOpenNote={openNote}
+              />
+            </Suspense>
           );
         }
 
@@ -184,6 +274,7 @@ export default function App() {
             info={workspace.info}
             onSelectNote={openNote}
             onCreateSemester={() => setCreateTarget({ kind: "semester" })}
+            onCreateNotebook={() => setCreateTarget({ kind: "notebook" })}
           />
         );
       }
@@ -205,6 +296,7 @@ export default function App() {
         onOpenSearch={() => setSearchOpen(true)}
         onCreate={setCreateTarget}
         onDelete={setDeleteTarget}
+        onDailyNote={(notebookDir) => void handleDailyNote(notebookDir)}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">

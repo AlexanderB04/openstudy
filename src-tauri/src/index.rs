@@ -1,10 +1,11 @@
-use std::path::Path;
+use std::collections::HashSet;
+use std::path::{Component, Path, PathBuf};
 
 use rusqlite::{Connection, params};
 use walkdir::WalkDir;
 
 use crate::frontmatter;
-use crate::model::SearchHit;
+use crate::model::{NoteRef, SearchHit};
 
 /// Opens the search index and makes sure the FTS5 table exists.
 pub fn open(db_path: &Path) -> Result<Connection, String> {
@@ -24,7 +25,13 @@ pub fn open(db_path: &Path) -> Result<Connection, String> {
                  title,
                  body,
                  tokenize = 'unicode61 remove_diacritics 2'
-             );",
+             );
+             CREATE TABLE IF NOT EXISTS links (
+                 source TEXT NOT NULL,
+                 target TEXT NOT NULL,
+                 PRIMARY KEY (source, target)
+             );
+             CREATE INDEX IF NOT EXISTS links_target ON links (target);",
         )
         .map_err(|error| format!("Suchindex konnte nicht angelegt werden: {error}"))?;
 
@@ -41,8 +48,12 @@ pub fn rebuild(db_path: &Path, root: &Path) -> Result<usize, String> {
     transaction
         .execute("DELETE FROM notes_fts", [])
         .map_err(|error| format!("Index konnte nicht geleert werden: {error}"))?;
+    transaction
+        .execute("DELETE FROM links", [])
+        .map_err(|error| format!("Linkindex konnte nicht geleert werden: {error}"))?;
 
     let mut count = 0;
+    let mut notes: Vec<(String, String)> = Vec::new();
 
     for entry in WalkDir::new(root)
         .follow_links(false)
@@ -50,7 +61,15 @@ pub fn rebuild(db_path: &Path, root: &Path) -> Result<usize, String> {
         .filter_entry(|entry| entry.file_name() != ".openstudy")
         .filter_map(Result::ok)
     {
-        if !entry.file_type().is_file() || entry.file_name() != "notiz.md" {
+        if !entry.file_type().is_file() || !entry.file_name().to_string_lossy().ends_with(".md") {
+            continue;
+        }
+
+        let file_name = entry.file_name().to_string_lossy().to_string();
+        if matches!(
+            file_name.as_str(),
+            "semester.md" | "kurs.md" | "notizbuch.md" | "aufgaben.md"
+        ) {
             continue;
         }
 
@@ -72,7 +91,23 @@ pub fn rebuild(db_path: &Path, root: &Path) -> Result<usize, String> {
             )
             .map_err(|error| format!("Indexeintrag konnte nicht geschrieben werden: {error}"))?;
 
+        notes.push((relative, body));
         count += 1;
+    }
+
+    let known: HashSet<&str> = notes.iter().map(|(path, _)| path.as_str()).collect();
+    for (source, body) in &notes {
+        for target in extract_links(source, body) {
+            if !known.contains(target.as_str()) {
+                continue;
+            }
+            transaction
+                .execute(
+                    "INSERT OR IGNORE INTO links (source, target) VALUES (?1, ?2)",
+                    params![source, target],
+                )
+                .map_err(|error| format!("Link konnte nicht indexiert werden: {error}"))?;
+        }
     }
 
     transaction
@@ -101,7 +136,60 @@ pub fn upsert_note(
         )
         .map_err(|error| format!("Indexeintrag konnte nicht geschrieben werden: {error}"))?;
 
+    connection
+        .execute("DELETE FROM links WHERE source = ?1", [relative_path])
+        .map_err(|error| format!("Alte Links konnten nicht entfernt werden: {error}"))?;
+
+    for target in extract_links(relative_path, body) {
+        let exists: bool = connection
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM notes_fts WHERE path = ?1)",
+                [&target],
+                |row| row.get(0),
+            )
+            .map_err(|error| format!("Linkziel konnte nicht geprüft werden: {error}"))?;
+
+        if exists {
+            connection
+                .execute(
+                    "INSERT OR IGNORE INTO links (source, target) VALUES (?1, ?2)",
+                    params![relative_path, target],
+                )
+                .map_err(|error| format!("Link konnte nicht indexiert werden: {error}"))?;
+        }
+    }
+
     Ok(())
+}
+
+/// Returns the notes that link to `relative_path`.
+pub fn backlinks(db_path: &Path, relative_path: &str) -> Result<Vec<NoteRef>, String> {
+    let connection = open(db_path)?;
+    let mut statement = connection
+        .prepare(
+            "SELECT notes_fts.path, notes_fts.title
+             FROM links
+             JOIN notes_fts ON notes_fts.path = links.source
+             WHERE links.target = ?1
+             ORDER BY notes_fts.title",
+        )
+        .map_err(|error| format!("Backlinks konnten nicht vorbereitet werden: {error}"))?;
+
+    let rows = statement
+        .query_map([relative_path], |row| {
+            Ok(NoteRef {
+                path: row.get(0)?,
+                title: row.get(1)?,
+            })
+        })
+        .map_err(|error| format!("Backlinks fehlgeschlagen: {error}"))?;
+
+    let mut refs = Vec::new();
+    for row in rows {
+        refs.push(row.map_err(|error| format!("Backlink fehlerhaft: {error}"))?);
+    }
+
+    Ok(refs)
 }
 
 pub fn search(db_path: &Path, query: &str, limit: usize) -> Result<Vec<SearchHit>, String> {
@@ -188,6 +276,61 @@ fn plain_text(markdown: &str) -> String {
 }
 
 /// Builds a safe FTS5 expression: every word becomes a prefix match.
+/// Extracts relative Markdown links and resolves them against the source note.
+fn extract_links(source: &str, body: &str) -> Vec<String> {
+    let source_dir = Path::new(source).parent().unwrap_or_else(|| Path::new(""));
+    let mut links = Vec::new();
+    let mut rest = body;
+
+    while let Some(position) = rest.find("](") {
+        let after = &rest[position + 2..];
+        let Some(end) = after.find(')') else {
+            break;
+        };
+        let href = after[..end].trim();
+        rest = &after[end + 1..];
+
+        if href.is_empty()
+            || href.starts_with("http://")
+            || href.starts_with("https://")
+            || href.starts_with("mailto:")
+            || href.starts_with('#')
+            || href.starts_with('/')
+        {
+            continue;
+        }
+
+        let href = href.split('#').next().unwrap_or(href);
+        if !href.ends_with(".md") {
+            continue;
+        }
+
+        let target = normalize_path(source_dir.join(href.replace("%20", " ")));
+        links.push(target.to_string_lossy().replace('\\', "/"));
+    }
+
+    links.sort();
+    links.dedup();
+    links
+}
+
+fn normalize_path(path: PathBuf) -> PathBuf {
+    let mut normalized = PathBuf::new();
+
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                normalized.pop();
+            }
+            Component::Normal(part) => normalized.push(part),
+            Component::RootDir | Component::Prefix(_) => {}
+        }
+    }
+
+    normalized
+}
+
 fn match_expression(query: &str) -> String {
     query
         .split_whitespace()
@@ -247,5 +390,24 @@ mod tests {
         assert!(text.contains("Ein fetter Text."));
         assert!(!text.contains("**"));
         assert!(!text.contains("- [ ]"));
+    }
+
+    #[test]
+    fn indexes_relative_backlinks() {
+        let directory = tempdir().unwrap();
+        let db = directory.path().join("index.sqlite");
+
+        upsert_note(&db, "a/01/notiz.md", "Erste", "Inhalt").unwrap();
+        upsert_note(
+            &db,
+            "a/02/notiz.md",
+            "Zweite",
+            "Siehe [Erste](../01/notiz.md) und [Extern](https://example.org).",
+        )
+        .unwrap();
+
+        let refs = backlinks(&db, "a/01/notiz.md").unwrap();
+        assert_eq!(refs.len(), 1);
+        assert_eq!(refs[0].title, "Zweite");
     }
 }

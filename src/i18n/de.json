@@ -1,14 +1,15 @@
 {
   "app": {
     "name": "OpenStudy",
-    "tagline": "Notizen, Skripte und Lernen an einem Ort."
+    "tagline": "Notizen für Studium und Alltag."
   },
   "common": {
     "phase": "Phase {{number}}",
     "planned": "Geplant",
     "next": "Als Nächstes",
     "done": "Fertig",
-    "comingSoon": "Verfügbar in Phase {{number}}"
+    "comingSoon": "Verfügbar in Phase {{number}}",
+    "loading": "Wird geladen …"
   },
   "actions": {
     "cancel": "Abbrechen",
@@ -20,6 +21,7 @@
   "nav": {
     "home": "Start",
     "study": "Mein Studium",
+    "personal": "Persönlich",
     "notes": "Notizen",
     "scripts": "Skripte",
     "cards": "Karteikarten",
@@ -41,6 +43,11 @@
     "addSemester": "Semester anlegen",
     "addCourse": "Kurs anlegen",
     "addLecture": "Vorlesung anlegen",
+    "addNotebook": "Notizbuch anlegen",
+    "addNote": "Notiz anlegen",
+    "today": "Heute",
+    "noNotebooks": "Noch kein Notizbuch",
+    "noNotebooksHint": "Sammle Alltag, Ideen und Projekte getrennt vom Studium.",
     "delete": "In den Papierkorb",
     "noNotes": "Noch keine Notizen",
     "sections": "Bereiche"
@@ -55,12 +62,12 @@
     "label": "Sprache"
   },
   "welcome": {
-    "eyebrow": "Phase 1 · Deine Notizen",
+    "eyebrow": "Phase 1 · Studium und Alltag",
     "title": "Willkommen bei OpenStudy.",
     "subtitle": "Deine Notizen, Skripte und Karteikarten an einem Ort – lokal auf deinem Rechner, als offene Markdown-Dateien, die dir gehören.",
-    "stats": "Notizen: {{notes}} · Semester: {{semesters}}",
+    "stats": "Notizen: {{notes}} · Semester: {{semesters}} · Notizbücher: {{notebooks}}",
     "startNotes": "Weiter zu den Notizen",
-    "firstSemester": "Erstes Semester anlegen",
+    "setup": "Notizen einrichten",
     "roadmap": "Was ist geplant?",
     "status": "Version {{version}} · {{platform}}",
     "note": "Alles wird lokal als Markdown gespeichert. Skripte und Karteikarten folgen in den nächsten Phasen."
@@ -112,7 +119,11 @@
       },
       "notes": {
         "title": "Notizen",
-        "description": "Semester, Kurse und Vorlesungen anlegen, WYSIWYG-Editor, Tags, Volltextsuche und automatische Backups."
+        "description": "Semester, Kurse und Vorlesungen anlegen, WYSIWYG-Editor, Tags, Volltextsuche, Formeln und Verknüpfungen."
+      },
+      "personal": {
+        "title": "Persönliche Notizen",
+        "description": "Notizbücher für Alltag, Ideen und Projekte, getrennt vom Studium, mit gemeinsamer Suche und Journal."
       },
       "scripts": {
         "title": "Skripte",
@@ -169,10 +180,16 @@
     "courseDescription": "Ein Kurs gehört zu einem Semester.",
     "lectureTitle": "Neue Vorlesung",
     "lectureDescription": "Eine Vorlesung enthält eine Notiz und später ein Skript.",
+    "notebookTitle": "Neues Notizbuch",
+    "notebookDescription": "Ein Notizbuch sammelt persönliche Notizen zu einem Thema.",
+    "noteTitle": "Neue Notiz",
+    "noteDescription": "Eine freie Notiz im gewählten Notizbuch.",
     "name": "Titel",
     "namePlaceholder": "z. B. Lineare Algebra I",
     "semesterPlaceholder": "z. B. Wintersemester 2026/27",
     "lecturePlaceholder": "z. B. Vektoren und Räume",
+    "notebookPlaceholder": "z. B. Alltag & Ideen",
+    "notePlaceholder": "z. B. Einkaufsliste",
     "lecturer": "Dozent:in (optional)",
     "lecturerPlaceholder": "z. B. Prof. Dr. Beispiel",
     "parent": "Gehört zu",
@@ -186,14 +203,15 @@
   },
   "notes": {
     "title": "Notizen",
-    "subtitle": "Wähle links eine Vorlesung oder lege eine neue an.",
+    "subtitle": "Wähle links eine Vorlesung oder ein Notizbuch – oder lege etwas Neues an.",
     "emptyTitle": "Deine erste Notiz wartet",
-    "emptyBody": "Lege ein Semester, einen Kurs und eine Vorlesung an – danach kannst du direkt losschreiben. Alles wird als Markdown gespeichert.",
-    "firstSemester": "Erstes Semester anlegen",
+    "emptyBody": "Starte mit einem Semester für dein Studium oder einem Notizbuch für Alltag und Projekte. Alles wird als Markdown gespeichert.",
+    "firstSemester": "Semester anlegen",
+    "firstNotebook": "Notizbuch anlegen",
     "recent": "Zuletzt bearbeitet",
-    "count": "Notizen: {{notes}} · Kurse: {{courses}}",
-    "noLectures": "Noch keine Vorlesungen",
-    "addLectureHint": "Nutze das Plus neben einem Kurs in der Seitenleiste."
+    "count": "Notizen: {{notes}} · Kurse: {{courses}} · Notizbücher: {{notebooks}}",
+    "noNotes": "Noch keine Notizen",
+    "addNoteHint": "Nutze das Plus neben einem Kurs oder Notizbuch in der Seitenleiste."
   },
   "editor": {
     "placeholderTitle": "Ohne Titel",
@@ -221,12 +239,37 @@
       "task": "Aufgabenliste",
       "quote": "Zitat",
       "code": "Codeblock",
+      "math": "Formel",
+      "link": "Notiz verlinken",
       "undo": "Rückgängig",
       "redo": "Wiederholen"
-    }
+    },
+    "backlinks": "Verlinkt von"
+  },
+  "link": {
+    "title": "Notiz verlinken",
+    "description": "Wähle die Zielnotiz aus deinem Datenordner.",
+    "search": "Notiz suchen …",
+    "noResults": "Keine passende Notiz gefunden.",
+    "hint": "Der Link wird als relativer Markdown-Link gespeichert und bleibt auch außerhalb von OpenStudy lesbar."
+  },
+  "math": {
+    "insertTitle": "Formel einfügen",
+    "editTitle": "Formel bearbeiten",
+    "description": "LaTeX-Formel für Mathe, Physik oder Informatik.",
+    "inline": "Inline",
+    "block": "Eigene Zeile",
+    "latex": "LaTeX",
+    "placeholder": "z. B. \\sum_{i=1}^{n} x_i",
+    "preview": "Vorschau",
+    "previewEmpty": "Noch keine Formel eingegeben.",
+    "empty": "Bitte eine Formel eingeben.",
+    "insert": "Einfügen",
+    "update": "Übernehmen",
+    "delete": "Formel löschen"
   },
   "footer": {
-    "phase": "Phase 1 · Notizen",
-    "madeFor": "Für Studierende gebaut"
+    "phase": "Phase 1.5 · Studium & Alltag",
+    "madeFor": "Für Studierende und alle, die Notizen machen"
   }
 }

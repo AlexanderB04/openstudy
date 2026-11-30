@@ -4,6 +4,24 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [0.3.0] – 2026-11-30
+
+### Hinzugefügt
+
+- Persönliche Notizbücher neben dem Studium (`persoenlich/` und `studium/`)
+- Migration bestehender Semester in den Ordner `studium/`
+- Journal-Schnellzugriff „Heute“ pro Notizbuch
+- Formeln mit KaTeX, inklusive Markdown-Roundtrip für `$…$` und `$$…$$`
+- Interne Links zwischen Notizen mit Auswahl-Dialog und Backlink-Panel
+- Datei-Watcher: externe Änderungen aktualisieren Baum und Konfliktanzeige
+- Suchindex für persönliche Notizen und Metadaten-Filter
+- 15 Rust-Tests für Format, Index, Links, Watcher-Grundlagen, Migration und Notizbücher
+
+### Geändert
+
+- App-Tagline und Dokumentation auf „Studium und Alltag“ erweitert
+- Notiz-Metadaten um `area` und `notebook` ergänzt
+
 ## [0.2.0] – 2026-11-30
 
 ### Hinzugefügt
@@ -32,6 +50,7 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/openstudy/openstudy/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/openstudy/openstudy/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/openstudy/openstudy/releases/tag/v0.3.0
 [0.2.0]: https://github.com/openstudy/openstudy/releases/tag/v0.2.0
 [0.1.0]: https://github.com/openstudy/openstudy/releases/tag/v0.1.0

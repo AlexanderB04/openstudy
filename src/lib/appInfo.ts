@@ -9,7 +9,7 @@ export type AppInfo = {
 
 const FALLBACK: AppInfo = {
   name: "OpenStudy",
-  version: "0.2.0",
+  version: "0.3.0",
   os: "Web",
   arch: typeof navigator !== "undefined" ? navigator.platform : "Browser",
 };

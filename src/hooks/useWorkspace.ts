@@ -81,6 +81,35 @@ export function useWorkspace() {
     [refresh],
   );
 
+  const createNotebook = useCallback(
+    async (title: string) => {
+      const notebook = await api.createNotebook(title);
+      await refresh();
+      return notebook;
+    },
+    [refresh],
+  );
+
+  const createPersonalNote = useCallback(
+    async (notebookDir: string, title: string) => {
+      const created = await api.createPersonalNote(notebookDir, title);
+      await refresh();
+      setNote(created);
+      return created;
+    },
+    [refresh],
+  );
+
+  const createDailyNote = useCallback(
+    async (notebookDir: string) => {
+      const created = await api.createDailyNote(notebookDir);
+      await refresh();
+      setNote(created);
+      return created;
+    },
+    [refresh],
+  );
+
   const saveNote = useCallback(
     async (args: Parameters<typeof api.saveNote>[0]): Promise<SaveOutcome> => {
       const outcome = await api.saveNote(args);
@@ -133,6 +162,9 @@ export function useWorkspace() {
     createSemester,
     createCourse,
     createLecture,
+    createNotebook,
+    createPersonalNote,
+    createDailyNote,
     saveNote,
     deleteEntry,
     changeWorkspace,

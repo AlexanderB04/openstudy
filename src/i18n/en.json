@@ -1,14 +1,15 @@
 {
   "app": {
     "name": "OpenStudy",
-    "tagline": "Notes, scripts and learning in one place."
+    "tagline": "Notes for studies and everyday life."
   },
   "common": {
     "phase": "Phase {{number}}",
     "planned": "Planned",
     "next": "Up next",
     "done": "Done",
-    "comingSoon": "Available in phase {{number}}"
+    "comingSoon": "Available in phase {{number}}",
+    "loading": "Loading …"
   },
   "actions": {
     "cancel": "Cancel",
@@ -20,6 +21,7 @@
   "nav": {
     "home": "Home",
     "study": "My studies",
+    "personal": "Personal",
     "notes": "Notes",
     "scripts": "Scripts",
     "cards": "Flashcards",
@@ -41,6 +43,11 @@
     "addSemester": "Create semester",
     "addCourse": "Create course",
     "addLecture": "Create lecture",
+    "addNotebook": "Create notebook",
+    "addNote": "Create note",
+    "today": "Today",
+    "noNotebooks": "No notebook yet",
+    "noNotebooksHint": "Collect everyday notes, ideas and projects separately from your studies.",
     "delete": "Move to trash",
     "noNotes": "No notes yet",
     "sections": "Sections"
@@ -55,12 +62,12 @@
     "label": "Language"
   },
   "welcome": {
-    "eyebrow": "Phase 1 · Your notes",
+    "eyebrow": "Phase 1 · Studies and everyday life",
     "title": "Welcome to OpenStudy.",
     "subtitle": "Your notes, scripts and flashcards in one place – local on your computer, as open Markdown files that belong to you.",
-    "stats": "Notes: {{notes}} · Semesters: {{semesters}}",
+    "stats": "Notes: {{notes}} · Semesters: {{semesters}} · Notebooks: {{notebooks}}",
     "startNotes": "Go to your notes",
-    "firstSemester": "Create your first semester",
+    "setup": "Set up notes",
     "roadmap": "What is planned?",
     "status": "Version {{version}} · {{platform}}",
     "note": "Everything is stored locally as Markdown. Scripts and flashcards will follow in the next phases."
@@ -112,7 +119,11 @@
       },
       "notes": {
         "title": "Notes",
-        "description": "Create semesters, courses and lectures, WYSIWYG editor, tags, full-text search and automatic backups."
+        "description": "Create semesters, courses and lectures, WYSIWYG editor, tags, full-text search, formulas and links."
+      },
+      "personal": {
+        "title": "Personal notes",
+        "description": "Notebooks for everyday life, ideas and projects, separate from your studies, with shared search and a journal."
       },
       "scripts": {
         "title": "Scripts",
@@ -169,10 +180,16 @@
     "courseDescription": "A course belongs to a semester.",
     "lectureTitle": "New lecture",
     "lectureDescription": "A lecture contains one note and later a script.",
+    "notebookTitle": "New notebook",
+    "notebookDescription": "A notebook collects personal notes on one topic.",
+    "noteTitle": "New note",
+    "noteDescription": "A free note inside the selected notebook.",
     "name": "Title",
     "namePlaceholder": "e.g. Linear Algebra I",
     "semesterPlaceholder": "e.g. Winter term 2026/27",
     "lecturePlaceholder": "e.g. Vectors and spaces",
+    "notebookPlaceholder": "e.g. Everyday & ideas",
+    "notePlaceholder": "e.g. Shopping list",
     "lecturer": "Lecturer (optional)",
     "lecturerPlaceholder": "e.g. Prof. Example",
     "parent": "Belongs to",
@@ -186,14 +203,15 @@
   },
   "notes": {
     "title": "Notes",
-    "subtitle": "Pick a lecture on the left or create a new one.",
+    "subtitle": "Pick a lecture or notebook on the left – or create something new.",
     "emptyTitle": "Your first note is waiting",
-    "emptyBody": "Create a semester, a course and a lecture – then you can start writing right away. Everything is stored as Markdown.",
-    "firstSemester": "Create your first semester",
+    "emptyBody": "Start with a semester for your studies or a notebook for everyday life and projects. Everything is stored as Markdown.",
+    "firstSemester": "Create semester",
+    "firstNotebook": "Create notebook",
     "recent": "Recently edited",
-    "count": "Notes: {{notes}} · Courses: {{courses}}",
-    "noLectures": "No lectures yet",
-    "addLectureHint": "Use the plus next to a course in the sidebar."
+    "count": "Notes: {{notes}} · Courses: {{courses}} · Notebooks: {{notebooks}}",
+    "noNotes": "No notes yet",
+    "addNoteHint": "Use the plus next to a course or notebook in the sidebar."
   },
   "editor": {
     "placeholderTitle": "Untitled",
@@ -221,12 +239,37 @@
       "task": "Task list",
       "quote": "Quote",
       "code": "Code block",
+      "math": "Formula",
+      "link": "Link note",
       "undo": "Undo",
       "redo": "Redo"
-    }
+    },
+    "backlinks": "Linked from"
+  },
+  "link": {
+    "title": "Link a note",
+    "description": "Pick the target note from your data folder.",
+    "search": "Search notes …",
+    "noResults": "No matching note found.",
+    "hint": "The link is stored as a relative Markdown link and stays readable outside OpenStudy."
+  },
+  "math": {
+    "insertTitle": "Insert formula",
+    "editTitle": "Edit formula",
+    "description": "LaTeX formula for maths, physics or computer science.",
+    "inline": "Inline",
+    "block": "Own line",
+    "latex": "LaTeX",
+    "placeholder": "e.g. \\sum_{i=1}^{n} x_i",
+    "preview": "Preview",
+    "previewEmpty": "No formula yet.",
+    "empty": "Please enter a formula.",
+    "insert": "Insert",
+    "update": "Apply",
+    "delete": "Delete formula"
   },
   "footer": {
-    "phase": "Phase 1 · Notes",
-    "madeFor": "Built for students"
+    "phase": "Phase 1.5 · Studies & everyday life",
+    "madeFor": "For students and everyone who takes notes"
   }
 }

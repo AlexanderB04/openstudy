@@ -256,6 +256,31 @@ button {
   accent-color: var(--os-accent);
 }
 
+.os-editor .tiptap-mathematics-render {
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0 0.12em;
+  transition: background-color 120ms ease;
+}
+
+.os-editor .tiptap-mathematics-render:hover {
+  background: var(--os-accent-soft);
+}
+
+.os-editor div[data-type="block-math"] {
+  margin: 1.1em 0;
+  overflow-x: auto;
+  padding: 0.4em 0;
+  text-align: center;
+}
+
+.os-editor .inline-math-error,
+.os-editor .block-math-error {
+  color: var(--os-warn);
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
 .os-editor p.is-empty::before {
   content: attr(data-placeholder);
   float: left;

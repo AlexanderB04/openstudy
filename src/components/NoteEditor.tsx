@@ -1,9 +1,12 @@
 import { Markdown } from "@tiptap/markdown";
+import { Mathematics } from "@tiptap/extension-mathematics";
 import Placeholder from "@tiptap/extension-placeholder";
 import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import { listen } from "@tauri-apps/api/event";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -14,12 +17,14 @@ import {
   Heading1,
   Heading2,
   Italic,
+  Link2,
   List,
   ListChecks,
   ListOrdered,
   Loader2,
   Quote,
   Redo2,
+  Sigma,
   Strikethrough,
   Tag,
   Undo2,
@@ -32,16 +37,23 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { api, type Note, type SaveOutcome } from "../lib/api";
+import { api, type Note, type NoteRef, type SaveOutcome } from "../lib/api";
+import { relativeNoteLink, resolveNoteLink, type NoteTarget } from "../lib/links";
+import { LinkDialog } from "./LinkDialog";
+import { MathDialog, type MathMode } from "./MathDialog";
+import "katex/dist/katex.min.css";
 
 type SaveStatus = "saved" | "dirty" | "saving" | "conflict";
 
 type NoteEditorProps = {
   note: Note;
+  notes: NoteTarget[];
   semesterTitle?: string;
   courseTitle?: string;
+  notebookTitle?: string;
   onBack: () => void;
   onSave: (args: Parameters<typeof api.saveNote>[0]) => Promise<SaveOutcome>;
+  onOpenNote: (path: string) => void;
 };
 
 function countWords(text: string): number {
@@ -89,10 +101,13 @@ function ToolbarButton({
 
 export function NoteEditor({
   note,
+  notes,
   semesterTitle,
   courseTitle,
+  notebookTitle,
   onBack,
   onSave,
+  onOpenNote,
 }: NoteEditorProps) {
   const { t } = useTranslation();
 
@@ -105,6 +120,29 @@ export function NoteEditor({
     characters: note.body.length,
   }));
   const [, setToolbarTick] = useState(0);
+  const [mathDialog, setMathDialog] = useState<{
+    mode: MathMode;
+    latex: string;
+    pos: number | null;
+  } | null>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [backlinks, setBacklinks] = useState<NoteRef[]>([]);
+
+  const openNoteRef = useRef(onOpenNote);
+  useEffect(() => {
+    openNoteRef.current = onOpenNote;
+  });
+
+  const refreshBacklinks = useCallback(() => {
+    void api
+      .backlinks(note.path)
+      .then(setBacklinks)
+      .catch(() => setBacklinks([]));
+  }, [note.path]);
+
+  useEffect(() => {
+    refreshBacklinks();
+  }, [refreshBacklinks]);
 
   const latest = useRef({
     title: note.meta.title,
@@ -126,6 +164,25 @@ export function NoteEditor({
         TaskList,
         TaskItem.configure({ nested: true }),
         Placeholder.configure({ placeholder: t("editor.bodyPlaceholder") }),
+        Mathematics.configure({
+          katexOptions: { throwOnError: false },
+          inlineOptions: {
+            onClick: (node, pos) =>
+              setMathDialog({
+                mode: "inline",
+                latex: String(node.attrs.latex ?? ""),
+                pos,
+              }),
+          },
+          blockOptions: {
+            onClick: (node, pos) =>
+              setMathDialog({
+                mode: "block",
+                latex: String(node.attrs.latex ?? ""),
+                pos,
+              }),
+          },
+        }),
         Markdown,
       ],
       content: note.body,
@@ -134,6 +191,33 @@ export function NoteEditor({
         attributes: {
           class: "os-editor focus:outline-none",
           spellcheck: "true",
+        },
+        handleClick: (_view, _position, event) => {
+          const anchor = (event.target as HTMLElement | null)?.closest("a");
+          if (!anchor) {
+            return false;
+          }
+
+          const href = anchor.getAttribute("href");
+          if (!href) {
+            return false;
+          }
+
+          event.preventDefault();
+
+          if (/^(https?:|mailto:)/i.test(href)) {
+            void openUrl(href).catch(() =>
+              window.open(href, "_blank", "noopener"),
+            );
+            return true;
+          }
+
+          const target = resolveNoteLink(note.path, href);
+          if (target) {
+            openNoteRef.current(target);
+          }
+
+          return true;
         },
       },
       onUpdate: ({ editor: instance }) => {
@@ -183,6 +267,7 @@ export function NoteEditor({
         dirtyRef.current = false;
         setStatus("saved");
         setError(null);
+        refreshBacklinks();
       } else {
         setStatus("dirty");
         requestSaveRef.current();
@@ -193,7 +278,43 @@ export function NoteEditor({
     } finally {
       savingRef.current = false;
     }
-  }, [note.path, onSave, t]);
+  }, [note.path, onSave, t, refreshBacklinks]);
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let active = true;
+
+    void listen<{ paths: string[] }>("workspace-changed", (event) => {
+      if (!event.payload.paths.includes(note.path)) {
+        return;
+      }
+
+      void api
+        .readNote(note.path)
+        .then((fresh) => {
+          const bodyChanged =
+            fresh.body.trim() !== latest.current.body.trim();
+          const titleChanged = fresh.meta.title !== latest.current.title;
+          if (bodyChanged || titleChanged) {
+            setStatus("conflict");
+          }
+        })
+        .catch(() => {});
+    })
+      .then((fn) => {
+        if (active) {
+          unlisten = fn;
+        } else {
+          fn();
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [note.path]);
 
   useEffect(() => {
     saveRef.current = saveNow;
@@ -239,8 +360,66 @@ export function NoteEditor({
     requestSave();
   }
 
-  async function handleReload() {
-    try {
+  function handleInsertLink(target: NoteTarget) {
+    if (!editor) {
+      return;
+    }
+
+    const href = relativeNoteLink(note.path, target.path);
+    const { from, to } = editor.state.selection;
+
+    if (from === to) {
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: "text",
+          text: target.title,
+          marks: [{ type: "link", attrs: { href } }],
+        })
+        .run();
+    } else {
+      editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
+    }
+
+    setLinkOpen(false);
+  }
+
+  function handleMathSave(latex: string, mode: MathMode) {    if (!editor || !mathDialog) {
+      return;
+    }
+
+    const pos = mathDialog.pos;
+    if (pos !== null) {
+      if (mode === "inline") {
+        editor.chain().focus().updateInlineMath({ latex, pos }).run();
+      } else {
+        editor.chain().focus().updateBlockMath({ latex, pos }).run();
+      }
+    } else if (mode === "inline") {
+      editor.chain().focus().insertInlineMath({ latex }).run();
+    } else {
+      editor.chain().focus().insertBlockMath({ latex }).run();
+    }
+
+    setMathDialog(null);
+  }
+
+  function handleMathDelete() {
+    if (!editor || !mathDialog || mathDialog.pos === null) {
+      return;
+    }
+
+    if (mathDialog.mode === "inline") {
+      editor.chain().focus().deleteInlineMath({ pos: mathDialog.pos }).run();
+    } else {
+      editor.chain().focus().deleteBlockMath({ pos: mathDialog.pos }).run();
+    }
+
+    setMathDialog(null);
+  }
+
+  async function handleReload() {    try {
       const fresh = await api.readNote(note.path);
       updatedRef.current = fresh.meta.updated;
       latest.current = {
@@ -307,6 +486,12 @@ export function NoteEditor({
           {courseTitle && (
             <>
               <span className="truncate">{courseTitle}</span>
+              <ChevronRight size={11} className="shrink-0 opacity-60" />
+            </>
+          )}
+          {notebookTitle && (
+            <>
+              <span className="truncate">{notebookTitle}</span>
               <ChevronRight size={11} className="shrink-0 opacity-60" />
             </>
           )}
@@ -441,6 +626,21 @@ export function NoteEditor({
         >
           <Code2 size={15} />
         </ToolbarButton>
+        <ToolbarButton
+          label={t("editor.toolbar.math")}
+          onClick={() =>
+            setMathDialog({ mode: "inline", latex: "", pos: null })
+          }
+        >
+          <Sigma size={15} />
+        </ToolbarButton>
+        <ToolbarButton
+          label={t("editor.toolbar.link")}
+          active={editor?.isActive("link")}
+          onClick={() => setLinkOpen(true)}
+        >
+          <Link2 size={14} />
+        </ToolbarButton>
 
         <span className="mx-1 h-4 w-px bg-line" />
 
@@ -462,6 +662,27 @@ export function NoteEditor({
         <EditorContent editor={editor} />
       </div>
 
+      {backlinks.length > 0 && (
+        <div className="mt-8 rounded-xl border border-line bg-surface p-4">
+          <h3 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">
+            {t("editor.backlinks")}
+          </h3>
+          <ul className="mt-2 space-y-1">
+            {backlinks.map((reference) => (
+              <li key={reference.path}>
+                <button
+                  type="button"
+                  onClick={() => onOpenNote(reference.path)}
+                  className="text-left text-[12.5px] text-accent hover:underline"
+                >
+                  {reference.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="mt-8 flex items-center justify-between border-t border-line pt-3 text-[11px] text-muted">
         <span>
           {t("editor.words", { count: stats.words })} ·{" "}
@@ -469,6 +690,25 @@ export function NoteEditor({
         </span>
         <span className="font-mono">{note.path}</span>
       </div>
+
+      {linkOpen && (
+        <LinkDialog
+          notes={notes}
+          onClose={() => setLinkOpen(false)}
+          onSelect={handleInsertLink}
+        />
+      )}
+
+      {mathDialog && (
+        <MathDialog
+          mode={mathDialog.mode}
+          latex={mathDialog.latex}
+          editing={mathDialog.pos !== null}
+          onClose={() => setMathDialog(null)}
+          onSave={handleMathSave}
+          onDelete={mathDialog.pos !== null ? handleMathDelete : undefined}
+        />
+      )}
     </div>
   );
 }

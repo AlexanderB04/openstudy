@@ -5,6 +5,7 @@ mod index;
 mod model;
 mod slug;
 mod state;
+mod watcher;
 mod workspace;
 
 use std::path::PathBuf;
@@ -35,7 +36,8 @@ pub fn run() {
             let workspace = Workspace::open(root).map_err(std::io::Error::other)?;
             let _ = workspace.rebuild_index();
             config::save(&config_path, workspace.root()).map_err(std::io::Error::other)?;
-            app.manage(AppState::new(workspace, config_path));
+            let watcher = watcher::start(app.handle().clone(), workspace.root().to_path_buf()).ok();
+            app.manage(AppState::new(workspace, config_path, watcher));
 
             Ok(())
         })
@@ -46,10 +48,14 @@ pub fn run() {
             commands::create_semester,
             commands::create_course,
             commands::create_lecture,
+            commands::create_notebook,
+            commands::create_personal_note,
+            commands::create_daily_note,
             commands::read_note,
             commands::save_note,
             commands::delete_entry,
             commands::search_notes,
+            commands::backlinks,
             commands::rebuild_index,
         ])
         .run(tauri::generate_context!())

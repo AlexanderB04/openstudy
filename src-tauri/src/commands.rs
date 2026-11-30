@@ -33,7 +33,11 @@ pub fn workspace_info(state: State<'_, AppState>) -> Result<WorkspaceInfo, Strin
 }
 
 #[tauri::command]
-pub fn set_workspace(state: State<'_, AppState>, path: String) -> Result<WorkspaceInfo, String> {
+pub fn set_workspace(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<WorkspaceInfo, String> {
     let path = path.trim().to_string();
     if path.is_empty() {
         return Err("Bitte einen Ordner auswählen.".to_string());
@@ -42,8 +46,9 @@ pub fn set_workspace(state: State<'_, AppState>, path: String) -> Result<Workspa
     let workspace = Workspace::open(PathBuf::from(path))?;
     workspace.rebuild_index()?;
     config::save(&state.config_path, workspace.root())?;
+    let watcher = crate::watcher::start(app, workspace.root().to_path_buf()).ok();
     let info = workspace.scan()?;
-    state.replace_workspace(workspace)?;
+    state.replace_workspace(workspace, watcher)?;
 
     Ok(info)
 }
@@ -83,6 +88,27 @@ pub fn create_lecture(
 }
 
 #[tauri::command]
+pub fn create_notebook(state: State<'_, AppState>, title: String) -> Result<NotebookNode, String> {
+    state.workspace()?.create_notebook(&title)
+}
+
+#[tauri::command]
+pub fn create_personal_note(
+    state: State<'_, AppState>,
+    notebook_dir: String,
+    title: String,
+) -> Result<Note, String> {
+    state
+        .workspace()?
+        .create_personal_note(&notebook_dir, &title)
+}
+
+#[tauri::command]
+pub fn create_daily_note(state: State<'_, AppState>, notebook_dir: String) -> Result<Note, String> {
+    state.workspace()?.create_daily_note(&notebook_dir)
+}
+
+#[tauri::command]
 pub fn read_note(state: State<'_, AppState>, path: String) -> Result<Note, String> {
     state.workspace()?.read_note(&path)
 }
@@ -114,6 +140,12 @@ pub fn search_notes(
 ) -> Result<Vec<SearchHit>, String> {
     let workspace = state.workspace()?;
     index::search(&workspace.index_db(), &query, limit.unwrap_or(20) as usize)
+}
+
+#[tauri::command]
+pub fn backlinks(state: State<'_, AppState>, path: String) -> Result<Vec<NoteRef>, String> {
+    let workspace = state.workspace()?;
+    index::backlinks(&workspace.index_db(), &path)
 }
 
 #[tauri::command]

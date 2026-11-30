@@ -1,21 +1,23 @@
 # OpenStudy
 
-**Notizen, Skripte und Karteikarten für Studierende – lokal, offen, als Markdown.**
+**Notizen für Studium und Alltag – lokal, offen, als Markdown.**
 
-[![Status](https://img.shields.io/badge/status-phase%200%20·%20foundation-206a4f)](docs/roadmap.md)
+[![Status](https://img.shields.io/badge/status-phase%201.5%20·%20notes-206a4f)](docs/roadmap.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-206a4f)](LICENSE)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24c8db)](https://tauri.app)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev)
 
-OpenStudy bündelt das, was im Studium sonst über Notiz-Apps, PDF-Reader, Karteikarten-Tools und Chats verteilt ist: Vorlesungsnotizen, annotierte Skripte und Karteikarten an einem Ort. Ohne Konto, ohne Cloud-Zwang. Alle Inhalte liegen als offene Markdown-Dateien auf der eigenen Festplatte und bleiben auch ohne OpenStudy lesbar.
+OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesungsnotizen, persönliche Notizbücher, später annotierte Skripte und Karteikarten. Ohne Konto, ohne Cloud-Zwang. Alle Inhalte liegen als offene Markdown-Dateien auf der eigenen Festplatte und bleiben auch ohne OpenStudy lesbar.
 
-> **Status: Phase 1 – Notizen (in Arbeit).** Semester, Kurse und Vorlesungen anlegen, Notizen im WYSIWYG-Editor schreiben, durchsuchen und im Papierkorb ablegen funktioniert bereits lokal. PDFs, Karteikarten und Export folgen in den nächsten Phasen. Details in der [Roadmap](docs/roadmap.md).
+> **Status: Phase 1.5 – Studium & Alltag.** Semester, Kurse und Vorlesungen sowie persönliche Notizbücher funktionieren. Der Editor beherrscht Formeln, Aufgabenlisten, interne Links und Autosave; die Suche läuft über SQLite FTS5, externe Änderungen werden beobachtet. PDFs, Karteikarten und Export folgen in den nächsten Phasen. Details in der [Roadmap](docs/roadmap.md).
 
-![OpenStudy – Notiz im WYSIWYG-Editor](docs/assets/openstudy-notes.png)
+![OpenStudy – Startseite mit Studium und persönlichen Notizbüchern](docs/assets/openstudy-home.png)
 
 ## Warum OpenStudy?
 
-- **Wiederfinden statt suchen.** Semester, Kurse und Vorlesungen sind fest strukturiert, dazu Tags und Volltextsuche.
+- **Zwei Welten, ein Werkzeug.** Studium mit Semester › Kurs › Vorlesung, persönliche Notizen mit Notizbüchern – getrennt organisiert, gemeinsam durchsucht.
+- **Wiederfinden statt suchen.** Klare Struktur, Tags und Volltextsuche über alle Notizen.
+- **Formeln und Code, wo sie gebraucht werden.** KaTeX für Mathe und Physik, Codeblöcke für Informatik.
 - **Skripte bleiben Skripte.** PDFs werden gelesen und annotiert, aber nie verändert. Markierungen liegen daneben.
 - **Lernen aus dem eigenen Stoff.** Aus Markierungen entstehen Karteikarten mit Spaced Repetition.
 - **Teilen ohne Plattform.** Export als Paket oder PDF, Versand per WhatsApp, Mail oder Git – ohne Konto.
@@ -26,7 +28,8 @@ OpenStudy bündelt das, was im Studium sonst über Notiz-Apps, PDF-Reader, Karte
 | Phase | Funktion | Status |
 | --- | --- | --- |
 | 0 | Fundament: Tauri, React, drei Themes, Deutsch/Englisch, CI | **fertig** |
-| 1 | Notizen: Semester › Kurs › Vorlesung, WYSIWYG, Tags, Suche, Papierkorb | **in Arbeit** |
+| 1 | Notizen: Semester › Kurs › Vorlesung, WYSIWYG, Formeln, Links, Suche, Papierkorb | **fertig** |
+| 1.5 | Persönliche Notizen: Notizbücher, Journal, Migration, gemeinsame Suche | **fertig** |
 | 2 | Skripte: PDF-Import, Reader, Textmarker, Kommentare | geplant |
 | 3 | Lernen: Karteikarten aus Markierungen, FSRS, Statistik | geplant |
 | 4 | Teilen: Export/Import, PDF-Export, Versand, Git-Kompatibilität | geplant |
@@ -88,22 +91,27 @@ OpenStudy speichert Inhalte als Ordner mit Markdown-Dateien:
 
 ```
 OpenStudy/
-└── 2026-WS/
-    └── lineare-algebra/
-        ├── kurs.md
-        └── vorlesungen/
-            └── 01-vektoren/
-                ├── notiz.md
-                └── skript.pdf
+├── studium/
+│   └── 2026-WS/
+│       └── lineare-algebra/
+│           ├── kurs.md
+│           └── vorlesungen/01-vektoren/notiz.md
+├── persoenlich/
+│   └── alltag/
+│       ├── notizbuch.md
+│       └── einkaufsliste.md
+└── .openstudy/          Suchindex, Backups, Papierkorb
 ```
 
-Das vollständige Format inklusive Frontmatter und Annotationen steht in [docs/data-format.md](docs/data-format.md).
+Bestehende Semester aus der alten flachen Struktur werden beim Start automatisch nach `studium/` verschoben.
+
+Das vollständige Format inklusive Frontmatter, Notizbüchern und Annotationen steht in [docs/data-format.md](docs/data-format.md).
 
 ## Mitmachen
 
 OpenStudy ist ein Gemeinschaftsprojekt. Ideen, Fehlerberichte und Pull Requests sind willkommen – auch kleine. Wie du startest, steht in [CONTRIBUTING.md](CONTRIBUTING.md); der Umgang miteinander in [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
-Besonders gesucht: Feedback von Studierenden, UI/UX, PDF-Expertise, Übersetzungen und Tests.
+Besonders gesucht: Feedback von Studierenden und Alltagsnutzern, UI/UX, PDF-Expertise, Übersetzungen und Tests.
 
 ## Lizenz
 
@@ -113,4 +121,4 @@ OpenStudy steht unter der [GNU General Public License v3.0 oder später](LICENSE
 
 ## English summary
 
-OpenStudy is a local-first desktop app for students: lecture notes, annotated PDF scripts and flashcards in one place. Notes are stored as plain Markdown files that stay readable without the app. Built with Tauri 2, React 19 and TypeScript, bilingual (German/English), licensed under GPL-3.0-or-later. The project is in phase 0 (foundation); features arrive step by step – see the [roadmap](docs/roadmap.md).
+OpenStudy is a local-first desktop app for notes in studies and everyday life: lecture notes, personal notebooks, annotated PDF scripts and flashcards in one place. Notes are stored as plain Markdown files that stay readable without the app. Built with Tauri 2, React 19 and TypeScript, bilingual (German/English), licensed under GPL-3.0-or-later. Phase 1.5 is done: notes, formulas, internal links, personal notebooks and search – see the [roadmap](docs/roadmap.md).
