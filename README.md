@@ -11,6 +11,8 @@ OpenStudy bündelt das, was im Studium sonst über Notiz-Apps, PDF-Reader, Karte
 
 > **Status: Phase 0 – Fundament.** Die App startet, Themes und Sprache funktionieren. Notizen, PDFs und Karteikarten folgen in den nächsten Phasen. Details in der [Roadmap](docs/roadmap.md).
 
+![OpenStudy – Startseite im hellen Theme](docs/assets/openstudy-light.png)
+
 ## Warum OpenStudy?
 
 - **Wiederfinden statt suchen.** Semester, Kurse und Vorlesungen sind fest strukturiert, dazu Tags und Volltextsuche.
