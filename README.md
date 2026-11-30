@@ -9,9 +9,9 @@
 
 OpenStudy bündelt das, was im Studium sonst über Notiz-Apps, PDF-Reader, Karteikarten-Tools und Chats verteilt ist: Vorlesungsnotizen, annotierte Skripte und Karteikarten an einem Ort. Ohne Konto, ohne Cloud-Zwang. Alle Inhalte liegen als offene Markdown-Dateien auf der eigenen Festplatte und bleiben auch ohne OpenStudy lesbar.
 
-> **Status: Phase 0 – Fundament.** Die App startet, Themes und Sprache funktionieren. Notizen, PDFs und Karteikarten folgen in den nächsten Phasen. Details in der [Roadmap](docs/roadmap.md).
+> **Status: Phase 1 – Notizen (in Arbeit).** Semester, Kurse und Vorlesungen anlegen, Notizen im WYSIWYG-Editor schreiben, durchsuchen und im Papierkorb ablegen funktioniert bereits lokal. PDFs, Karteikarten und Export folgen in den nächsten Phasen. Details in der [Roadmap](docs/roadmap.md).
 
-![OpenStudy – Startseite im hellen Theme](docs/assets/openstudy-light.png)
+![OpenStudy – Notiz im WYSIWYG-Editor](docs/assets/openstudy-notes.png)
 
 ## Warum OpenStudy?
 
@@ -26,7 +26,7 @@ OpenStudy bündelt das, was im Studium sonst über Notiz-Apps, PDF-Reader, Karte
 | Phase | Funktion | Status |
 | --- | --- | --- |
 | 0 | Fundament: Tauri, React, drei Themes, Deutsch/Englisch, CI | **fertig** |
-| 1 | Notizen: Semester › Kurs › Vorlesung, WYSIWYG, Tags, Suche, Backups | geplant |
+| 1 | Notizen: Semester › Kurs › Vorlesung, WYSIWYG, Tags, Suche, Papierkorb | **in Arbeit** |
 | 2 | Skripte: PDF-Import, Reader, Textmarker, Kommentare | geplant |
 | 3 | Lernen: Karteikarten aus Markierungen, FSRS, Statistik | geplant |
 | 4 | Teilen: Export/Import, PDF-Export, Versand, Git-Kompatibilität | geplant |
@@ -40,7 +40,7 @@ OpenStudy bündelt das, was im Studium sonst über Notiz-Apps, PDF-Reader, Karte
 | Oberfläche | React 19, TypeScript, Vite |
 | Styles | Tailwind CSS 4 + eigene CSS-Variablen für Themes |
 | Sprachen | i18next (Deutsch, Englisch) |
-| Daten | Markdown-Dateien + SQLite-Index (geplant) |
+| Daten | Markdown-Dateien + SQLite-Index (FTS5) |
 | Lizenz | GPL-3.0-or-later |
 
 ## Entwicklung

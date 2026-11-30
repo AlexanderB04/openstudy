@@ -4,18 +4,21 @@ import {
   Layers,
   Map,
   NotebookPen,
-  Settings,
+  Plus,
   Share2,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { AppInfo } from "../lib/appInfo";
 import { platformLabel } from "../lib/appInfo";
+import type { WorkspaceInfo } from "../lib/api";
 import type { View } from "../lib/views";
 import type { LucideIcon } from "lucide-react";
 
 type WelcomeProps = {
   info: AppInfo | null;
+  workspace: WorkspaceInfo | null;
   onNavigate: (view: View) => void;
+  onCreateSemester: () => void;
 };
 
 type Feature = {
@@ -32,8 +35,14 @@ const FEATURES: Feature[] = [
   { key: "share", view: "roadmap", icon: Share2, phase: 4 },
 ];
 
-export function Welcome({ info, onNavigate }: WelcomeProps) {
+export function Welcome({
+  info,
+  workspace,
+  onNavigate,
+  onCreateSemester,
+}: WelcomeProps) {
   const { t } = useTranslation();
+  const hasSemesters = (workspace?.semesters.length ?? 0) > 0;
 
   return (
     <div className="mx-auto max-w-5xl px-10 py-12">
@@ -53,22 +62,42 @@ export function Welcome({ info, onNavigate }: WelcomeProps) {
           {t("welcome.subtitle")}
         </p>
 
+        {workspace && workspace.noteCount > 0 && (
+          <p className="mt-3 text-[11.5px] text-muted">
+            {t("welcome.stats", {
+              notes: workspace.noteCount,
+              semesters: workspace.semesters.length,
+            })}
+          </p>
+        )}
+
         <div className="mt-7 flex flex-wrap items-center gap-3">
+          {hasSemesters ? (
+            <button
+              type="button"
+              onClick={() => onNavigate("notes")}
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-[13.5px] font-medium text-accent-ink transition-opacity hover:opacity-90"
+            >
+              <NotebookPen size={15} />
+              {t("welcome.startNotes")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onCreateSemester}
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-[13.5px] font-medium text-accent-ink transition-opacity hover:opacity-90"
+            >
+              <Plus size={15} />
+              {t("welcome.firstSemester")}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onNavigate("roadmap")}
-            className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-[13.5px] font-medium text-accent-ink transition-opacity hover:opacity-90"
-          >
-            <Map size={15} />
-            {t("welcome.primary")}
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate("settings")}
             className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-[13.5px] font-medium transition-colors hover:bg-elevated"
           >
-            <Settings size={15} />
-            {t("welcome.secondary")}
+            <Map size={15} />
+            {t("welcome.roadmap")}
           </button>
         </div>
       </div>

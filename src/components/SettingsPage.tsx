@@ -1,6 +1,9 @@
-import { FolderOpen } from "lucide-react";
+import { open } from "@tauri-apps/plugin-dialog";
+import { FolderOpen, Loader2 } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { platformLabel, type AppInfo } from "../lib/appInfo";
+import type { WorkspaceInfo } from "../lib/api";
 import type { Language } from "../lib/i18n";
 import type { Theme } from "../lib/theme";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -11,18 +14,48 @@ type SettingsPageProps = {
   theme: Theme;
   language: Language;
   info: AppInfo | null;
+  workspace: WorkspaceInfo | null;
   onThemeChange: (theme: Theme) => void;
   onLanguageChange: (language: Language) => void;
+  onWorkspaceChange: (path: string) => Promise<void>;
 };
 
 export function SettingsPage({
   theme,
   language,
   info,
+  workspace,
   onThemeChange,
   onLanguageChange,
+  onWorkspaceChange,
 }: SettingsPageProps) {
   const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function chooseFolder() {
+    if (busy) {
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    try {
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        title: t("settings.data.chooseTitle"),
+      });
+
+      if (typeof selected === "string") {
+        await onWorkspaceChange(selected);
+      }
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="os-rise mx-auto max-w-3xl px-10 py-12">
@@ -56,34 +89,56 @@ export function SettingsPage({
           <LanguageSwitcher language={language} onChange={onLanguageChange} />
         </section>
 
-        <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-sm">
-            <h2 className="text-[14px] font-semibold">
-              {t("settings.data.title")}
-            </h2>
-            <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">
-              {t("settings.data.description")}
-            </p>
-          </div>
+        <section className="rounded-2xl border border-line bg-surface p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="max-w-sm">
+              <h2 className="text-[14px] font-semibold">
+                {t("settings.data.title")}
+              </h2>
+              <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">
+                {t("settings.data.description")}
+              </p>
+            </div>
 
-          <div className="flex flex-col items-start gap-1.5 sm:items-end">
-            <code className="rounded-md border border-line bg-elevated px-2 py-1 font-mono text-[11.5px]">
-              {t("settings.data.path")}
-            </code>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled
-                className="inline-flex cursor-default items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-[12px] font-medium text-muted"
+            <div className="flex max-w-full flex-col items-start gap-1.5 sm:items-end">
+              <code
+                title={workspace?.path}
+                className="max-w-full truncate rounded-md border border-line bg-elevated px-2 py-1 font-mono text-[11.5px]"
               >
-                <FolderOpen size={13} />
-                {t("settings.data.button")}
-              </button>
-              <span className="text-[10.5px] text-muted">
-                {t("settings.data.hint")}
-              </span>
+                {workspace?.path ?? t("settings.data.path")}
+              </code>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void chooseFolder()}
+                  disabled={busy}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-[12px] font-medium transition-colors hover:border-accent/40 disabled:opacity-50"
+                >
+                  {busy ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <FolderOpen size={13} />
+                  )}
+                  {busy ? t("settings.data.chooseBusy") : t("settings.data.button")}
+                </button>
+                <span className="text-[10.5px] text-muted">
+                  {t("settings.data.notes", {
+                    count: workspace?.noteCount ?? 0,
+                  })}
+                </span>
+              </div>
             </div>
           </div>
+
+          <p className="mt-3 border-t border-line pt-3 text-[11px] leading-relaxed text-muted">
+            {t("settings.data.hint")}
+          </p>
+
+          {error && (
+            <p className="mt-2 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[11.5px] text-warn">
+              {error}
+            </p>
+          )}
         </section>
 
         <section className="rounded-2xl border border-line bg-surface p-5">

@@ -1,0 +1,141 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  api,
+  type Note,
+  type SaveOutcome,
+  type SearchHit,
+  type WorkspaceInfo,
+} from "../lib/api";
+
+export function useWorkspace() {
+  const [info, setInfo] = useState<WorkspaceInfo | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
+  const [noteLoading, setNoteLoading] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      const next = await api.workspaceInfo();
+      setInfo(next);
+      setError(null);
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    const handleFocus = () => {
+      void refresh();
+    };
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, [refresh]);
+
+  const openNote = useCallback(async (path: string) => {
+    setNoteLoading(true);
+    try {
+      const next = await api.readNote(path);
+      setNote(next);
+      setError(null);
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setNoteLoading(false);
+    }
+  }, []);
+
+  const closeNote = useCallback(() => setNote(null), []);
+
+  const createSemester = useCallback(
+    async (title: string) => {
+      const semester = await api.createSemester(title);
+      await refresh();
+      return semester;
+    },
+    [refresh],
+  );
+
+  const createCourse = useCallback(
+    async (semesterDir: string, title: string, lecturer?: string) => {
+      const course = await api.createCourse(semesterDir, title, lecturer);
+      await refresh();
+      return course;
+    },
+    [refresh],
+  );
+
+  const createLecture = useCallback(
+    async (courseDir: string, title: string) => {
+      const created = await api.createLecture(courseDir, title);
+      await refresh();
+      setNote(created);
+      return created;
+    },
+    [refresh],
+  );
+
+  const saveNote = useCallback(
+    async (args: Parameters<typeof api.saveNote>[0]): Promise<SaveOutcome> => {
+      const outcome = await api.saveNote(args);
+      if (!outcome.conflict && outcome.note) {
+        setNote(outcome.note);
+        void refresh();
+      }
+      return outcome;
+    },
+    [refresh],
+  );
+
+  const deleteEntry = useCallback(
+    async (path: string) => {
+      await api.deleteEntry(path);
+      setNote((current) => {
+        if (!current) {
+          return current;
+        }
+        return current.path === path || current.path.startsWith(`${path}/`)
+          ? null
+          : current;
+      });
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const changeWorkspace = useCallback(async (path: string) => {
+    const next = await api.setWorkspace(path);
+    setInfo(next);
+    setNote(null);
+    setError(null);
+  }, []);
+
+  const search = useCallback(
+    (query: string): Promise<SearchHit[]> => api.searchNotes(query),
+    [],
+  );
+
+  return {
+    info,
+    loading,
+    error,
+    note,
+    noteLoading,
+    refresh,
+    openNote,
+    closeNote,
+    createSemester,
+    createCourse,
+    createLecture,
+    saveNote,
+    deleteEntry,
+    changeWorkspace,
+    search,
+  };
+}

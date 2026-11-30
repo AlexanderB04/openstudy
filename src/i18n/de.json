@@ -1,16 +1,21 @@
 {
   "app": {
     "name": "OpenStudy",
-    "tagline": "Notizen, Skripte und Lernen an einem Ort.",
-    "phase": "Phase 0 · Fundament"
+    "tagline": "Notizen, Skripte und Lernen an einem Ort."
   },
   "common": {
     "phase": "Phase {{number}}",
     "planned": "Geplant",
     "next": "Als Nächstes",
     "done": "Fertig",
-    "example": "Beispiel",
     "comingSoon": "Verfügbar in Phase {{number}}"
+  },
+  "actions": {
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "back": "Zurück",
+    "reload": "Neu laden",
+    "saving": "Wird gespeichert …"
   },
   "nav": {
     "home": "Start",
@@ -24,16 +29,20 @@
   },
   "search": {
     "placeholder": "Notizen durchsuchen …",
-    "hint": "Kommt in Phase 1"
+    "dialogTitle": "Notizen durchsuchen",
+    "dialogPlaceholder": "Suchbegriff eingeben …",
+    "empty": "Tippe, um Titel und Notizen zu durchsuchen.",
+    "noResults": "Keine Treffer für „{{query}}“.",
+    "error": "Suche fehlgeschlagen: {{message}}"
   },
   "sidebar": {
-    "preview": "Vorschau",
     "empty": "Noch kein Semester angelegt",
-    "emptyHint": "In Phase 1 legst du dein erstes Semester an.",
-    "semester": "Wintersemester 2026/27",
-    "course": "Lineare Algebra I",
-    "lectureA": "01 · Vektoren und Räume",
-    "lectureB": "02 · Matrizen",
+    "emptyHint": "Lege dein erstes Semester an, um loszulegen.",
+    "addSemester": "Semester anlegen",
+    "addCourse": "Kurs anlegen",
+    "addLecture": "Vorlesung anlegen",
+    "delete": "In den Papierkorb",
+    "noNotes": "Noch keine Notizen",
     "sections": "Bereiche"
   },
   "theme": {
@@ -46,13 +55,15 @@
     "label": "Sprache"
   },
   "welcome": {
-    "eyebrow": "Das Fundament steht",
+    "eyebrow": "Phase 1 · Deine Notizen",
     "title": "Willkommen bei OpenStudy.",
     "subtitle": "Deine Notizen, Skripte und Karteikarten an einem Ort – lokal auf deinem Rechner, als offene Markdown-Dateien, die dir gehören.",
-    "primary": "Was ist geplant?",
-    "secondary": "Einstellungen öffnen",
+    "stats": "Notizen: {{notes}} · Semester: {{semesters}}",
+    "startNotes": "Weiter zu den Notizen",
+    "firstSemester": "Erstes Semester anlegen",
+    "roadmap": "Was ist geplant?",
     "status": "Version {{version}} · {{platform}}",
-    "note": "Diese Vorschau zeigt das Grundgerüst. Die eigentlichen Funktionen entstehen Schritt für Schritt – ohne Zeitdruck."
+    "note": "Alles wird lokal als Markdown gespeichert. Skripte und Karteikarten folgen in den nächsten Phasen."
   },
   "features": {
     "notes": {
@@ -136,8 +147,12 @@
       "title": "Datenordner",
       "description": "Hier liegen deine Notizen, Skripte und Karteikarten.",
       "path": "~/Documents/OpenStudy",
+      "chooseTitle": "Datenordner wählen",
       "button": "Ordner wählen",
-      "hint": "Wählbar ab Phase 1"
+      "chooseBusy": "Wird geöffnet …",
+      "notes_one": "{{count}} Notiz",
+      "notes_other": "{{count}} Notizen",
+      "hint": "Beim Wechsel wird der Ordner neu eingelesen und der Suchindex neu aufgebaut. Deine bisherigen Dateien bleiben unverändert."
     },
     "about": {
       "title": "Über OpenStudy",
@@ -147,8 +162,71 @@
       "license": "Lizenz"
     }
   },
+  "create": {
+    "semesterTitle": "Neues Semester",
+    "semesterDescription": "Ein Semester bündelt deine Kurse.",
+    "courseTitle": "Neuer Kurs",
+    "courseDescription": "Ein Kurs gehört zu einem Semester.",
+    "lectureTitle": "Neue Vorlesung",
+    "lectureDescription": "Eine Vorlesung enthält eine Notiz und später ein Skript.",
+    "name": "Titel",
+    "namePlaceholder": "z. B. Lineare Algebra I",
+    "semesterPlaceholder": "z. B. Wintersemester 2026/27",
+    "lecturePlaceholder": "z. B. Vektoren und Räume",
+    "lecturer": "Dozent:in (optional)",
+    "lecturerPlaceholder": "z. B. Prof. Dr. Beispiel",
+    "parent": "Gehört zu",
+    "submit": "Anlegen",
+    "busy": "Wird angelegt …"
+  },
+  "confirm": {
+    "deleteTitle": "Wirklich löschen?",
+    "deleteBody": "„{{title}}“ wird in den Papierkorb verschoben. Die Dateien bleiben im Ordner .openstudy/trash erhalten.",
+    "deleteConfirm": "In den Papierkorb"
+  },
+  "notes": {
+    "title": "Notizen",
+    "subtitle": "Wähle links eine Vorlesung oder lege eine neue an.",
+    "emptyTitle": "Deine erste Notiz wartet",
+    "emptyBody": "Lege ein Semester, einen Kurs und eine Vorlesung an – danach kannst du direkt losschreiben. Alles wird als Markdown gespeichert.",
+    "firstSemester": "Erstes Semester anlegen",
+    "recent": "Zuletzt bearbeitet",
+    "count": "Notizen: {{notes}} · Kurse: {{courses}}",
+    "noLectures": "Noch keine Vorlesungen",
+    "addLectureHint": "Nutze das Plus neben einem Kurs in der Seitenleiste."
+  },
+  "editor": {
+    "placeholderTitle": "Ohne Titel",
+    "bodyPlaceholder": "Schreib los …",
+    "tags": "Tags",
+    "tagsPlaceholder": "Tags, durch Kommas getrennt",
+    "saved": "Gespeichert",
+    "saving": "Speichert …",
+    "dirty": "Nicht gespeichert",
+    "conflictStatus": "Konflikt",
+    "conflictTitle": "Diese Notiz wurde außerhalb von OpenStudy geändert.",
+    "conflictBody": "Lade die Datei neu, bevor du weiterarbeitest – sonst gehen die externen Änderungen verloren.",
+    "words_one": "{{count}} Wort",
+    "words_other": "{{count}} Wörter",
+    "characters_one": "{{count}} Zeichen",
+    "characters_other": "{{count}} Zeichen",
+    "toolbar": {
+      "bold": "Fett",
+      "italic": "Kursiv",
+      "strike": "Durchgestrichen",
+      "h1": "Überschrift 1",
+      "h2": "Überschrift 2",
+      "bullet": "Aufzählung",
+      "ordered": "Nummerierte Liste",
+      "task": "Aufgabenliste",
+      "quote": "Zitat",
+      "code": "Codeblock",
+      "undo": "Rückgängig",
+      "redo": "Wiederholen"
+    }
+  },
   "footer": {
-    "phase": "Phase 0 · Fundament",
+    "phase": "Phase 1 · Notizen",
     "madeFor": "Für Studierende gebaut"
   }
 }

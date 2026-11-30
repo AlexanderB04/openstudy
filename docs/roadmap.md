@@ -21,22 +21,25 @@ Jede Phase ist für sich benutzbar. Statt Monaten ohne Ergebnis gibt es nach jed
 - [x] Dokumentation, Issue-Vorlagen, CI
 - [x] GPL-3.0-Lizenz
 
-## Phase 1 – Notizen (0.2)
+## Phase 1 – Notizen (0.2) · in Arbeit
 
 **Ziel:** Ein Semester Notizen schreiben, wiederfinden und ohne Datenverlust neu starten.
 
-- [ ] Datenordner beim ersten Start wählen (Standard `~/Documents/OpenStudy`)
-- [ ] Semester, Kurs und Vorlesung anlegen, umbenennen, löschen
-- [ ] Dateiformat schreiben und lesen (`semester.md`, `kurs.md`, `notiz.md`)
-- [ ] WYSIWYG-Editor mit Markdown-Serialisierung
-- [ ] Formatierung: Überschriften, Listen, Aufgaben, Zitate, Code, Formeln (KaTeX)
-- [ ] Autosave mit atomarem Schreiben und Backup
-- [ ] Tags und Verknüpfungen zwischen Notizen
-- [ ] Volltextsuche über SQLite FTS5
-- [ ] Kursbaum in der Sidebar aus echten Daten
-- [ ] Datei-Watcher: externe Änderungen werden übernommen
-- [ ] Papierkorb statt endgültigem Löschen
-- [ ] Tests: Parser/Serializer, Index-Neuaufbau, E2E „Notiz anlegen und wiederfinden“
+- [x] Datenordner beim ersten Start wählen (Standard `~/Documents/OpenStudy`)
+- [x] Semester, Kurs und Vorlesung anlegen, umbenennen, löschen
+- [x] Dateiformat schreiben und lesen (`semester.md`, `kurs.md`, `notiz.md`)
+- [x] WYSIWYG-Editor mit Markdown-Serialisierung
+- [x] Formatierung: Überschriften, Listen, Aufgaben, Zitate, Code
+- [ ] Formeln (KaTeX)
+- [x] Autosave mit atomarem Schreiben und Backup
+- [x] Tags
+- [ ] Verknüpfungen zwischen Notizen
+- [x] Volltextsuche über SQLite FTS5
+- [x] Kursbaum in der Sidebar aus echten Daten
+- [ ] Datei-Watcher: externe Änderungen werden automatisch übernommen
+- [x] Papierkorb statt endgültigem Löschen
+- [x] Tests: Parser/Serializer, Index-Neuaufbau, Suche, Papierkorb, Pfadsicherheit
+- [ ] E2E-Test „Notiz anlegen und wiederfinden“
 
 **Fertig, wenn:** Eine Notiz nach einem Neustart unverändert erscheint, die Suche sie findet und die Datei in einem externen Editor lesbar ist.
 

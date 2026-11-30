@@ -1,16 +1,21 @@
 {
   "app": {
     "name": "OpenStudy",
-    "tagline": "Notes, scripts and learning in one place.",
-    "phase": "Phase 0 · Foundation"
+    "tagline": "Notes, scripts and learning in one place."
   },
   "common": {
     "phase": "Phase {{number}}",
     "planned": "Planned",
     "next": "Up next",
     "done": "Done",
-    "example": "Example",
     "comingSoon": "Available in phase {{number}}"
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "back": "Back",
+    "reload": "Reload",
+    "saving": "Saving …"
   },
   "nav": {
     "home": "Home",
@@ -24,16 +29,20 @@
   },
   "search": {
     "placeholder": "Search notes …",
-    "hint": "Coming in phase 1"
+    "dialogTitle": "Search notes",
+    "dialogPlaceholder": "Type a search term …",
+    "empty": "Start typing to search titles and notes.",
+    "noResults": "No matches for “{{query}}”.",
+    "error": "Search failed: {{message}}"
   },
   "sidebar": {
-    "preview": "Preview",
     "empty": "No semester yet",
-    "emptyHint": "You will create your first semester in phase 1.",
-    "semester": "Winter term 2026/27",
-    "course": "Linear Algebra I",
-    "lectureA": "01 · Vectors and spaces",
-    "lectureB": "02 · Matrices",
+    "emptyHint": "Create your first semester to get started.",
+    "addSemester": "Create semester",
+    "addCourse": "Create course",
+    "addLecture": "Create lecture",
+    "delete": "Move to trash",
+    "noNotes": "No notes yet",
     "sections": "Sections"
   },
   "theme": {
@@ -46,13 +55,15 @@
     "label": "Language"
   },
   "welcome": {
-    "eyebrow": "The foundation is in place",
+    "eyebrow": "Phase 1 · Your notes",
     "title": "Welcome to OpenStudy.",
     "subtitle": "Your notes, scripts and flashcards in one place – local on your computer, as open Markdown files that belong to you.",
-    "primary": "What is planned?",
-    "secondary": "Open settings",
+    "stats": "Notes: {{notes}} · Semesters: {{semesters}}",
+    "startNotes": "Go to your notes",
+    "firstSemester": "Create your first semester",
+    "roadmap": "What is planned?",
     "status": "Version {{version}} · {{platform}}",
-    "note": "This preview shows the foundation. The actual features will arrive step by step – without time pressure."
+    "note": "Everything is stored locally as Markdown. Scripts and flashcards will follow in the next phases."
   },
   "features": {
     "notes": {
@@ -136,8 +147,12 @@
       "title": "Data folder",
       "description": "Your notes, scripts and flashcards live here.",
       "path": "~/Documents/OpenStudy",
+      "chooseTitle": "Choose data folder",
       "button": "Choose folder",
-      "hint": "Selectable from phase 1"
+      "chooseBusy": "Opening …",
+      "notes_one": "{{count}} note",
+      "notes_other": "{{count}} notes",
+      "hint": "Switching the folder re-reads it and rebuilds the search index. Your existing files stay untouched."
     },
     "about": {
       "title": "About OpenStudy",
@@ -147,8 +162,71 @@
       "license": "Licence"
     }
   },
+  "create": {
+    "semesterTitle": "New semester",
+    "semesterDescription": "A semester groups your courses.",
+    "courseTitle": "New course",
+    "courseDescription": "A course belongs to a semester.",
+    "lectureTitle": "New lecture",
+    "lectureDescription": "A lecture contains one note and later a script.",
+    "name": "Title",
+    "namePlaceholder": "e.g. Linear Algebra I",
+    "semesterPlaceholder": "e.g. Winter term 2026/27",
+    "lecturePlaceholder": "e.g. Vectors and spaces",
+    "lecturer": "Lecturer (optional)",
+    "lecturerPlaceholder": "e.g. Prof. Example",
+    "parent": "Belongs to",
+    "submit": "Create",
+    "busy": "Creating …"
+  },
+  "confirm": {
+    "deleteTitle": "Delete this item?",
+    "deleteBody": "“{{title}}” will be moved to the trash. The files remain in the .openstudy/trash folder.",
+    "deleteConfirm": "Move to trash"
+  },
+  "notes": {
+    "title": "Notes",
+    "subtitle": "Pick a lecture on the left or create a new one.",
+    "emptyTitle": "Your first note is waiting",
+    "emptyBody": "Create a semester, a course and a lecture – then you can start writing right away. Everything is stored as Markdown.",
+    "firstSemester": "Create your first semester",
+    "recent": "Recently edited",
+    "count": "Notes: {{notes}} · Courses: {{courses}}",
+    "noLectures": "No lectures yet",
+    "addLectureHint": "Use the plus next to a course in the sidebar."
+  },
+  "editor": {
+    "placeholderTitle": "Untitled",
+    "bodyPlaceholder": "Start writing …",
+    "tags": "Tags",
+    "tagsPlaceholder": "Tags, separated by commas",
+    "saved": "Saved",
+    "saving": "Saving …",
+    "dirty": "Not saved",
+    "conflictStatus": "Conflict",
+    "conflictTitle": "This note was changed outside OpenStudy.",
+    "conflictBody": "Reload the file before you continue – otherwise the external changes will be lost.",
+    "words_one": "{{count}} word",
+    "words_other": "{{count}} words",
+    "characters_one": "{{count}} character",
+    "characters_other": "{{count}} characters",
+    "toolbar": {
+      "bold": "Bold",
+      "italic": "Italic",
+      "strike": "Strikethrough",
+      "h1": "Heading 1",
+      "h2": "Heading 2",
+      "bullet": "Bullet list",
+      "ordered": "Numbered list",
+      "task": "Task list",
+      "quote": "Quote",
+      "code": "Code block",
+      "undo": "Undo",
+      "redo": "Redo"
+    }
+  },
   "footer": {
-    "phase": "Phase 0 · Foundation",
+    "phase": "Phase 1 · Notes",
     "madeFor": "Built for students"
   }
 }
