@@ -42,6 +42,11 @@
     "empty": "No semester yet",
     "emptyHint": "Create your first semester to get started.",
     "addSemester": "Create semester",
+    "addProgram": "Create degree programme",
+    "noPrograms": "No degree programme yet",
+    "noProgramsHint": "Create your first degree programme to structure semesters and courses.",
+    "noSemesters": "No semesters yet",
+    "semesterNumber": "Sem. {{value}}",
     "addCourse": "Create course",
     "addLecture": "Create lecture",
     "addNotebook": "Create notebook",
@@ -63,10 +68,10 @@
     "label": "Language"
   },
   "welcome": {
-    "eyebrow": "Phase 1 · Studies and everyday life",
+    "eyebrow": "Studies & everyday life",
     "title": "Welcome to OpenStudy.",
     "subtitle": "Your notes, scripts and flashcards in one place – local on your computer, as open Markdown files that belong to you.",
-    "stats": "Notes: {{notes}} · Semesters: {{semesters}} · Notebooks: {{notebooks}}",
+    "stats": "Notes: {{notes}} · Programmes: {{programs}} · Semesters: {{semesters}} · Notebooks: {{notebooks}}",
     "startNotes": "Go to your notes",
     "setup": "Set up notes",
     "roadmap": "What is planned?",
@@ -176,7 +181,26 @@
   },
   "create": {
     "semesterTitle": "New semester",
-    "semesterDescription": "A semester groups your courses.",
+    "semesterDescription": "Choose degree programme, term and year. The date range is filled automatically.",
+    "programTitle": "New degree programme",
+    "programDescription": "A degree programme groups its own semesters and courses.",
+    "programPlaceholder": "e.g. B.Sc. Computer Science",
+    "degree": "Degree",
+    "degreeBachelor": "Bachelor",
+    "degreeMaster": "Master",
+    "degreeDiplom": "Diploma",
+    "degreeOther": "Other",
+    "startYear": "Start year",
+    "program": "Degree programme",
+    "term": "Term",
+    "wise": "Winter",
+    "sose": "Summer",
+    "year": "Year",
+    "number": "Subject semester (optional)",
+    "numberPlaceholder": "e.g. 3",
+    "numberShort": " · semester {{value}}",
+    "preview": "{{label}}{{number}} · date range is calculated automatically",
+    "invalidYear": "Please enter a valid year.",
     "courseTitle": "New course",
     "courseDescription": "A course belongs to a semester.",
     "lectureTitle": "New lecture",
@@ -208,6 +232,7 @@
     "emptyTitle": "Your first note is waiting",
     "emptyBody": "Start with a semester for your studies or a notebook for everyday life and projects. Everything is stored as Markdown.",
     "firstSemester": "Create semester",
+    "firstProgram": "Create degree programme",
     "firstNotebook": "Create notebook",
     "recent": "Recently edited",
     "count": "Notes: {{notes}} · Courses: {{courses}} · Notebooks: {{notebooks}}",
@@ -334,6 +359,15 @@
     "suggestions": "Suggestions from the note",
     "create": "Create card"
   },
+  "order": {
+    "open": "Edit order",
+    "title": "Order",
+    "description": "Sort degree programmes and semesters with the arrows.",
+    "up": "Move up",
+    "down": "Move down",
+    "save": "Save",
+    "hint": "Dragging in the sidebar works as well."
+  },
   "share": {
     "button": "Share",
     "markdown": "Export as Markdown",
@@ -389,7 +423,7 @@
     "open": "Open source"
   },
   "footer": {
-    "phase": "Phase 1.5 · Studies & everyday life",
+    "phase": "Version 1.1 · Studies & everyday life",
     "madeFor": "For students and everyone who takes notes"
   }
 }

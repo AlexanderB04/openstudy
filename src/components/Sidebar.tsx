@@ -1,9 +1,11 @@
 import {
+  ArrowUpDown,
   BookMarked,
   BookOpen,
   CalendarDays,
   FileText,
   GraduationCap,
+  GripVertical,
   Layers,
   ListTodo,
   Map,
@@ -15,10 +17,11 @@ import {
   Trash2,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkspaceInfo } from "../lib/api";
+import type { SidebarTarget } from "../lib/createTargets";
 import type { View } from "../lib/views";
-import type { CreateTarget } from "./CreateDialog";
 import { Logo } from "./Logo";
 type SidebarProps = {
   view: View;
@@ -28,9 +31,12 @@ type SidebarProps = {
   onNavigate: (view: View) => void;
   onSelectNote: (path: string) => void;
   onOpenSearch: () => void;
-  onCreate: (target: CreateTarget) => void;
+  onCreate: (target: SidebarTarget) => void;
   onDelete: (target: { path: string; title: string }) => void;
   onDailyNote: (notebookDir: string) => void;
+  onReorderPrograms: (dirs: string[]) => void;
+  onReorderSemesters: (programDir: string, dirs: string[]) => void;
+  onManageOrder: () => void;
 };
 
 const NAV_ITEMS: { view: View; icon: typeof NotebookPen; labelKey: string }[] =
@@ -46,6 +52,19 @@ const FOOTER_ITEMS: { view: View; icon: typeof Map; labelKey: string }[] = [
   { view: "roadmap", icon: Map, labelKey: "nav.roadmap" },
   { view: "settings", icon: Settings, labelKey: "nav.settings" },
 ];
+
+function degreeLabel(degree: string): string {
+  switch (degree) {
+    case "bachelor":
+      return "B.Sc.";
+    case "master":
+      return "M.Sc.";
+    case "diplom":
+      return "Dipl.";
+    default:
+      return "";
+  }
+}
 
 function NavButton({
   active,
@@ -125,8 +144,52 @@ export function Sidebar({
   onCreate,
   onDelete,
   onDailyNote,
+  onReorderPrograms,
+  onReorderSemesters,
+  onManageOrder,
 }: SidebarProps) {
   const { t } = useTranslation();
+  const [dragging, setDragging] = useState<
+    | { kind: "program"; dir: string }
+    | { kind: "semester"; dir: string; programDir: string }
+    | null
+  >(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+
+  function moveProgram(targetDir: string) {
+    if (!dragging || dragging.kind !== "program" || !info) return;
+    const dirs = info.programs
+      .map((program) => program.dir)
+      .filter((dir) => dir !== dragging.dir);
+    const index = dirs.indexOf(targetDir);
+    dirs.splice(index < 0 ? dirs.length : index, 0, dragging.dir);
+    setDragging(null);
+    setDropTarget(null);
+    onReorderPrograms(dirs);
+  }
+
+  function moveSemester(programDir: string, targetDir: string) {
+    if (
+      !dragging ||
+      dragging.kind !== "semester" ||
+      dragging.programDir !== programDir ||
+      !info
+    ) {
+      return;
+    }
+
+    const program = info.programs.find((entry) => entry.dir === programDir);
+    if (!program) return;
+
+    const dirs = program.semesters
+      .map((semester) => semester.dir)
+      .filter((dir) => dir !== dragging.dir);
+    const index = dirs.indexOf(targetDir);
+    dirs.splice(index < 0 ? dirs.length : index, 0, dragging.dir);
+    setDragging(null);
+    setDropTarget(null);
+    onReorderSemesters(programDir, dirs);
+  }
 
   return (
     <aside className="flex h-full w-[288px] shrink-0 flex-col border-r border-line bg-surface">
@@ -162,12 +225,17 @@ export function Sidebar({
           <span className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted">
             {t("nav.study")}
           </span>
-          <IconAction
-            label={t("sidebar.addSemester")}
-            onClick={() => onCreate({ kind: "semester" })}
-          >
-            <Plus size={14} />
-          </IconAction>
+          <div className="flex items-center gap-0.5">
+            <IconAction label={t("order.open")} onClick={onManageOrder}>
+              <ArrowUpDown size={13} />
+            </IconAction>
+            <IconAction
+              label={t("sidebar.addProgram")}
+              onClick={() => onCreate({ kind: "program" })}
+            >
+              <Plus size={14} />
+            </IconAction>
+          </div>
         </div>
 
         {loading ? (
@@ -175,40 +243,80 @@ export function Sidebar({
             <div className="h-3 w-2/3 animate-pulse rounded bg-elevated" />
             <div className="h-3 w-1/2 animate-pulse rounded bg-elevated" />
           </div>
-        ) : !info || info.semesters.length === 0 ? (
+        ) : !info || info.programs.length === 0 ? (
           <div className="mt-2 rounded-lg border border-dashed border-line px-3 py-3">
-            <p className="text-[12px] font-medium">{t("sidebar.empty")}</p>
+            <p className="text-[12px] font-medium">{t("sidebar.noPrograms")}</p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
-              {t("sidebar.emptyHint")}
+              {t("sidebar.noProgramsHint")}
             </p>
             <button
               type="button"
-              onClick={() => onCreate({ kind: "semester" })}
+              onClick={() => onCreate({ kind: "program" })}
               className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-accent px-2.5 py-1 text-[11.5px] font-medium text-accent-ink transition-opacity hover:opacity-90"
             >
               <Plus size={12} />
-              {t("sidebar.addSemester")}
+              {t("sidebar.addProgram")}
             </button>
           </div>
         ) : (
           <div className="mt-2 space-y-3">
-            {info.semesters.map((semester) => (
-              <div key={semester.dir}>
-                <div className="group flex items-center gap-1.5 rounded-md px-1 py-1">
-                  <GraduationCap
-                    size={14}
-                    className="shrink-0 text-accent"
+            {info.programs.map((program) => (
+              <div key={program.dir}>
+                <div
+                  draggable
+                  onDragStart={(event) => {
+                    event.dataTransfer.effectAllowed = "move";
+                    setDragging({ kind: "program", dir: program.dir });
+                  }}
+                  onDragOver={(event) => {
+                    if (
+                      dragging?.kind === "program" &&
+                      dragging.dir !== program.dir
+                    ) {
+                      event.preventDefault();
+                      setDropTarget(program.dir);
+                    }
+                  }}
+                  onDragLeave={() => setDropTarget(null)}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    moveProgram(program.dir);
+                  }}
+                  onDragEnd={() => {
+                    setDragging(null);
+                    setDropTarget(null);
+                  }}
+                  className={`group flex items-center gap-1 rounded-md px-1 py-1 transition-colors ${
+                    dragging?.kind === "program" &&
+                    dragging.dir === program.dir
+                      ? "opacity-50"
+                      : ""
+                  } ${
+                    dropTarget === program.dir
+                      ? "border-t-2 border-accent"
+                      : ""
+                  }`}
+                >
+                  <GripVertical
+                    size={12}
+                    className="shrink-0 text-muted/60"
                   />
+                  <GraduationCap size={14} className="shrink-0 text-accent" />
                   <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium">
-                    {semester.title}
+                    {program.title}
                   </span>
+                  {degreeLabel(program.degree) && (
+                    <span className="rounded border border-line px-1 py-px text-[9px] font-medium uppercase tracking-wide text-muted">
+                      {degreeLabel(program.degree)}
+                    </span>
+                  )}
                   <IconAction
-                    label={t("sidebar.addCourse")}
+                    label={t("sidebar.addSemester")}
                     onClick={() =>
                       onCreate({
-                        kind: "course",
-                        semesterDir: semester.dir,
-                        semesterTitle: semester.title,
+                        kind: "semester",
+                        programDir: program.dir,
+                        programTitle: program.title,
                       })
                     }
                   >
@@ -217,99 +325,193 @@ export function Sidebar({
                 </div>
 
                 <div className="ml-[13px] border-l border-line pl-2">
-                  {semester.courses.map((course) => (
-                    <div key={course.dir} className="mt-1">
-                      <div className="group/course flex items-center gap-1.5 rounded-md px-1 py-1">
-                        <BookOpen
-                          size={13}
-                          className="shrink-0 text-muted"
-                        />
-                        <span className="min-w-0 flex-1 truncate text-[12px]">
-                          {course.title}
-                        </span>
-                        <IconAction
-                          label={t("sidebar.addLecture")}
-                          onClick={() =>
-                            onCreate({
-                              kind: "lecture",
-                              courseDir: course.dir,
-                              courseTitle: course.title,
-                            })
-                          }
+                  {program.semesters.length === 0 ? (
+                    <p className="px-2 py-1 text-[11px] text-muted">
+                      {t("sidebar.noSemesters")}
+                    </p>
+                  ) : (
+                    program.semesters.map((semester) => (
+                      <div key={semester.dir} className="mt-1">
+                        <div
+                          draggable
+                          onDragStart={(event) => {
+                            event.dataTransfer.effectAllowed = "move";
+                            setDragging({
+                              kind: "semester",
+                              dir: semester.dir,
+                              programDir: program.dir,
+                            });
+                          }}
+                          onDragOver={(event) => {
+                            if (
+                              dragging?.kind === "semester" &&
+                              dragging.programDir === program.dir &&
+                              dragging.dir !== semester.dir
+                            ) {
+                              event.preventDefault();
+                              setDropTarget(semester.dir);
+                            }
+                          }}
+                          onDragLeave={() => setDropTarget(null)}
+                          onDrop={(event) => {
+                            event.preventDefault();
+                            moveSemester(program.dir, semester.dir);
+                          }}
+                          onDragEnd={() => {
+                            setDragging(null);
+                            setDropTarget(null);
+                          }}
+                          className={`group/semester flex items-center gap-1 rounded-md px-1 py-1 ${
+                            dragging?.kind === "semester" &&
+                            dragging.dir === semester.dir
+                              ? "opacity-50"
+                              : ""
+                          } ${
+                            dropTarget === semester.dir
+                              ? "border-t-2 border-accent"
+                              : ""
+                          }`}
                         >
-                          <Plus size={12} />
-                        </IconAction>
-                        <IconAction
-                          label={t("sidebar.delete")}
-                          danger
-                          className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/course:opacity-100"
-                          onClick={() =>
-                            onDelete({ path: course.dir, title: course.title })
-                          }
-                        >
-                          <Trash2 size={12} />
-                        </IconAction>
-                      </div>
+                          <GripVertical
+                            size={11}
+                            className="shrink-0 text-muted/60"
+                          />
+                          <CalendarDays
+                            size={12}
+                            className="shrink-0 text-muted"
+                          />
+                          <span className="min-w-0 flex-1 truncate text-[12px] font-medium">
+                            {semester.title}
+                          </span>
+                          {semester.number && (
+                            <span className="shrink-0 rounded-full border border-line px-1.5 py-px text-[9.5px] text-muted">
+                              {t("sidebar.semesterNumber", {
+                                value: semester.number,
+                              })}
+                            </span>
+                          )}
+                          <IconAction
+                            label={t("sidebar.addCourse")}
+                            onClick={() =>
+                              onCreate({
+                                kind: "course",
+                                semesterDir: semester.dir,
+                                semesterTitle: semester.title,
+                              })
+                            }
+                          >
+                            <Plus size={12} />
+                          </IconAction>
+                        </div>
 
-                      <div className="ml-1 space-y-0.5 border-l border-line pl-2">
-                        {course.lectures.length === 0 ? (
-                          <p className="px-2 py-1 text-[11px] text-muted">
-                            {t("sidebar.noNotes")}
-                          </p>
-                        ) : (
-                          course.lectures.map((lecture) => {
-                            const active = selectedNote === lecture.notePath;
-                            return (
-                              <div
-                                key={lecture.dir}
-                                className={`group/lecture flex items-center gap-0.5 rounded-md ${
-                                  active ? "bg-accent-soft" : "hover:bg-elevated"
-                                }`}
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => onSelectNote(lecture.notePath)}
-                                  aria-current={active ? "page" : undefined}
-                                  className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1 text-left text-[11.5px]"
-                                >
-                                  <FileText
-                                    size={11}
-                                    className={
-                                      active
-                                        ? "shrink-0 text-accent"
-                                        : "shrink-0 text-muted"
-                                    }
-                                  />
-                                  <span
-                                    className={`truncate ${
-                                      active
-                                        ? "font-medium text-ink"
-                                        : "text-muted"
-                                    }`}
-                                  >
-                                    {lecture.title}
-                                  </span>
-                                </button>
+                        <div className="ml-1 space-y-0.5 border-l border-line pl-2">
+                          {semester.courses.map((course) => (
+                            <div key={course.dir} className="mt-1">
+                              <div className="group/course flex items-center gap-1.5 rounded-md px-1 py-1">
+                                <BookOpen
+                                  size={13}
+                                  className="shrink-0 text-muted"
+                                />
+                                <span className="min-w-0 flex-1 truncate text-[12px]">
+                                  {course.title}
+                                </span>
                                 <IconAction
-                                  label={t("sidebar.delete")}
-                                  danger
-                                  className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/lecture:opacity-100"
+                                  label={t("sidebar.addLecture")}
                                   onClick={() =>
-                                    onDelete({
-                                      path: lecture.dir,
-                                      title: lecture.title,
+                                    onCreate({
+                                      kind: "lecture",
+                                      courseDir: course.dir,
+                                      courseTitle: course.title,
                                     })
                                   }
                                 >
-                                  <Trash2 size={11} />
+                                  <Plus size={12} />
+                                </IconAction>
+                                <IconAction
+                                  label={t("sidebar.delete")}
+                                  danger
+                                  className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/course:opacity-100"
+                                  onClick={() =>
+                                    onDelete({
+                                      path: course.dir,
+                                      title: course.title,
+                                    })
+                                  }
+                                >
+                                  <Trash2 size={12} />
                                 </IconAction>
                               </div>
-                            );
-                          })
-                        )}
+
+                              <div className="ml-1 space-y-0.5 border-l border-line pl-2">
+                                {course.lectures.length === 0 ? (
+                                  <p className="px-2 py-1 text-[11px] text-muted">
+                                    {t("sidebar.noNotes")}
+                                  </p>
+                                ) : (
+                                  course.lectures.map((lecture) => {
+                                    const active =
+                                      selectedNote === lecture.notePath;
+                                    return (
+                                      <div
+                                        key={lecture.dir}
+                                        className={`group/lecture flex items-center gap-0.5 rounded-md ${
+                                          active
+                                            ? "bg-accent-soft"
+                                            : "hover:bg-elevated"
+                                        }`}
+                                      >
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            onSelectNote(lecture.notePath)
+                                          }
+                                          aria-current={
+                                            active ? "page" : undefined
+                                          }
+                                          className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1 text-left text-[11.5px]"
+                                        >
+                                          <FileText
+                                            size={11}
+                                            className={
+                                              active
+                                                ? "shrink-0 text-accent"
+                                                : "shrink-0 text-muted"
+                                            }
+                                          />
+                                          <span
+                                            className={`truncate ${
+                                              active
+                                                ? "font-medium text-ink"
+                                                : "text-muted"
+                                            }`}
+                                          >
+                                            {lecture.title}
+                                          </span>
+                                        </button>
+                                        <IconAction
+                                          label={t("sidebar.delete")}
+                                          danger
+                                          className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/lecture:opacity-100"
+                                          onClick={() =>
+                                            onDelete({
+                                              path: lecture.dir,
+                                              title: lecture.title,
+                                            })
+                                          }
+                                        >
+                                          <Trash2 size={11} />
+                                        </IconAction>
+                                      </div>
+                                    );
+                                  })
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
             ))}

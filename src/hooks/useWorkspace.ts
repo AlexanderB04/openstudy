@@ -54,10 +54,40 @@ export function useWorkspace() {
   const closeNote = useCallback(() => setNote(null), []);
 
   const createSemester = useCallback(
-    async (title: string) => {
-      const semester = await api.createSemester(title);
+    async (
+      programDir: string,
+      term: string,
+      year: number,
+      number: number | null,
+    ) => {
+      const semester = await api.createSemester(programDir, term, year, number);
       await refresh();
       return semester;
+    },
+    [refresh],
+  );
+
+  const createProgram = useCallback(
+    async (title: string, degree: string, start: number | null) => {
+      const program = await api.createProgram(title, degree, start);
+      await refresh();
+      return program;
+    },
+    [refresh],
+  );
+
+  const reorderPrograms = useCallback(
+    async (dirs: string[]) => {
+      await api.reorderPrograms(dirs);
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const reorderSemesters = useCallback(
+    async (programDir: string, dirs: string[]) => {
+      await api.reorderSemesters(programDir, dirs);
+      await refresh();
     },
     [refresh],
   );
@@ -160,6 +190,9 @@ export function useWorkspace() {
     openNote,
     closeNote,
     createSemester,
+    createProgram,
+    reorderPrograms,
+    reorderSemesters,
     createCourse,
     createLecture,
     createNotebook,

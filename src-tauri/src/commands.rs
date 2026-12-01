@@ -54,16 +54,43 @@ pub fn set_workspace(
 }
 
 #[tauri::command]
-pub fn create_semester(
+pub fn create_program(
     state: State<'_, AppState>,
     title: String,
-    start: Option<String>,
-    end: Option<String>,
+    degree: String,
+    start: Option<i32>,
+    color: Option<String>,
+) -> Result<ProgramNode, String> {
+    state
+        .workspace()?
+        .create_program(&title, &degree, start, color)
+}
+
+#[tauri::command]
+pub fn create_semester(
+    state: State<'_, AppState>,
+    program_dir: String,
+    term: String,
+    year: i32,
+    number: Option<u32>,
 ) -> Result<SemesterNode, String> {
-    let workspace = state.workspace()?;
-    let node = workspace.create_semester(&title, start, end)?;
-    workspace.rebuild_index()?;
-    Ok(node)
+    state
+        .workspace()?
+        .create_semester(&program_dir, &term, year, number)
+}
+
+#[tauri::command]
+pub fn reorder_programs(state: State<'_, AppState>, dirs: Vec<String>) -> Result<(), String> {
+    state.workspace()?.reorder_programs(dirs)
+}
+
+#[tauri::command]
+pub fn reorder_semesters(
+    state: State<'_, AppState>,
+    program_dir: String,
+    dirs: Vec<String>,
+) -> Result<(), String> {
+    state.workspace()?.reorder_semesters(&program_dir, dirs)
 }
 
 #[tauri::command]

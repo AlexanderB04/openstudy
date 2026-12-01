@@ -19,7 +19,22 @@ export type SemesterNode = {
   dir: string;
   title: string;
   slug: string;
+  program: string;
+  term: string;
+  year: number;
+  number: number | null;
+  order: number;
   courses: CourseNode[];
+};
+
+export type ProgramNode = {
+  dir: string;
+  title: string;
+  slug: string;
+  degree: string;
+  color: string;
+  order: number;
+  semesters: SemesterNode[];
 };
 
 export type NoteSummary = {
@@ -38,7 +53,7 @@ export type NotebookNode = {
 
 export type WorkspaceInfo = {
   path: string;
-  semesters: SemesterNode[];
+  programs: ProgramNode[];
   notebooks: NotebookNode[];
   noteCount: number;
 };
@@ -49,6 +64,7 @@ export type NoteMeta = {
   slug: string;
   area: string;
   notebook: string | null;
+  program: string;
   course: string;
   semester: string;
   lecture: number | null;
@@ -189,12 +205,37 @@ export const api = {
   setWorkspace: (path: string) =>
     invoke<WorkspaceInfo>("set_workspace", { path }),
 
-  createSemester: (title: string) =>
+  createSemester: (
+    programDir: string,
+    term: string,
+    year: number,
+    number: number | null,
+  ) =>
     invoke<SemesterNode>("create_semester", {
-      title,
-      start: null,
-      end: null,
+      programDir,
+      term,
+      year,
+      number,
     }),
+
+  createProgram: (
+    title: string,
+    degree: string,
+    start: number | null,
+    color?: string,
+  ) =>
+    invoke<ProgramNode>("create_program", {
+      title,
+      degree,
+      start,
+      color: color ?? null,
+    }),
+
+  reorderPrograms: (dirs: string[]) =>
+    invoke<void>("reorder_programs", { dirs }),
+
+  reorderSemesters: (programDir: string, dirs: string[]) =>
+    invoke<void>("reorder_semesters", { programDir, dirs }),
 
   createCourse: (semesterDir: string, title: string, lecturer?: string) =>
     invoke<CourseNode>("create_course", {

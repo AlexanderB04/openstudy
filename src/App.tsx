@@ -4,19 +4,25 @@ import { useTranslation } from "react-i18next";
 import { BibliographyPage } from "./components/BibliographyPage";
 import { CardsPage } from "./components/CardsPage";
 import { ConfirmDialog } from "./components/ConfirmDialog";
-import { CreateDialog, type CreateTarget } from "./components/CreateDialog";
+import { CreateDialog } from "./components/CreateDialog";
 import { NotesLanding } from "./components/NotesLanding";
+import { OrderDialog } from "./components/OrderDialog";
 import { PlaceholderView } from "./components/PlaceholderView";
 import { RoadmapPage } from "./components/RoadmapPage";
 import { SearchDialog } from "./components/SearchDialog";
 import { SettingsPage } from "./components/SettingsPage";
 import { Sidebar } from "./components/Sidebar";
+import {
+  ProgramDialog,
+  SemesterDialog,
+} from "./components/StudyDialogs";
 import { TasksPage } from "./components/TasksPage";
 import { TopBar } from "./components/TopBar";
 import { Welcome } from "./components/Welcome";
 import { useWorkspace } from "./hooks/useWorkspace";
 import { loadAppInfo, type AppInfo } from "./lib/appInfo";
 import type { WorkspaceInfo } from "./lib/api";
+import type { CreateTarget, SidebarTarget } from "./lib/createTargets";
 import type { NoteTarget } from "./lib/links";
 import {
   getInitialLanguage,
@@ -32,10 +38,17 @@ const NoteEditor = lazy(() =>
   })),
 );
 
-function findContext(info: WorkspaceInfo | null, notePath: string) {  for (const semester of info?.semesters ?? []) {
-    for (const course of semester.courses) {
-      if (course.lectures.some((lecture) => lecture.notePath === notePath)) {
-        return { semester: semester.title, course: course.title };
+function findContext(info: WorkspaceInfo | null, notePath: string) {
+  for (const program of info?.programs ?? []) {
+    for (const semester of program.semesters) {
+      for (const course of semester.courses) {
+        if (course.lectures.some((lecture) => lecture.notePath === notePath)) {
+          return {
+            program: program.title,
+            semester: semester.title,
+            course: course.title,
+          };
+        }
       }
     }
   }
@@ -51,13 +64,15 @@ function findContext(info: WorkspaceInfo | null, notePath: string) {  for (const
 
 function collectNoteTargets(info: WorkspaceInfo | null): NoteTarget[] {
   const study =
-    info?.semesters.flatMap((semester) =>
-      semester.courses.flatMap((course) =>
-        course.lectures.map((lecture) => ({
-          path: lecture.notePath,
-          title: lecture.title,
-          context: `${semester.title} · ${course.title}`,
-        })),
+    info?.programs.flatMap((program) =>
+      program.semesters.flatMap((semester) =>
+        semester.courses.flatMap((course) =>
+          course.lectures.map((lecture) => ({
+            path: lecture.notePath,
+            title: lecture.title,
+            context: `${program.title} · ${course.title}`,
+          })),
+        ),
       ),
     ) ?? [];
 
@@ -83,7 +98,8 @@ export default function App() {
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [createTarget, setCreateTarget] = useState<CreateTarget | null>(null);
+  const [dialogTarget, setDialogTarget] = useState<SidebarTarget | null>(null);
+  const [orderOpen, setOrderOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{
     path: string;
     title: string;
@@ -160,33 +176,31 @@ export default function App() {
   }
 
   async function handleCreate(data: { title: string; lecturer?: string }) {
-    if (!createTarget) {
+    if (
+      !dialogTarget ||
+      dialogTarget.kind === "program" ||
+      dialogTarget.kind === "semester"
+    ) {
       return;
     }
 
-    if (createTarget.kind === "semester") {
-      await workspace.createSemester(data.title);
-      setView("notes");
-      return;
-    }
-
-    if (createTarget.kind === "course") {
+    if (dialogTarget.kind === "course") {
       await workspace.createCourse(
-        createTarget.semesterDir,
+        dialogTarget.semesterDir,
         data.title,
         data.lecturer,
       );
       return;
     }
 
-    if (createTarget.kind === "notebook") {
+    if (dialogTarget.kind === "notebook") {
       await workspace.createNotebook(data.title);
       return;
     }
 
-    if (createTarget.kind === "personalNote") {
+    if (dialogTarget.kind === "personalNote") {
       const note = await workspace.createPersonalNote(
-        createTarget.notebookDir,
+        dialogTarget.notebookDir,
         data.title,
       );
       setSelectedPath(note.path);
@@ -194,9 +208,34 @@ export default function App() {
       return;
     }
 
-    const note = await workspace.createLecture(createTarget.courseDir, data.title);
+    const note = await workspace.createLecture(
+      dialogTarget.courseDir,
+      data.title,
+    );
     setSelectedPath(note.path);
     setView("notes");
+  }
+
+  async function handleProgram(data: {
+    title: string;
+    degree: string;
+    start: number | null;
+  }) {
+    await workspace.createProgram(data.title, data.degree, data.start);
+  }
+
+  async function handleSemester(data: {
+    programDir: string;
+    term: string;
+    year: number;
+    number: number | null;
+  }) {
+    await workspace.createSemester(
+      data.programDir,
+      data.term,
+      data.year,
+      data.number,
+    );
   }
 
   async function handleDailyNote(notebookDir: string) {
@@ -273,6 +312,7 @@ export default function App() {
                 notes={collectNoteTargets(workspace.info)}
                 semesterTitle={context?.semester}
                 courseTitle={context?.course}
+                programTitle={context?.program}
                 notebookTitle={context?.notebook}
                 onBack={handleBack}
                 onSave={workspace.saveNote}
@@ -286,8 +326,8 @@ export default function App() {
           <NotesLanding
             info={workspace.info}
             onSelectNote={openNote}
-            onCreateSemester={() => setCreateTarget({ kind: "semester" })}
-            onCreateNotebook={() => setCreateTarget({ kind: "notebook" })}
+            onCreateProgram={() => setDialogTarget({ kind: "program" })}
+            onCreateNotebook={() => setDialogTarget({ kind: "notebook" })}
           />
         );
       }
@@ -307,9 +347,14 @@ export default function App() {
         onNavigate={setView}
         onSelectNote={openNote}
         onOpenSearch={() => setSearchOpen(true)}
-        onCreate={setCreateTarget}
+        onCreate={setDialogTarget}
         onDelete={setDeleteTarget}
         onDailyNote={(notebookDir) => void handleDailyNote(notebookDir)}
+        onReorderPrograms={(dirs) => void workspace.reorderPrograms(dirs)}
+        onReorderSemesters={(programDir, dirs) =>
+          void workspace.reorderSemesters(programDir, dirs)
+        }
+        onManageOrder={() => setOrderOpen(true)}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -342,11 +387,37 @@ export default function App() {
         />
       )}
 
-      {createTarget && (
-        <CreateDialog
-          target={createTarget}
-          onClose={() => setCreateTarget(null)}
-          onSubmit={handleCreate}
+      {dialogTarget?.kind === "program" && (
+        <ProgramDialog
+          onClose={() => setDialogTarget(null)}
+          onSubmit={handleProgram}
+        />
+      )}
+
+      {dialogTarget?.kind === "semester" && (
+        <SemesterDialog
+          programs={workspace.info?.programs ?? []}
+          defaultProgramDir={dialogTarget.programDir}
+          onClose={() => setDialogTarget(null)}
+          onSubmit={handleSemester}
+        />
+      )}
+
+      {dialogTarget &&
+        dialogTarget.kind !== "program" &&
+        dialogTarget.kind !== "semester" && (
+          <CreateDialog
+            target={dialogTarget as CreateTarget}
+            onClose={() => setDialogTarget(null)}
+            onSubmit={handleCreate}
+          />
+        )}
+
+      {orderOpen && workspace.info && (
+        <OrderDialog
+          info={workspace.info}
+          onClose={() => setOrderOpen(false)}
+          onSaved={() => void workspace.refresh()}
         />
       )}
 

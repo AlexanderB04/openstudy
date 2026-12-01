@@ -5,7 +5,7 @@ import type { WorkspaceInfo } from "../lib/api";
 type NotesLandingProps = {
   info: WorkspaceInfo | null;
   onSelectNote: (path: string) => void;
-  onCreateSemester: () => void;
+  onCreateProgram: () => void;
   onCreateNotebook: () => void;
 };
 
@@ -34,21 +34,23 @@ function formatDate(value: string | null, locale: string): string | null {
 export function NotesLanding({
   info,
   onSelectNote,
-  onCreateSemester,
+  onCreateProgram,
   onCreateNotebook,
 }: NotesLandingProps) {
   const { t, i18n } = useTranslation();
 
   const studyNotes: RecentNote[] =
-    info?.semesters.flatMap((semester) =>
-      semester.courses.flatMap((course) =>
-        course.lectures.map((lecture) => ({
-          path: lecture.notePath,
-          title: lecture.title,
-          subtitle: course.title,
-          updated: lecture.updated,
-          personal: false,
-        })),
+    info?.programs.flatMap((program) =>
+      program.semesters.flatMap((semester) =>
+        semester.courses.flatMap((course) =>
+          course.lectures.map((lecture) => ({
+            path: lecture.notePath,
+            title: lecture.title,
+            subtitle: `${program.title} · ${course.title}`,
+            updated: lecture.updated,
+            personal: false,
+          })),
+        ),
       ),
     ) ?? [];
 
@@ -68,9 +70,17 @@ export function NotesLanding({
     .slice(0, 8);
 
   const courseCount =
-    info?.semesters.reduce((sum, semester) => sum + semester.courses.length, 0) ?? 0;
+    info?.programs.reduce(
+      (sum, program) =>
+        sum +
+        program.semesters.reduce(
+          (semesterSum, semester) => semesterSum + semester.courses.length,
+          0,
+        ),
+      0,
+    ) ?? 0;
   const notebookCount = info?.notebooks.length ?? 0;
-  const hasContent = (info?.semesters.length ?? 0) > 0 || notebookCount > 0;
+  const hasContent = (info?.programs.length ?? 0) > 0 || notebookCount > 0;
 
   return (
     <div className="os-rise mx-auto max-w-3xl px-10 py-12">
@@ -94,11 +104,11 @@ export function NotesLanding({
           <div className="mt-5 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={onCreateSemester}
+              onClick={onCreateProgram}
               className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-[13px] font-medium text-accent-ink transition-opacity hover:opacity-90"
             >
               <Plus size={15} />
-              {t("notes.firstSemester")}
+              {t("notes.firstProgram")}
             </button>
             <button
               type="button"

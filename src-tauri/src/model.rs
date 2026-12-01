@@ -7,10 +7,41 @@ pub struct SemesterMeta {
     pub title: String,
     #[serde(default)]
     pub slug: String,
+    #[serde(default)]
+    pub program: String,
+    #[serde(default)]
+    pub term: String,
+    #[serde(default)]
+    pub year: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub number: Option<u32>,
+    #[serde(default)]
+    pub order: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end: Option<String>,
+    #[serde(default)]
+    pub created: String,
+    #[serde(default)]
+    pub updated: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProgramMeta {
+    #[serde(default)]
+    pub schema: String,
+    pub title: String,
+    #[serde(default)]
+    pub slug: String,
+    #[serde(default)]
+    pub degree: String,
+    #[serde(default)]
+    pub start: i32,
+    #[serde(default)]
+    pub color: String,
+    #[serde(default)]
+    pub order: i64,
     #[serde(default)]
     pub created: String,
     #[serde(default)]
@@ -50,6 +81,8 @@ pub struct NoteMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notebook: Option<String>,
     #[serde(default)]
+    pub program: String,
+    #[serde(default)]
     pub course: String,
     #[serde(default)]
     pub semester: String,
@@ -86,9 +119,21 @@ pub struct NotebookMeta {
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceInfo {
     pub path: String,
-    pub semesters: Vec<SemesterNode>,
+    pub programs: Vec<ProgramNode>,
     pub notebooks: Vec<NotebookNode>,
     pub note_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProgramNode {
+    pub dir: String,
+    pub title: String,
+    pub slug: String,
+    pub degree: String,
+    pub color: String,
+    pub order: i64,
+    pub semesters: Vec<SemesterNode>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -115,6 +160,11 @@ pub struct SemesterNode {
     pub dir: String,
     pub title: String,
     pub slug: String,
+    pub program: String,
+    pub term: String,
+    pub year: i32,
+    pub number: Option<u32>,
+    pub order: i64,
     pub courses: Vec<CourseNode>,
 }
 

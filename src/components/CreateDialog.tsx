@@ -1,13 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import type { CreateTarget } from "../lib/createTargets";
 import { Modal } from "./Modal";
-
-export type CreateTarget =
-  | { kind: "semester" }
-  | { kind: "course"; semesterDir: string; semesterTitle: string }
-  | { kind: "lecture"; courseDir: string; courseTitle: string }
-  | { kind: "notebook" }
-  | { kind: "personalNote"; notebookDir: string; notebookTitle: string };
 
 type CreateDialogProps = {
   target: CreateTarget;
@@ -26,35 +20,29 @@ export function CreateDialog({ target, onClose, onSubmit }: CreateDialogProps) {
   const [error, setError] = useState<string | null>(null);
 
   const heading =
-    target.kind === "semester"
-      ? t("create.semesterTitle")
-      : target.kind === "course"
-        ? t("create.courseTitle")
-        : target.kind === "lecture"
-          ? t("create.lectureTitle")
-          : target.kind === "notebook"
-            ? t("create.notebookTitle")
-            : t("create.noteTitle");
+    target.kind === "course"
+      ? t("create.courseTitle")
+      : target.kind === "lecture"
+        ? t("create.lectureTitle")
+        : target.kind === "notebook"
+          ? t("create.notebookTitle")
+          : t("create.noteTitle");
   const description =
-    target.kind === "semester"
-      ? t("create.semesterDescription")
-      : target.kind === "course"
-        ? t("create.courseDescription")
-        : target.kind === "lecture"
-          ? t("create.lectureDescription")
-          : target.kind === "notebook"
-            ? t("create.notebookDescription")
-            : t("create.noteDescription");
+    target.kind === "course"
+      ? t("create.courseDescription")
+      : target.kind === "lecture"
+        ? t("create.lectureDescription")
+        : target.kind === "notebook"
+          ? t("create.notebookDescription")
+          : t("create.noteDescription");
   const placeholder =
-    target.kind === "semester"
-      ? t("create.semesterPlaceholder")
-      : target.kind === "course"
-        ? t("create.namePlaceholder")
-        : target.kind === "lecture"
-          ? t("create.lecturePlaceholder")
-          : target.kind === "notebook"
-            ? t("create.notebookPlaceholder")
-            : t("create.notePlaceholder");
+    target.kind === "course"
+      ? t("create.namePlaceholder")
+      : target.kind === "lecture"
+        ? t("create.lecturePlaceholder")
+        : target.kind === "notebook"
+          ? t("create.notebookPlaceholder")
+          : t("create.notePlaceholder");
   const parent =
     target.kind === "course"
       ? target.semesterTitle

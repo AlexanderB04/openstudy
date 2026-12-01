@@ -2,14 +2,14 @@
 
 **Notizen für Studium und Alltag – lokal, offen, als Markdown.**
 
-[![Status](https://img.shields.io/badge/status-1.0-206a4f)](docs/roadmap.md)
+[![Status](https://img.shields.io/badge/status-1.1-206a4f)](docs/roadmap.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-206a4f)](LICENSE)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24c8db)](https://tauri.app)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev)
 
 OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesungsnotizen, persönliche Notizbücher, annotierte Skripte, Karteikarten und Aufgaben. Ohne Konto, ohne Cloud-Zwang. Alle Inhalte liegen als offene Markdown-Dateien auf der eigenen Festplatte und bleiben auch ohne OpenStudy lesbar.
 
-> **Status: 1.0.** Notizen, PDF-Reader mit Markierungen und Handschrift, Karteikarten mit FSRS, Export und Import von Paketen, Aufgaben mit Deadlines sowie eine Literaturverwaltung mit BibTeX-Import sind umgesetzt. Details in der [Roadmap](docs/roadmap.md).
+> **Status: 1.1.** Mehrere Studiengänge mit eigenen Semestern, WiSe/SoSe-Auswahl, Fachsemester und manueller Sortierung sind umgesetzt. Dazu Notizen, PDF-Reader mit Markierungen und Handschrift, Karteikarten mit FSRS, Export und Import von Paketen, Aufgaben mit Deadlines sowie eine Literaturverwaltung mit BibTeX-Import. Details in der [Roadmap](docs/roadmap.md).
 
 ![OpenStudy – Startseite mit Studium und persönlichen Notizbüchern](docs/assets/openstudy-home.png)
 
@@ -20,6 +20,10 @@ OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesu
 | Aufgaben und Deadlines | Karteikarten mit FSRS |
 | --- | --- |
 | ![Globale Aufgabenansicht](docs/assets/openstudy-tasks.png) | ![Karteikarte beim Lernen](docs/assets/openstudy-card.png) |
+
+| Studiengänge und Semester |
+| --- |
+| ![Sidebar mit mehreren Studiengängen, Semestern und Fachsemester-Chips](docs/assets/openstudy-programs.png) |
 
 ## Warum OpenStudy?
 
@@ -37,6 +41,7 @@ OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesu
 | --- | --- | --- |
 | 0 | Fundament: Tauri, React, drei Themes, Deutsch/Englisch, CI | **fertig** |
 | 1 | Notizen: Semester › Kurs › Vorlesung, WYSIWYG, Formeln, Links, Suche, Papierkorb | **fertig** |
+| 1.1 | Studiengänge: mehrere Programme, WiSe/SoSe, Fachsemester, Sortierung | **fertig** |
 | 1.5 | Persönliche Notizen: Notizbücher, Journal, Migration, gemeinsame Suche | **fertig** |
 | 2 | Skripte: PDF-Import, Reader, Textmarker, Kommentare, Handschrift | **fertig** |
 | 3 | Lernen: Karteikarten aus Notizen, FSRS, Statistik | **fertig** |
@@ -103,12 +108,15 @@ OpenStudy speichert Inhalte als Ordner mit Markdown-Dateien:
 ```
 OpenStudy/
 ├── studium/
-│   └── 2026-WS/
-│       └── lineare-algebra/
-│           ├── kurs.md
-│           ├── vorlesungen/01-vektoren/notiz.md
-│           ├── karten/karten.json
-│           └── aufgaben.md
+│   └── bsc-informatik/
+│       ├── studiengang.md
+│       └── wise-2026-27/
+│           ├── semester.md
+│           └── lineare-algebra/
+│               ├── kurs.md
+│               ├── vorlesungen/01-vektoren/notiz.md
+│               ├── karten/karten.json
+│               └── aufgaben.md
 ├── persoenlich/
 │   └── alltag/
 │       ├── notizbuch.md
@@ -135,4 +143,4 @@ OpenStudy steht unter der [GNU General Public License v3.0 oder später](LICENSE
 
 ## English summary
 
-OpenStudy is a local-first desktop app for notes in studies and everyday life: lecture notes, personal notebooks, annotated PDF scripts, flashcards, tasks and bibliography in one place. Notes are stored as plain Markdown files that stay readable without the app. Built with Tauri 2, React 19 and TypeScript, bilingual (German/English), licensed under GPL-3.0-or-later. Version 1.0 includes notes, PDF annotations and handwriting, FSRS flashcards, exports and imports – see the [roadmap](docs/roadmap.md).
+OpenStudy is a local-first desktop app for notes in studies and everyday life: lecture notes, personal notebooks, annotated PDF scripts, flashcards, tasks and bibliography in one place. Notes are stored as plain Markdown files that stay readable without the app. Built with Tauri 2, React 19 and TypeScript, bilingual (German/English), licensed under GPL-3.0-or-later. Version 1.1 adds multiple degree programmes with WiSe/SoSe semesters, optional subject-semester numbers and manual sorting – see the [roadmap](docs/roadmap.md).

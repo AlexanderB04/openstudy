@@ -62,6 +62,7 @@ type SaveStatus = "saved" | "dirty" | "saving" | "conflict";
 type NoteEditorProps = {
   note: Note;
   notes: NoteTarget[];
+  programTitle?: string;
   semesterTitle?: string;
   courseTitle?: string;
   notebookTitle?: string;
@@ -116,6 +117,7 @@ function ToolbarButton({
 export function NoteEditor({
   note,
   notes,
+  programTitle,
   semesterTitle,
   courseTitle,
   notebookTitle,
@@ -616,6 +618,12 @@ export function NoteEditor({
           >
             <ArrowLeft size={14} />
           </button>
+          {programTitle && (
+            <>
+              <span className="truncate">{programTitle}</span>
+              <ChevronRight size={11} className="shrink-0 opacity-60" />
+            </>
+          )}
           {semesterTitle && (
             <>
               <span className="truncate">{semesterTitle}</span>

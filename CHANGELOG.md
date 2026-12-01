@@ -4,6 +4,24 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [1.1.0] – 2026-12-01
+
+### Hinzugefügt
+
+- Studiengänge als oberste Ebene: eigene Semester, Abschluss, Startjahr, Farbe und Reihenfolge
+- Semester anlegen mit WiSe/SoSe, Jahr und optionalem Fachsemester
+- Automatische Semestertitel („WiSe 2026/27“), Slugs und Zeiträume
+- Manuelle Sortierung von Studiengängen und Semestern per Drag & Drop
+- Dialog „Reihenfolge“ mit Hoch/Runter für Tastaturbedienung
+- Migration bestehender Semester in den Studiengang „Mein Studium“
+- Studiengang in Notiz-Metadaten, Suche und Export-Kontext
+
+### Geändert
+
+- Pfade für Karten, Aufgaben und Pakete berücksichtigen den Studiengang
+- Bestehende ZIP-Pakete ohne Studiengang werden nach „Mein Studium“ importiert
+- 21 Rust-Tests inklusive Migration, Sortierung und Semester-Metadaten
+
 ## [1.0.0] – 2026-12-01
 
 Erste vollständige Version mit allen geplanten Phasen.
@@ -72,7 +90,8 @@ Erste vollständige Version mit allen geplanten Phasen.
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/openstudy/openstudy/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/openstudy/openstudy/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/openstudy/openstudy/releases/tag/v1.1.0
 [1.0.0]: https://github.com/openstudy/openstudy/releases/tag/v1.0.0
 [0.3.0]: https://github.com/openstudy/openstudy/releases/tag/v0.3.0
 [0.2.0]: https://github.com/openstudy/openstudy/releases/tag/v0.2.0

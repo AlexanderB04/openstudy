@@ -53,7 +53,7 @@ Ein Datei-Watcher meldet Änderungen von außen (Obsidian, VS Code, Git). Betrof
 | Modul | Inhalt |
 | --- | --- |
 | `notes` | Anlegen, Lesen, Aktualisieren, Verschieben, Löschen, Papierkorb |
-| `courses` | Semester, Kurse, Vorlesungen, Reihenfolge |
+| `courses` | Studiengänge, Semester, Kurse, Vorlesungen, Reihenfolge |
 | `search` | FTS5-Index, Snippets, Filter nach Kurs und Tag |
 | `pdf` | Import, Metadaten, Seitenrenderer, Annotationen, Handschrift |
 | `study` | Karten, FSRS-Planung, Sitzungen, Statistik |

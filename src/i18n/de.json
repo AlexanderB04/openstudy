@@ -42,6 +42,11 @@
     "empty": "Noch kein Semester angelegt",
     "emptyHint": "Lege dein erstes Semester an, um loszulegen.",
     "addSemester": "Semester anlegen",
+    "addProgram": "Studiengang anlegen",
+    "noPrograms": "Noch kein Studiengang",
+    "noProgramsHint": "Lege deinen ersten Studiengang an, um Semester und Kurse zu strukturieren.",
+    "noSemesters": "Noch keine Semester",
+    "semesterNumber": "{{value}}. Sem.",
     "addCourse": "Kurs anlegen",
     "addLecture": "Vorlesung anlegen",
     "addNotebook": "Notizbuch anlegen",
@@ -63,10 +68,10 @@
     "label": "Sprache"
   },
   "welcome": {
-    "eyebrow": "Phase 1 · Studium und Alltag",
+    "eyebrow": "Studium & Alltag",
     "title": "Willkommen bei OpenStudy.",
     "subtitle": "Deine Notizen, Skripte und Karteikarten an einem Ort – lokal auf deinem Rechner, als offene Markdown-Dateien, die dir gehören.",
-    "stats": "Notizen: {{notes}} · Semester: {{semesters}} · Notizbücher: {{notebooks}}",
+    "stats": "Notizen: {{notes}} · Studiengänge: {{programs}} · Semester: {{semesters}} · Notizbücher: {{notebooks}}",
     "startNotes": "Weiter zu den Notizen",
     "setup": "Notizen einrichten",
     "roadmap": "Was ist geplant?",
@@ -176,7 +181,26 @@
   },
   "create": {
     "semesterTitle": "Neues Semester",
-    "semesterDescription": "Ein Semester bündelt deine Kurse.",
+    "semesterDescription": "Wähle Studiengang, Semestertyp und Jahr. Der Zeitraum wird automatisch gesetzt.",
+    "programTitle": "Neuer Studiengang",
+    "programDescription": "Ein Studiengang bündelt seine eigenen Semester und Kurse.",
+    "programPlaceholder": "z. B. B.Sc. Informatik",
+    "degree": "Abschluss",
+    "degreeBachelor": "Bachelor",
+    "degreeMaster": "Master",
+    "degreeDiplom": "Diplom",
+    "degreeOther": "Anderes",
+    "startYear": "Startjahr",
+    "program": "Studiengang",
+    "term": "Semestertyp",
+    "wise": "WiSe",
+    "sose": "SoSe",
+    "year": "Jahr",
+    "number": "Fachsemester (optional)",
+    "numberPlaceholder": "z. B. 3",
+    "numberShort": " · {{value}}. Semester",
+    "preview": "{{label}}{{number}} · Zeitraum wird automatisch berechnet",
+    "invalidYear": "Bitte ein gültiges Jahr angeben.",
     "courseTitle": "Neuer Kurs",
     "courseDescription": "Ein Kurs gehört zu einem Semester.",
     "lectureTitle": "Neue Vorlesung",
@@ -208,6 +232,7 @@
     "emptyTitle": "Deine erste Notiz wartet",
     "emptyBody": "Starte mit einem Semester für dein Studium oder einem Notizbuch für Alltag und Projekte. Alles wird als Markdown gespeichert.",
     "firstSemester": "Semester anlegen",
+    "firstProgram": "Studiengang anlegen",
     "firstNotebook": "Notizbuch anlegen",
     "recent": "Zuletzt bearbeitet",
     "count": "Notizen: {{notes}} · Kurse: {{courses}} · Notizbücher: {{notebooks}}",
@@ -334,6 +359,15 @@
     "suggestions": "Vorschläge aus der Notiz",
     "create": "Karte anlegen"
   },
+  "order": {
+    "open": "Reihenfolge bearbeiten",
+    "title": "Reihenfolge",
+    "description": "Sortiere Studiengänge und Semester mit den Pfeilen.",
+    "up": "Nach oben",
+    "down": "Nach unten",
+    "save": "Speichern",
+    "hint": "Ziehen in der Sidebar funktioniert ebenfalls."
+  },
   "share": {
     "button": "Teilen",
     "markdown": "Als Markdown exportieren",
@@ -389,7 +423,7 @@
     "open": "Quelle öffnen"
   },
   "footer": {
-    "phase": "Phase 1.5 · Studium & Alltag",
+    "phase": "Version 1.1 · Studium & Alltag",
     "madeFor": "Für Studierende und alle, die Notizen machen"
   }
 }

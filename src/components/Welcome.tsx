@@ -37,6 +37,12 @@ export function Welcome({ info, workspace, onNavigate }: WelcomeProps) {
   const { t } = useTranslation();
   const hasNotes = (workspace?.noteCount ?? 0) > 0;
   const notebookCount = workspace?.notebooks.length ?? 0;
+  const programCount = workspace?.programs.length ?? 0;
+  const semesterCount =
+    workspace?.programs.reduce(
+      (sum, program) => sum + program.semesters.length,
+      0,
+    ) ?? 0;
 
   return (
     <div className="mx-auto max-w-5xl px-10 py-12">
@@ -60,7 +66,8 @@ export function Welcome({ info, workspace, onNavigate }: WelcomeProps) {
           <p className="mt-3 text-[11.5px] text-muted">
             {t("welcome.stats", {
               notes: workspace.noteCount,
-              semesters: workspace.semesters.length,
+              programs: programCount,
+              semesters: semesterCount,
               notebooks: notebookCount,
             })}
           </p>

@@ -13,20 +13,22 @@
 ```
 OpenStudy-Daten/
 ├── studium/
-│   ├── 2026-WS/                      Semester (Slug: Jahr + WS/SS)
-│   │   ├── semester.md               Metadaten des Semesters
-│   │   └── lineare-algebra/          Kurs (Slug)
-│   │       ├── kurs.md               Metadaten des Kurses
-│   │       ├── vorlesungen/
-│   │       │   ├── 01-vektoren/      Vorlesung (Nummer + Slug)
-│   │       │   │   ├── notiz.md
-│   │       │   │   ├── skript.pdf
-│   │       │   │   └── annotationen.json
-│   │       │   └── 02-matrizen/
-│   │       │       └── notiz.md
-│   │       ├── karten/
-│   │       │   └── karten.json       Karteikarten des Kurses
-│   │       └── aufgaben.md           Aufgaben und Termine
+│   ├── bsc-informatik/               Studiengang (Slug)
+│   │   ├── studiengang.md            Metadaten des Studiengangs
+│   │   └── wise-2026-27/             Semester (Slug)
+│   │       ├── semester.md           Metadaten des Semesters
+│   │       └── lineare-algebra/      Kurs (Slug)
+│   │           ├── kurs.md
+│   │           ├── vorlesungen/
+│   │           │   ├── 01-vektoren/  Vorlesung (Nummer + Slug)
+│   │           │   │   ├── notiz.md
+│   │           │   │   ├── skript.pdf
+│   │           │   │   └── annotationen.json
+│   │           │   └── 02-matrizen/
+│   │           │       └── notiz.md
+│   │           ├── karten/
+│   │           │   └── karten.json   Karteikarten des Kurses
+│   │           └── aufgaben.md       Aufgaben und Termine
 ├── persoenlich/
 │   ├── alltag/                       Notizbuch (Slug)
 │   │   ├── notizbuch.md              Metadaten des Notizbuchs
@@ -43,23 +45,50 @@ OpenStudy-Daten/
 
 Zusätzlich liegen Karteikarten unter `karten/karten.json` pro Kurs oder Notizbuch und die Literaturverwaltung in `literatur.json` im Wurzelordner.
 
-Der Datenordner ist frei wählbar. Standard ist `~/Documents/OpenStudy`. Bestehende Semester aus der alten flachen Struktur werden beim Start automatisch nach `studium/` verschoben.
+Der Datenordner ist frei wählbar. Standard ist `~/Documents/OpenStudy`. Semester aus der alten flachen Struktur werden beim Start automatisch in den Studiengang `mein-studium` verschoben und mit den neuen Feldern ergänzt.
 
 ## Frontmatter
+
+### `studiengang.md`
+
+```yaml
+---
+schema: openstudy/program@1
+title: B.Sc. Informatik
+slug: bsc-informatik
+degree: bachelor
+start: 2026
+color: "#206A4F"
+order: 1
+created: 2026-11-30T10:00:00+01:00
+updated: 2026-11-30T10:00:00+01:00
+---
+```
 
 ### `semester.md`
 
 ```yaml
 ---
-schema: openstudy/semester@1
-title: Wintersemester 2026/27
-slug: 2026-WS
+schema: openstudy/semester@2
+title: WiSe 2026/27
+slug: wise-2026-27
+program: bsc-informatik
+term: wise
+year: 2026
+number: 3
+order: 2
 start: 2026-10-01
 end: 2027-03-31
 created: 2026-11-30T10:00:00+01:00
 updated: 2026-11-30T10:00:00+01:00
 ---
 ```
+
+- `term`: `wise` oder `sose`
+- `year`: Startjahr; WiSe 2026/27 verwendet `2026`
+- `number`: optionales Fachsemester
+- `order`: manuelle Sortierung innerhalb des Studiengangs
+- Zeitraum wird beim Anlegen automatisch gesetzt
 
 ### `kurs.md`
 
@@ -85,8 +114,9 @@ schema: openstudy/note@1
 title: Vektoren und Räume
 slug: 01-vektoren
 area: studium
+program: bsc-informatik
 course: lineare-algebra
-semester: 2026-WS
+semester: wise-2026-27
 lecture: 1
 tags: [definition, klausurrelevant]
 created: 2026-11-30T10:00:00+01:00
@@ -134,6 +164,7 @@ Regeln:
 - `schema` erlaubt spätere Migrationen.
 - `slug` bleibt beim Umbenennen stabil.
 - `area` unterscheidet `studium` und `persoenlich`; ältere Notizen ohne Feld gelten als `studium`.
+- `program` verknüpft die Notiz mit dem Studiengang.
 - `tags` sind eine Liste kleingeschriebener Begriffe.
 - Der Markdown-Text enthält keine HTML-Blöcke; Formeln als `$…$`/`$$…$$`, Code als Fenced Blocks.
 

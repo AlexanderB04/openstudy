@@ -1,7 +1,7 @@
 {
   "name": "openstudy",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Lokale Desktop-App für Studierende: Notizen, Skripte und Karteikarten als offene Markdown-Dateien.",
   "license": "GPL-3.0-or-later",
   "type": "module",

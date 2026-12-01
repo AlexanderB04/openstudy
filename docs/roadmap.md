@@ -11,6 +11,7 @@ Jede Phase ist für sich benutzbar. Statt Monaten ohne Ergebnis gibt es nach jed
 | 0.5 | 3 | Lernen | fertig |
 | 0.6 | 4 | Teilen | fertig |
 | 1.0 | 5 | Feinschliff | fertig |
+| 1.1 | 5.5 | Studiengänge & Sortierung | fertig |
 
 ## Phase 0 – Fundament (0.1) · fertig
 
@@ -109,6 +110,16 @@ Jede Phase ist für sich benutzbar. Statt Monaten ohne Ergebnis gibt es nach jed
 - [x] Fehlermeldungen und Wiederherstellung nach Abstürzen (Backups, Konflikte)
 - [ ] Signierung und Notarisierung für macOS (Nacharbeit)
 - [ ] Installer für Windows und Linux bauen und prüfen (Nacharbeit)
+
+## Studiengänge & Sortierung (1.1) · fertig
+
+- [x] Studiengänge als obere Ebene mit Abschluss, Startjahr und Farbe
+- [x] Semester anlegen mit WiSe/SoSe, Jahr und optionalem Fachsemester
+- [x] Automatische Titel, Slugs und Zeiträume
+- [x] Migration alter Semester in den Studiengang „Mein Studium“
+- [x] Drag & Drop und Reihenfolge-Dialog für Studiengänge und Semester
+- [x] Studiengang in Notiz-Metadaten, Suche, Karten, Aufgaben und Exporten
+- [x] Tests: Migration, Sortierung, Semester-Metadaten
 
 ## Bekannte Nacharbeiten
 
