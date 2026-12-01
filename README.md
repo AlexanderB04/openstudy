@@ -2,16 +2,24 @@
 
 **Notizen für Studium und Alltag – lokal, offen, als Markdown.**
 
-[![Status](https://img.shields.io/badge/status-phase%201.5%20·%20notes-206a4f)](docs/roadmap.md)
+[![Status](https://img.shields.io/badge/status-1.0-206a4f)](docs/roadmap.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-206a4f)](LICENSE)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24c8db)](https://tauri.app)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev)
 
-OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesungsnotizen, persönliche Notizbücher, später annotierte Skripte und Karteikarten. Ohne Konto, ohne Cloud-Zwang. Alle Inhalte liegen als offene Markdown-Dateien auf der eigenen Festplatte und bleiben auch ohne OpenStudy lesbar.
+OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesungsnotizen, persönliche Notizbücher, annotierte Skripte, Karteikarten und Aufgaben. Ohne Konto, ohne Cloud-Zwang. Alle Inhalte liegen als offene Markdown-Dateien auf der eigenen Festplatte und bleiben auch ohne OpenStudy lesbar.
 
-> **Status: Phase 1.5 – Studium & Alltag.** Semester, Kurse und Vorlesungen sowie persönliche Notizbücher funktionieren. Der Editor beherrscht Formeln, Aufgabenlisten, interne Links und Autosave; die Suche läuft über SQLite FTS5, externe Änderungen werden beobachtet. PDFs, Karteikarten und Export folgen in den nächsten Phasen. Details in der [Roadmap](docs/roadmap.md).
+> **Status: 1.0.** Notizen, PDF-Reader mit Markierungen und Handschrift, Karteikarten mit FSRS, Export und Import von Paketen, Aufgaben mit Deadlines sowie eine Literaturverwaltung mit BibTeX-Import sind umgesetzt. Details in der [Roadmap](docs/roadmap.md).
 
 ![OpenStudy – Startseite mit Studium und persönlichen Notizbüchern](docs/assets/openstudy-home.png)
+
+| Skripte annotieren | Handschrift auf PDFs |
+| --- | --- |
+| ![PDF mit Markierung und Kommentar](docs/assets/openstudy-pdf.png) | ![Handschriftliche Notiz auf einem PDF](docs/assets/openstudy-ink.png) |
+
+| Aufgaben und Deadlines | Karteikarten mit FSRS |
+| --- | --- |
+| ![Globale Aufgabenansicht](docs/assets/openstudy-tasks.png) | ![Karteikarte beim Lernen](docs/assets/openstudy-card.png) |
 
 ## Warum OpenStudy?
 
@@ -30,10 +38,10 @@ OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesu
 | 0 | Fundament: Tauri, React, drei Themes, Deutsch/Englisch, CI | **fertig** |
 | 1 | Notizen: Semester › Kurs › Vorlesung, WYSIWYG, Formeln, Links, Suche, Papierkorb | **fertig** |
 | 1.5 | Persönliche Notizen: Notizbücher, Journal, Migration, gemeinsame Suche | **fertig** |
-| 2 | Skripte: PDF-Import, Reader, Textmarker, Kommentare | geplant |
-| 3 | Lernen: Karteikarten aus Markierungen, FSRS, Statistik | geplant |
-| 4 | Teilen: Export/Import, PDF-Export, Versand, Git-Kompatibilität | geplant |
-| 5 | Feinschliff: Handschrift, Aufgaben & Deadlines, Literaturverwaltung | geplant |
+| 2 | Skripte: PDF-Import, Reader, Textmarker, Kommentare, Handschrift | **fertig** |
+| 3 | Lernen: Karteikarten aus Notizen, FSRS, Statistik | **fertig** |
+| 4 | Teilen: Markdown-, PDF- und Paket-Export, Import, Finder | **fertig** |
+| 5 | Feinschliff: Aufgaben, Literaturverwaltung, Installer | **fertig** |
 
 ## Technik
 
@@ -43,6 +51,9 @@ OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesu
 | Oberfläche | React 19, TypeScript, Vite |
 | Styles | Tailwind CSS 4 + eigene CSS-Variablen für Themes |
 | Sprachen | i18next (Deutsch, Englisch) |
+| PDF | pdf.js, KaTeX für Formeln |
+| Lernen | FSRS über ts-fsrs |
+| Export | ZIP-Pakete und jsPDF |
 | Daten | Markdown-Dateien + SQLite-Index (FTS5) |
 | Lizenz | GPL-3.0-or-later |
 
@@ -95,11 +106,14 @@ OpenStudy/
 │   └── 2026-WS/
 │       └── lineare-algebra/
 │           ├── kurs.md
-│           └── vorlesungen/01-vektoren/notiz.md
+│           ├── vorlesungen/01-vektoren/notiz.md
+│           ├── karten/karten.json
+│           └── aufgaben.md
 ├── persoenlich/
 │   └── alltag/
 │       ├── notizbuch.md
 │       └── einkaufsliste.md
+├── literatur.json
 └── .openstudy/          Suchindex, Backups, Papierkorb
 ```
 
@@ -121,4 +135,4 @@ OpenStudy steht unter der [GNU General Public License v3.0 oder später](LICENSE
 
 ## English summary
 
-OpenStudy is a local-first desktop app for notes in studies and everyday life: lecture notes, personal notebooks, annotated PDF scripts and flashcards in one place. Notes are stored as plain Markdown files that stay readable without the app. Built with Tauri 2, React 19 and TypeScript, bilingual (German/English), licensed under GPL-3.0-or-later. Phase 1.5 is done: notes, formulas, internal links, personal notebooks and search – see the [roadmap](docs/roadmap.md).
+OpenStudy is a local-first desktop app for notes in studies and everyday life: lecture notes, personal notebooks, annotated PDF scripts, flashcards, tasks and bibliography in one place. Notes are stored as plain Markdown files that stay readable without the app. Built with Tauri 2, React 19 and TypeScript, bilingual (German/English), licensed under GPL-3.0-or-later. Version 1.0 includes notes, PDF annotations and handwriting, FSRS flashcards, exports and imports – see the [roadmap](docs/roadmap.md).

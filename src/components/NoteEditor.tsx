@@ -5,8 +5,10 @@ import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import { jsPDF } from "jspdf";
 import { listen } from "@tauri-apps/api/event";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
+import { save } from "@tauri-apps/plugin-dialog";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -14,22 +16,29 @@ import {
   Check,
   ChevronRight,
   Code2,
+  FileText,
+  FolderOpen,
   Heading1,
   Heading2,
   Italic,
+  Layers,
   Link2,
   List,
   ListChecks,
   ListOrdered,
   Loader2,
+  Package,
   Quote,
   Redo2,
+  Share2,
   Sigma,
   Strikethrough,
   Tag,
   Undo2,
 } from "lucide-react";
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -39,9 +48,14 @@ import {
 import { useTranslation } from "react-i18next";
 import { api, type Note, type NoteRef, type SaveOutcome } from "../lib/api";
 import { relativeNoteLink, resolveNoteLink, type NoteTarget } from "../lib/links";
+import { CardDialog } from "./CardDialog";
 import { LinkDialog } from "./LinkDialog";
 import { MathDialog, type MathMode } from "./MathDialog";
 import "katex/dist/katex.min.css";
+
+const PdfPanel = lazy(() =>
+  import("./PdfPanel").then((module) => ({ default: module.PdfPanel })),
+);
 
 type SaveStatus = "saved" | "dirty" | "saving" | "conflict";
 
@@ -127,6 +141,14 @@ export function NoteEditor({
   } | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [backlinks, setBacklinks] = useState<NoteRef[]>([]);
+  const [pdfOpen, setPdfOpen] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
+  const [cardFront, setCardFront] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareMessage, setShareMessage] = useState<string | null>(null);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const [lastExport, setLastExport] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const openNoteRef = useRef(onOpenNote);
   useEffect(() => {
@@ -360,8 +382,125 @@ export function NoteEditor({
     requestSave();
   }
 
-  function handleInsertLink(target: NoteTarget) {
-    if (!editor) {
+  async function exportMarkdown() {
+    setExporting(true);
+    setShareError(null);
+    setShareMessage(null);
+    try {
+      const target = await save({
+        defaultPath: `${note.meta.slug || "notiz"}.md`,
+        filters: [{ name: "Markdown", extensions: ["md"] }],
+      });
+      if (typeof target !== "string") return;
+      const path = await api.exportNoteMarkdown(note.path, target);
+      setLastExport(path);
+      setShareMessage(t("share.exported"));
+    } catch (cause) {
+      setShareError(t("share.error", { message: String(cause) }));
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function exportPackageFile() {
+    setExporting(true);
+    setShareError(null);
+    setShareMessage(null);
+    try {
+      const target = await save({
+        defaultPath: `${note.meta.slug || "paket"}.openstudy.zip`,
+        filters: [{ name: "OpenStudy", extensions: ["zip"] }],
+      });
+      if (typeof target !== "string") return;
+      const result = await api.exportPackage(note.path, target);
+      setLastExport(result.path);
+      setShareMessage(t("share.exported"));
+    } catch (cause) {
+      setShareError(t("share.error", { message: String(cause) }));
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function exportPdfFile() {
+    setExporting(true);
+    setShareError(null);
+    setShareMessage(null);
+    try {
+      const target = await save({
+        defaultPath: `${note.meta.slug || "notiz"}.pdf`,
+        filters: [{ name: "PDF", extensions: ["pdf"] }],
+      });
+      if (typeof target !== "string") return;
+
+      const document = new jsPDF({ unit: "pt", format: "a4" });
+      const margin = 56;
+      const width = document.internal.pageSize.getWidth() - margin * 2;
+      const height = document.internal.pageSize.getHeight();
+      let y = margin;
+
+      document.setFont("helvetica", "bold");
+      document.setFontSize(20);
+      document.text(note.meta.title, margin, y);
+      y += 28;
+
+      if (note.meta.tags.length > 0) {
+        document.setFont("helvetica", "normal");
+        document.setFontSize(9);
+        document.setTextColor(110);
+        document.text(note.meta.tags.join(" · "), margin, y);
+        document.setTextColor(0);
+        y += 18;
+      }
+
+      document.setFont("helvetica", "normal");
+      document.setFontSize(11);
+      const text = editor?.getText() ?? latest.current.body;
+      const lines = document.splitTextToSize(text, width) as string[];
+
+      for (const line of lines) {
+        if (y > height - margin) {
+          document.addPage();
+          y = margin;
+        }
+        document.text(line, margin, y);
+        y += 16;
+      }
+
+      const bytes = Array.from(
+        new Uint8Array(document.output("arraybuffer") as ArrayBuffer),
+      );
+      await api.saveExportBytes(target, bytes);
+      setLastExport(target);
+      setShareMessage(t("share.exported"));
+    } catch (cause) {
+      setShareError(t("share.error", { message: String(cause) }));
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function revealExport() {
+    if (!lastExport) return;
+    try {
+      await revealItemInDir(lastExport);
+    } catch (cause) {
+      setShareError(t("share.error", { message: String(cause) }));
+    }
+  }
+
+  function openCardDialog() {    if (!editor) {
+      return;
+    }
+
+    const { from, to } = editor.state.selection;
+    const selection =
+      from === to ? "" : editor.state.doc.textBetween(from, to, " ");
+    setCardFront(selection);
+    setCardOpen(true);
+  }
+
+  function handleInsertLink(target: NoteTarget) {    if (!editor) {
       return;
     }
 
@@ -498,9 +637,98 @@ export function NoteEditor({
           <span className="truncate">{t("nav.notes")}</span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted">
-          {statusMeta[status].icon}
-          <span className="max-w-[220px] truncate">{statusMeta[status].label}</span>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setShareOpen((value) => !value);
+                setShareError(null);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-accent/40 hover:text-ink"
+            >
+              <Share2 size={13} />
+              {t("share.button")}
+            </button>
+
+            {shareOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-20"
+                  onMouseDown={() => setShareOpen(false)}
+                />
+                <div className="absolute right-0 top-full z-30 mt-2 w-64 rounded-xl border border-line bg-surface p-1.5 shadow-xl">
+                  <button
+                    type="button"
+                    disabled={exporting}
+                    onClick={() => void exportMarkdown()}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] transition-colors hover:bg-elevated disabled:opacity-40"
+                  >
+                    {exporting ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <FileText size={14} />
+                    )}
+                    {t("share.markdown")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={exporting}
+                    onClick={() => void exportPdfFile()}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] transition-colors hover:bg-elevated disabled:opacity-40"
+                  >
+                    <FileText size={14} />
+                    {t("share.pdf")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={exporting}
+                    onClick={() => void exportPackageFile()}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] transition-colors hover:bg-elevated disabled:opacity-40"
+                  >
+                    <Package size={14} />
+                    {t("share.package")}
+                  </button>
+                  {lastExport && (
+                    <button
+                      type="button"
+                      onClick={() => void revealExport()}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] transition-colors hover:bg-elevated"
+                    >
+                      <FolderOpen size={14} />
+                      {t("share.reveal")}
+                    </button>
+                  )}
+
+                  {shareMessage && (
+                    <p className="px-2.5 py-1.5 text-[10.5px] text-accent">
+                      {shareMessage}
+                    </p>
+                  )}
+                  {shareError && (
+                    <p className="px-2.5 py-1.5 text-[10.5px] text-warn">
+                      {shareError}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setPdfOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-accent/40 hover:text-ink"
+          >
+            <FileText size={13} />
+            {t("pdf.button")}
+          </button>
+          <div className="flex items-center gap-1.5 text-[11px] text-muted">
+            {statusMeta[status].icon}
+            <span className="max-w-[220px] truncate">
+              {statusMeta[status].label}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -641,6 +869,12 @@ export function NoteEditor({
         >
           <Link2 size={14} />
         </ToolbarButton>
+        <ToolbarButton
+          label={t("editor.toolbar.card")}
+          onClick={openCardDialog}
+        >
+          <Layers size={15} />
+        </ToolbarButton>
 
         <span className="mx-1 h-4 w-px bg-line" />
 
@@ -708,6 +942,21 @@ export function NoteEditor({
           onSave={handleMathSave}
           onDelete={mathDialog.pos !== null ? handleMathDelete : undefined}
         />
+      )}
+
+      {cardOpen && (
+        <CardDialog
+          notePath={note.path}
+          initialFront={cardFront}
+          initialSource={cardFront}
+          onClose={() => setCardOpen(false)}
+        />
+      )}
+
+      {pdfOpen && (
+        <Suspense fallback={null}>
+          <PdfPanel notePath={note.path} onClose={() => setPdfOpen(false)} />
+        </Suspense>
       )}
     </div>
   );

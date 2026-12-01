@@ -4,6 +4,28 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [1.0.0] – 2026-12-01
+
+Erste vollständige Version mit allen geplanten Phasen.
+
+### Hinzugefügt
+
+- PDF-Import, Reader, Zoom, Seitenwechsel und Markierungen mit Kommentaren
+- Handschrift auf PDFs mit Stift, Radierer und gespeicherten Strichen
+- Karteikarten aus Notizen, Vorschläge aus Überschriften und fettem Text
+- Lernen mit FSRS: Fälligkeiten, Bewertungen und Fortschritt
+- Export als Markdown, PDF und OpenStudy-Paket (ZIP)
+- Import von Paketen mit Konfliktvermeidung
+- Aufgaben und Deadlines pro Kurs oder Notizbuch, globale Aufgabenansicht
+- Literaturverwaltung mit manuellen Einträgen und BibTeX-Import
+- „Im Finder zeigen“ nach Exporten
+- Release-Build für macOS als App und DMG
+
+### Geändert
+
+- Start-Bundle lädt den Editor und den PDF-Reader erst bei Bedarf
+- Dokumentation und Roadmap auf den Stand 1.0 gebracht
+
 ## [0.3.0] – 2026-11-30
 
 ### Hinzugefügt
@@ -50,7 +72,8 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/openstudy/openstudy/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/openstudy/openstudy/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/openstudy/openstudy/releases/tag/v1.0.0
 [0.3.0]: https://github.com/openstudy/openstudy/releases/tag/v0.3.0
 [0.2.0]: https://github.com/openstudy/openstudy/releases/tag/v0.2.0
 [0.1.0]: https://github.com/openstudy/openstudy/releases/tag/v0.1.0

@@ -149,6 +149,200 @@ pub fn backlinks(state: State<'_, AppState>, path: String) -> Result<Vec<NoteRef
 }
 
 #[tauri::command]
+pub fn pdf_info(state: State<'_, AppState>, note_path: String) -> Result<Option<PdfInfo>, String> {
+    state.workspace()?.pdf_info(&note_path)
+}
+
+#[tauri::command]
+pub fn import_pdf(
+    state: State<'_, AppState>,
+    note_path: String,
+    source: String,
+) -> Result<PdfInfo, String> {
+    state.workspace()?.import_pdf(&note_path, &source)
+}
+
+#[tauri::command]
+pub fn read_annotations(
+    state: State<'_, AppState>,
+    note_path: String,
+) -> Result<AnnotationFile, String> {
+    state.workspace()?.read_annotations(&note_path)
+}
+
+#[tauri::command]
+pub fn save_annotations(
+    state: State<'_, AppState>,
+    note_path: String,
+    page_count: u32,
+    highlights: Vec<Highlight>,
+    ink: Vec<InkStroke>,
+) -> Result<(), String> {
+    state
+        .workspace()?
+        .save_annotations(&note_path, page_count, highlights, ink)
+}
+
+#[tauri::command]
+pub fn create_card(
+    state: State<'_, AppState>,
+    note_path: String,
+    front: String,
+    back: String,
+    source_text: Option<String>,
+) -> Result<Flashcard, String> {
+    state.workspace()?.create_card(
+        &note_path,
+        &front,
+        &back,
+        source_text.as_deref().unwrap_or(""),
+    )
+}
+
+#[tauri::command]
+pub fn read_deck(state: State<'_, AppState>, deck_dir: String) -> Result<FlashcardDeck, String> {
+    state.workspace()?.read_deck(&deck_dir)
+}
+
+#[tauri::command]
+pub fn list_decks(state: State<'_, AppState>) -> Result<Vec<DeckSummary>, String> {
+    state.workspace()?.list_decks()
+}
+
+#[tauri::command]
+pub fn save_card(
+    state: State<'_, AppState>,
+    deck_dir: String,
+    card_id: String,
+    front: String,
+    back: String,
+    tags: Vec<String>,
+) -> Result<Flashcard, String> {
+    state
+        .workspace()?
+        .save_card(&deck_dir, &card_id, &front, &back, tags)
+}
+
+#[tauri::command]
+pub fn review_card(
+    state: State<'_, AppState>,
+    deck_dir: String,
+    card_id: String,
+    fsrs: serde_json::Value,
+    reviewed_at: String,
+) -> Result<Flashcard, String> {
+    state
+        .workspace()?
+        .review_card(&deck_dir, &card_id, fsrs, &reviewed_at)
+}
+
+#[tauri::command]
+pub fn delete_card(
+    state: State<'_, AppState>,
+    deck_dir: String,
+    card_id: String,
+) -> Result<(), String> {
+    state.workspace()?.delete_card(&deck_dir, &card_id)
+}
+
+#[tauri::command]
+pub fn suggest_cards(
+    state: State<'_, AppState>,
+    note_path: String,
+) -> Result<Vec<CardSuggestion>, String> {
+    state.workspace()?.suggest_cards(&note_path)
+}
+
+#[tauri::command]
+pub fn export_note_markdown(
+    state: State<'_, AppState>,
+    note_path: String,
+    target: String,
+) -> Result<String, String> {
+    state.workspace()?.export_note_markdown(&note_path, &target)
+}
+
+#[tauri::command]
+pub fn export_package(
+    state: State<'_, AppState>,
+    note_path: String,
+    target: String,
+) -> Result<PackageResult, String> {
+    state
+        .workspace()?
+        .export_package_for_note(&note_path, &target)
+}
+
+#[tauri::command]
+pub fn import_package(state: State<'_, AppState>, source: String) -> Result<PackageResult, String> {
+    state.workspace()?.import_package(&source)
+}
+
+#[tauri::command]
+pub fn save_export_bytes(target: String, bytes: Vec<u8>) -> Result<(), String> {
+    let path = std::path::PathBuf::from(target);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("Zielordner konnte nicht angelegt werden: {error}"))?;
+    }
+    std::fs::write(&path, bytes)
+        .map_err(|error| format!("Exportdatei konnte nicht geschrieben werden: {error}"))
+}
+
+#[tauri::command]
+pub fn list_tasks(state: State<'_, AppState>) -> Result<Vec<TaskItem>, String> {
+    state.workspace()?.list_tasks()
+}
+
+#[tauri::command]
+pub fn toggle_task(
+    state: State<'_, AppState>,
+    file_path: String,
+    line: usize,
+    done: bool,
+) -> Result<(), String> {
+    state.workspace()?.toggle_task(&file_path, line, done)
+}
+
+#[tauri::command]
+pub fn add_task(
+    state: State<'_, AppState>,
+    deck_dir: String,
+    title: String,
+    due: Option<String>,
+) -> Result<TaskItem, String> {
+    state.workspace()?.add_task(&deck_dir, &title, due)
+}
+
+#[tauri::command]
+pub fn list_bibliography(state: State<'_, AppState>) -> Result<Vec<BibliographyEntry>, String> {
+    state.workspace()?.list_bibliography()
+}
+
+#[tauri::command]
+pub fn add_bibliography_entry(
+    state: State<'_, AppState>,
+    title: String,
+    author: String,
+    year: String,
+    url: String,
+) -> Result<BibliographyEntry, String> {
+    state
+        .workspace()?
+        .add_bibliography_entry(&title, &author, &year, &url)
+}
+
+#[tauri::command]
+pub fn delete_bibliography_entry(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    state.workspace()?.delete_bibliography_entry(&id)
+}
+
+#[tauri::command]
+pub fn import_bibtex(state: State<'_, AppState>, source: String) -> Result<usize, String> {
+    state.workspace()?.import_bibtex(&source)
+}
+
+#[tauri::command]
 pub fn rebuild_index(state: State<'_, AppState>) -> Result<usize, String> {
     state.workspace()?.rebuild_index()
 }

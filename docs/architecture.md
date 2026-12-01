@@ -55,11 +55,14 @@ Ein Datei-Watcher meldet Änderungen von außen (Obsidian, VS Code, Git). Betrof
 | `notes` | Anlegen, Lesen, Aktualisieren, Verschieben, Löschen, Papierkorb |
 | `courses` | Semester, Kurse, Vorlesungen, Reihenfolge |
 | `search` | FTS5-Index, Snippets, Filter nach Kurs und Tag |
-| `pdf` | Import, Metadaten, Seitenrenderer, Annotationen |
+| `pdf` | Import, Metadaten, Seitenrenderer, Annotationen, Handschrift |
 | `study` | Karten, FSRS-Planung, Sitzungen, Statistik |
+| `tasks` | Aufgaben aus `aufgaben.md`, Fälligkeiten, Umschalten |
+| `bibliography` | `literatur.json`, manuelle Einträge, BibTeX-Import |
 | `export` | Markdown, PDF, Paket, Import mit Konflikten |
+| `watcher` | Dateisystem-Ereignisse, Debounce, Konflikthinweis |
 | `settings` | Datenordner, Themes, Sprache, Backup-Intervall |
-| `git` | Optional: Status, Commit, Pull, Push |
+| `git` | Optional: Status, Commit, Pull, Push (Nacharbeit) |
 
 ## Datenfluss beim Speichern
 

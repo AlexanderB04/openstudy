@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { useTranslation } from "react-i18next";
+import { BibliographyPage } from "./components/BibliographyPage";
+import { CardsPage } from "./components/CardsPage";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { CreateDialog, type CreateTarget } from "./components/CreateDialog";
 import { NotesLanding } from "./components/NotesLanding";
@@ -9,6 +11,7 @@ import { RoadmapPage } from "./components/RoadmapPage";
 import { SearchDialog } from "./components/SearchDialog";
 import { SettingsPage } from "./components/SettingsPage";
 import { Sidebar } from "./components/Sidebar";
+import { TasksPage } from "./components/TasksPage";
 import { TopBar } from "./components/TopBar";
 import { Welcome } from "./components/Welcome";
 import { useWorkspace } from "./hooks/useWorkspace";
@@ -230,6 +233,15 @@ export default function App() {
       case "roadmap":
         return <RoadmapPage />;
 
+      case "cards":
+        return <CardsPage />;
+
+      case "tasks":
+        return <TasksPage />;
+
+      case "literature":
+        return <BibliographyPage />;
+
       case "settings":
         return (
           <SettingsPage
@@ -240,6 +252,7 @@ export default function App() {
             onThemeChange={setTheme}
             onLanguageChange={handleLanguageChange}
             onWorkspaceChange={workspace.changeWorkspace}
+            onImported={workspace.refresh}
           />
         );
 

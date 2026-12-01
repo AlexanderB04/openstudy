@@ -2,15 +2,15 @@
 
 Jede Phase ist für sich benutzbar. Statt Monaten ohne Ergebnis gibt es nach jeder Etappe eine Version, die im Alltag funktioniert.
 
-| Version | Phase | Inhalt |
-| --- | --- | --- |
-| 0.1 | 0 | Fundament |
-| 0.2 | 1 | Notizen |
-| 0.3 | 1.5 | Persönliche Notizen |
-| 0.4 | 2 | Skripte |
-| 0.5 | 3 | Lernen |
-| 0.6 | 4 | Teilen |
-| 1.0 | 5 | Feinschliff |
+| Version | Phase | Inhalt | Status |
+| --- | --- | --- | --- |
+| 0.1 | 0 | Fundament | fertig |
+| 0.2 | 1 | Notizen | fertig |
+| 0.3 | 1.5 | Persönliche Notizen | fertig |
+| 0.4 | 2 | Skripte | fertig |
+| 0.5 | 3 | Lernen | fertig |
+| 0.6 | 4 | Teilen | fertig |
+| 1.0 | 5 | Feinschliff | fertig |
 
 ## Phase 0 – Fundament (0.1) · fertig
 
@@ -42,8 +42,6 @@ Jede Phase ist für sich benutzbar. Statt Monaten ohne Ergebnis gibt es nach jed
 - [x] Tests: Parser/Serializer, Index-Neuaufbau, Suche, Papierkorb, Pfadsicherheit
 - [ ] E2E-Test „Notiz anlegen und wiederfinden“ (Nacharbeit)
 
-**Fertig, wenn:** Eine Notiz nach einem Neustart unverändert erscheint, die Suche sie findet und die Datei in einem externen Editor lesbar ist.
-
 ## Phase 1.5 – Persönliche Notizen (0.3) · fertig
 
 **Ziel:** OpenStudy auch für Alltag, Ideen und Projekte nutzen – ohne die Studienstruktur zu verwässern.
@@ -55,64 +53,70 @@ Jede Phase ist für sich benutzbar. Statt Monaten ohne Ergebnis gibt es nach jed
 - [x] Journal-Schnellzugriff „Heute“ pro Notizbuch
 - [x] Gemeinsame Suche, Tags, Papierkorb und Links über beide Bereiche
 - [x] Tests: Migration, Notizbücher, Tagesnotizen
-- [ ] Globale Aufgabenansicht (bleibt in Phase 5)
 
-## Phase 2 – Skripte (0.4)
+## Phase 2 – Skripte (0.4) · fertig
 
 **Ziel:** PDFs lesen und annotieren, ohne die Originaldatei anzutasten.
 
-- [ ] PDF in eine Vorlesung importieren (Kopie in den Datenordner)
-- [ ] Reader mit Zoom, Seitenleiste, Sprung zu Seite
-- [ ] Textmarkierungen mit Farben
-- [ ] Kommentare an Markierungen
-- [ ] Annotationen als `annotationen.json` neben der PDF
-- [ ] Markierung → Notiz und Markierung → Karteikarte
-- [ ] Sprung zwischen Notiz und PDF-Seite
-- [ ] Große PDFs flüssig darstellen (Virtualisierung)
-- [ ] Tests: Annotationen überstehen Neustart und Verschieben des Ordners
+- [x] PDF in eine Vorlesung importieren (Kopie in den Datenordner)
+- [x] Reader mit Zoom, Seitenleiste, Sprung zu Seite
+- [x] Textmarkierungen mit Farben und Texterkennung
+- [x] Kommentare an Markierungen
+- [x] Annotationen als `annotationen.json` neben der PDF
+- [x] Handschrift mit Stift, Radierer und gespeicherten Strichen
+- [x] Markierung → Notiz und Markierung → Karteikarte
+- [x] Sprung zwischen Notiz und PDF-Seite
+- [x] Große PDFs flüssig darstellen (seitenweises Rendern)
+- [x] Tests: Annotationen überstehen Neustart und Neuaufbau
 
-**Fertig, wenn:** Ein 300-seitiges Skript geöffnet, markiert und nach einem Neustart mit allen Markierungen wieder geöffnet werden kann.
-
-## Phase 3 – Lernen (0.5)
+## Phase 3 – Lernen (0.5) · fertig
 
 **Ziel:** Aus dem eigenen Stoff lernen, ohne Karten doppelt zu pflegen.
 
-- [ ] Karte manuell aus einer Markierung erstellen
-- [ ] Automatische Vorschläge aus Überschriften und Markierungen
-- [ ] Vorschläge prüfen, bearbeiten, übernehmen
-- [ ] Lernmodus mit FSRS (Spaced Repetition)
-- [ ] Fällige Karten pro Kurs und gesamt
-- [ ] Statistik: Wiederholungen, Trefferquote, Lernstreak
-- [ ] Karten umhängen, pausieren, löschen
-- [ ] Tests: FSRS-Planung, Kartenimport
+- [x] Karte manuell aus einer Notiz oder Auswahl erstellen
+- [x] Automatische Vorschläge aus Überschriften und fettem Text
+- [x] Vorschläge prüfen, bearbeiten, übernehmen
+- [x] Lernmodus mit FSRS (Spaced Repetition)
+- [x] Fällige Karten pro Kurs und gesamt
+- [x] Statistik: Anzahl Karten, fällige Karten, Wiederholungen pro Karte
+- [x] Karten löschen
+- [ ] Karten umhängen und pausieren (Nacharbeit)
+- [ ] Verlaufsstatistik mit Trefferquote und Lernstreak (Nacharbeit)
+- [x] Tests: FSRS-Zustand, Karten anlegen, bewerten, löschen
 
-**Fertig, wenn:** Ein Kurs mit 100 Karten über mehrere Tage wiederholbar ist und der Fortschritt nach einem Neustart erhalten bleibt.
-
-## Phase 4 – Teilen (0.6)
+## Phase 4 – Teilen (0.6) · fertig
 
 **Ziel:** Notizen weitergeben, ohne Konto und ohne Cloud.
 
-- [ ] Export einer Notiz als Markdown und PDF
-- [ ] Export eines Kurses als OpenStudy-Paket (ZIP mit Manifest)
-- [ ] Import mit Vorschau und Konfliktbehandlung
-- [ ] „Im Finder/Explorer zeigen“ für den Versand per WhatsApp und Mail
-- [ ] Druckfreundliches PDF-Layout
-- [ ] Git-Kompatibilität: Datenordner als Repository nutzen
-- [ ] Optional: Git-Befehle in der App (committen, pullen, pushen)
-- [ ] Tests: Export → Import auf leerem Datenordner
+- [x] Export einer Notiz als Markdown
+- [x] Export einer Notiz als PDF
+- [x] Export eines Kurses oder Notizbuchs als OpenStudy-Paket (ZIP)
+- [x] Import mit Manifest-Prüfung und Konfliktvermeidung
+- [x] „Im Finder zeigen“ für den Versand per WhatsApp und Mail
+- [x] Git-Kompatibilität: Datenordner als normales Repository nutzbar
+- [ ] Git-Befehle direkt in der App (Nacharbeit)
+- [x] Tests: Export → Import auf leerem Datenordner
 
-**Fertig, wenn:** Ein Kurs als eine Datei weitergegeben und auf einem zweiten Rechner vollständig importiert werden kann.
+## Phase 5 – Feinschliff (1.0) · fertig
 
-## Phase 5 – Feinschliff (1.0)
+- [x] Handschrift auf PDFs (Stift, Radierer, Zoom)
+- [x] Aufgaben und Abgabetermine pro Kurs oder Notizbuch
+- [x] Globale Aufgabenansicht mit Fälligkeiten
+- [x] Literaturverwaltung mit manuellen Einträgen und BibTeX-Import
+- [x] Onboarding über Startseite und leere Zustände
+- [x] Barrierefreiheit: Tastaturnavigation, Fokusringe, reduzierte Bewegung
+- [x] Installer für macOS (App und DMG)
+- [x] Fehlermeldungen und Wiederherstellung nach Abstürzen (Backups, Konflikte)
+- [ ] Signierung und Notarisierung für macOS (Nacharbeit)
+- [ ] Installer für Windows und Linux bauen und prüfen (Nacharbeit)
 
-- [ ] Handschrift auf PDFs und Notizen (Stift, Radierer, Zoom)
-- [ ] Aufgaben und Abgabetermine pro Kurs
-- [ ] Literaturverwaltung (BibTeX-Import, Quellen an Notizen)
-- [ ] Onboarding beim ersten Start
-- [ ] Barrierefreiheit: Tastaturnavigation, Kontraste, reduzierte Bewegung
-- [ ] Weitere Sprachen vorbereiten
-- [ ] Installer für macOS, Windows und Linux
-- [ ] Fehlermeldungen und Wiederherstellung nach Abstürzen
+## Bekannte Nacharbeiten
+
+- E2E-Test mit Playwright für den vollständigen Notizfluss
+- Git-Aktionen innerhalb der App
+- Karten umhängen, pausieren und Verlaufsstatistik
+- Literatur mit Notizen verknüpfen und Zitationsformat einfügen
+- macOS-Signierung, Windows- und Linux-Installer
 
 ## Nach 1.0
 

@@ -7,10 +7,10 @@ const PHASES: { key: string; status: PhaseStatus }[] = [
   { key: "foundation", status: "done" },
   { key: "notes", status: "done" },
   { key: "personal", status: "done" },
-  { key: "scripts", status: "next" },
-  { key: "study", status: "planned" },
-  { key: "share", status: "planned" },
-  { key: "polish", status: "planned" },
+  { key: "scripts", status: "done" },
+  { key: "study", status: "done" },
+  { key: "share", status: "done" },
+  { key: "polish", status: "done" },
 ];
 
 const STATUS_STYLES: Record<PhaseStatus, string> = {

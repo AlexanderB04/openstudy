@@ -163,3 +163,185 @@ pub struct NoteRef {
     pub path: String,
     pub title: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PdfInfo {
+    pub relative_path: String,
+    pub absolute_path: String,
+    pub name: String,
+    pub size: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Highlight {
+    pub id: String,
+    pub page: u32,
+    pub rects: Vec<Rect>,
+    #[serde(default)]
+    pub color: String,
+    #[serde(default)]
+    pub text: String,
+    #[serde(default)]
+    pub comment: String,
+    #[serde(default)]
+    pub created: String,
+    #[serde(default)]
+    pub updated: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InkPoint {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InkStroke {
+    pub id: String,
+    pub page: u32,
+    #[serde(default)]
+    pub color: String,
+    #[serde(default = "default_ink_width")]
+    pub width: f64,
+    #[serde(default)]
+    pub points: Vec<InkPoint>,
+}
+
+fn default_ink_width() -> f64 {
+    2.0
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnnotationFile {
+    #[serde(default)]
+    pub schema: String,
+    #[serde(default)]
+    pub file: String,
+    #[serde(default)]
+    pub page_count: u32,
+    #[serde(default)]
+    pub highlights: Vec<Highlight>,
+    #[serde(default)]
+    pub ink: Vec<InkStroke>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Flashcard {
+    pub id: String,
+    pub front: String,
+    pub back: String,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub source_note: String,
+    #[serde(default)]
+    pub source_text: String,
+    #[serde(default)]
+    pub created: String,
+    #[serde(default)]
+    pub updated: String,
+    #[serde(default)]
+    pub reviews: u32,
+    #[serde(default)]
+    pub last_review: Option<String>,
+    #[serde(default)]
+    pub fsrs: serde_json::Value,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FlashcardDeck {
+    #[serde(default)]
+    pub schema: String,
+    #[serde(default)]
+    pub cards: Vec<Flashcard>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckSummary {
+    pub dir: String,
+    pub title: String,
+    pub area: String,
+    pub total: usize,
+    pub due: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CardSuggestion {
+    pub front: String,
+    pub back: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PackageManifest {
+    pub schema: String,
+    pub title: String,
+    pub kind: String,
+    pub area: String,
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub created: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PackageResult {
+    pub path: String,
+    pub title: String,
+    pub kind: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskItem {
+    pub id: String,
+    pub file: String,
+    pub line: usize,
+    pub title: String,
+    pub done: bool,
+    pub due: Option<String>,
+    pub context: String,
+    pub area: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BibliographyEntry {
+    pub id: String,
+    #[serde(default)]
+    pub key: String,
+    pub title: String,
+    #[serde(default)]
+    pub author: String,
+    #[serde(default)]
+    pub year: String,
+    #[serde(default)]
+    pub url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct BibliographyFile {
+    #[serde(default)]
+    pub schema: String,
+    #[serde(default)]
+    pub entries: Vec<BibliographyEntry>,
+}

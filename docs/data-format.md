@@ -41,6 +41,8 @@ OpenStudy-Daten/
     └── backups/                      automatische Sicherungen
 ```
 
+Zusätzlich liegen Karteikarten unter `karten/karten.json` pro Kurs oder Notizbuch und die Literaturverwaltung in `literatur.json` im Wurzelordner.
+
 Der Datenordner ist frei wählbar. Standard ist `~/Documents/OpenStudy`. Bestehende Semester aus der alten flachen Struktur werden beim Start automatisch nach `studium/` verschoben.
 
 ## Frontmatter
@@ -212,6 +214,28 @@ Regeln:
 ```
 
 Termine werden als ISO-Datum hinter dem Mittelpunkt erkannt. Das Format bleibt bewusst menschlich lesbar.
+
+## Literatur
+
+`literatur.json` im Wurzelordner sammelt Quellen für alle Bereiche:
+
+```json
+{
+  "schema": "openstudy/bibliography@1",
+  "entries": [
+    {
+      "id": "01J8Z5...",
+      "key": "knuth1984",
+      "title": "The TeXbook",
+      "author": "Knuth, Donald E.",
+      "year": "1984",
+      "url": "https://example.org"
+    }
+  ]
+}
+```
+
+BibTeX-Dateien werden beim Import gelesen; vorhandene Schlüssel werden nicht doppelt angelegt.
 
 ## Index
 

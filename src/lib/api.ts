@@ -79,6 +79,110 @@ export type NoteRef = {
   title: string;
 };
 
+export type PdfInfo = {
+  relativePath: string;
+  absolutePath: string;
+  name: string;
+  size: number;
+};
+
+export type PdfRect = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
+export type Highlight = {
+  id: string;
+  page: number;
+  rects: PdfRect[];
+  color: string;
+  text: string;
+  comment: string;
+  created: string;
+  updated: string;
+};
+
+export type InkPoint = {
+  x: number;
+  y: number;
+};
+
+export type InkStroke = {
+  id: string;
+  page: number;
+  color: string;
+  width: number;
+  points: InkPoint[];
+};
+
+export type AnnotationFile = {
+  schema: string;
+  file: string;
+  pageCount: number;
+  highlights: Highlight[];
+  ink: InkStroke[];
+};
+
+export type Flashcard = {
+  id: string;
+  front: string;
+  back: string;
+  tags: string[];
+  sourceNote: string;
+  sourceText: string;
+  created: string;
+  updated: string;
+  reviews: number;
+  lastReview: string | null;
+  fsrs: Record<string, unknown>;
+};
+
+export type FlashcardDeck = {
+  schema: string;
+  cards: Flashcard[];
+};
+
+export type DeckSummary = {
+  dir: string;
+  title: string;
+  area: string;
+  total: number;
+  due: number;
+};
+
+export type CardSuggestion = {
+  front: string;
+  back: string;
+};
+
+export type PackageResult = {
+  path: string;
+  title: string;
+  kind: string;
+};
+
+export type TaskItem = {
+  id: string;
+  file: string;
+  line: number;
+  title: string;
+  done: boolean;
+  due: string | null;
+  context: string;
+  area: string;
+};
+
+export type BibliographyEntry = {
+  id: string;
+  key: string;
+  title: string;
+  author: string;
+  year: string;
+  url: string;
+};
+
 export const api = {
   workspaceInfo: () => invoke<WorkspaceInfo>("workspace_info"),
 
@@ -127,4 +231,114 @@ export const api = {
     invoke<SearchHit[]>("search_notes", { query, limit }),
 
   backlinks: (path: string) => invoke<NoteRef[]>("backlinks", { path }),
+
+  pdfInfo: (notePath: string) =>
+    invoke<PdfInfo | null>("pdf_info", { notePath }),
+
+  importPdf: (notePath: string, source: string) =>
+    invoke<PdfInfo>("import_pdf", { notePath, source }),
+
+  readAnnotations: (notePath: string) =>
+    invoke<AnnotationFile>("read_annotations", { notePath }),
+
+  saveAnnotations: (args: {
+    notePath: string;
+    pageCount: number;
+    highlights: Highlight[];
+    ink: InkStroke[];
+  }) => invoke<void>("save_annotations", args),
+
+  createCard: (
+    notePath: string,
+    front: string,
+    back: string,
+    sourceText?: string,
+  ) =>
+    invoke<Flashcard>("create_card", {
+      notePath,
+      front,
+      back,
+      sourceText: sourceText ?? null,
+    }),
+
+  readDeck: (deckDir: string) =>
+    invoke<FlashcardDeck>("read_deck", { deckDir }),
+
+  listDecks: () => invoke<DeckSummary[]>("list_decks"),
+
+  saveCard: (
+    deckDir: string,
+    cardId: string,
+    front: string,
+    back: string,
+    tags: string[],
+  ) =>
+    invoke<Flashcard>("save_card", {
+      deckDir,
+      cardId,
+      front,
+      back,
+      tags,
+    }),
+
+  reviewCard: (
+    deckDir: string,
+    cardId: string,
+    fsrs: Record<string, unknown>,
+    reviewedAt: string,
+  ) =>
+    invoke<Flashcard>("review_card", {
+      deckDir,
+      cardId,
+      fsrs,
+      reviewedAt,
+    }),
+
+  deleteCard: (deckDir: string, cardId: string) =>
+    invoke<void>("delete_card", { deckDir, cardId }),
+
+  suggestCards: (notePath: string) =>
+    invoke<CardSuggestion[]>("suggest_cards", { notePath }),
+
+  exportNoteMarkdown: (notePath: string, target: string) =>
+    invoke<string>("export_note_markdown", { notePath, target }),
+
+  exportPackage: (notePath: string, target: string) =>
+    invoke<PackageResult>("export_package", { notePath, target }),
+
+  importPackage: (source: string) =>
+    invoke<PackageResult>("import_package", { source }),
+
+  saveExportBytes: (target: string, bytes: number[]) =>
+    invoke<void>("save_export_bytes", { target, bytes }),
+
+  listTasks: () => invoke<TaskItem[]>("list_tasks"),
+
+  toggleTask: (filePath: string, line: number, done: boolean) =>
+    invoke<void>("toggle_task", { filePath, line, done }),
+
+  addTask: (deckDir: string, title: string, due: string | null) =>
+    invoke<TaskItem>("add_task", { deckDir, title, due }),
+
+  listBibliography: () =>
+    invoke<BibliographyEntry[]>("list_bibliography"),
+
+  addBibliographyEntry: (
+    title: string,
+    author: string,
+    year: string,
+    url: string,
+  ) =>
+    invoke<BibliographyEntry>("add_bibliography_entry", {
+      title,
+      author,
+      year,
+      url,
+    }),
+
+  deleteBibliographyEntry: (id: string) =>
+    invoke<void>("delete_bibliography_entry", { id }),
+
+  importBibtex: (source: string) =>
+    invoke<number>("import_bibtex", { source }),
 };

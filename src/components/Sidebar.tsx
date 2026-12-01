@@ -1,4 +1,5 @@
 import {
+  BookMarked,
   BookOpen,
   CalendarDays,
   FileText,
@@ -38,6 +39,7 @@ const NAV_ITEMS: { view: View; icon: typeof NotebookPen; labelKey: string }[] =
     { view: "scripts", icon: FileText, labelKey: "nav.scripts" },
     { view: "cards", icon: Layers, labelKey: "nav.cards" },
     { view: "tasks", icon: ListTodo, labelKey: "nav.tasks" },
+    { view: "literature", icon: BookMarked, labelKey: "nav.literature" },
   ];
 
 const FOOTER_ITEMS: { view: View; icon: typeof Map; labelKey: string }[] = [
