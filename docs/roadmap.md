@@ -14,6 +14,7 @@ Jede Phase ist für sich benutzbar. Statt Monaten ohne Ergebnis gibt es nach jed
 | 1.1 | 5.5 | Studiengänge & Sortierung | fertig |
 | 1.2 | 5.6 | Bearbeiten & Löschen | fertig |
 | 1.3 | 6 | Daten & Ordnung | fertig |
+| 1.4 | 7 | Schreiben & PDF | fertig |
 
 ## Phase 0 – Fundament (0.1) · fertig
 
@@ -141,6 +142,18 @@ Jede Phase ist für sich benutzbar. Statt Monaten ohne Ergebnis gibt es nach jed
 - [x] Kurse und Notizbücher bearbeiten
 - [x] Kurse und Vorlesungen per Drag & Drop und Dialog sortieren
 - [x] Tests: Papierkorb, Backups, Restore, Filter, Sortierung
+
+## Schreiben & PDF (1.4) · fertig
+
+- [x] Tabellen einfügen und Zeilen oder Spalten bearbeiten
+- [x] Bilder einfügen, verkleinern und in `bilder/` speichern
+- [x] Wikilinks `[[Titel]]` beim Tippen und Laden auflösen
+- [x] Text im PDF mit der Maus auswählen
+- [x] Auswahl als farbige Markierung mit Kommentar speichern
+- [x] Text kopieren oder Auswahl verwerfen, ohne zu markieren
+- [x] PDF mit Markierungen exportieren
+- [x] Tests: Exportdateien schreiben, Bilder lesen und prüfen
+- [x] Fix: Speichervorgang überschreibt keine neu geöffnete Notiz
 
 ## Bekannte Nacharbeiten
 

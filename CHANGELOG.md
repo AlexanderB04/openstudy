@@ -4,6 +4,27 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [1.4.0] – 2026-12-02
+
+### Hinzugefügt
+
+- Tabellen einfügen und direkt bearbeiten: Zeilen und Spalten ergänzen oder löschen
+- Bilder einfügen; große Bilder werden verkleinert und als WebP in `bilder/` neben der Notiz gespeichert
+- Wikilinks `[[Titel]]` werden beim Tippen und beim Laden in relative Links umgewandelt
+- Text im PDF mit der Maus auswählen, kopieren und per Schaltfläche als Markierung übernehmen
+- PDF-Export mit allen Markierungen und handschriftlichen Strichen
+- 32 Rust-Tests inklusive Exportdateien, Bildspeichern und Pfadprüfung
+
+### Geändert
+
+- PDF-Reader mit echter Textschicht für Auswahl, Kopieren und Markieren
+- Sidebar zeigt Version 1.4
+
+### Behoben
+
+- Ein verspäteter Speichervorgang überschreibt nicht mehr die neu geöffnete Notiz
+- Klicks auf interne Links öffnen die Zielnotiz zuverlässig
+
 ## [1.3.0] – 2026-12-02
 
 ### Hinzugefügt
@@ -120,7 +141,8 @@ Erste vollständige Version mit allen geplanten Phasen.
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/openstudy/openstudy/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/openstudy/openstudy/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/openstudy/openstudy/releases/tag/v1.4.0
 [1.3.0]: https://github.com/openstudy/openstudy/releases/tag/v1.3.0
 [1.2.0]: https://github.com/openstudy/openstudy/releases/tag/v1.2.0
 [1.1.0]: https://github.com/openstudy/openstudy/releases/tag/v1.1.0

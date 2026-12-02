@@ -449,6 +449,63 @@ pub fn save_export_bytes(target: String, bytes: Vec<u8>) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn save_note_image(
+    state: State<'_, AppState>,
+    note_path: String,
+    bytes: Vec<u8>,
+    extension: String,
+) -> Result<String, String> {
+    state
+        .workspace()?
+        .save_note_image(&note_path, &bytes, &extension)
+}
+
+#[tauri::command]
+pub fn read_note_image(
+    state: State<'_, AppState>,
+    note_path: String,
+    src: String,
+) -> Result<String, String> {
+    let target = state.workspace()?.resolve_note_image(&note_path, &src)?;
+    read_image_data_url(target.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+pub fn read_image_data_url(path: String) -> Result<String, String> {
+    use base64::Engine;
+
+    let source = std::path::PathBuf::from(&path);
+    if !source.is_file() {
+        return Err("Die Bilddatei wurde nicht gefunden.".to_string());
+    }
+
+    let size = std::fs::metadata(&source)
+        .map_err(|error| format!("Bild konnte nicht gelesen werden: {error}"))?
+        .len();
+    if size > 8 * 1024 * 1024 {
+        return Err("Das Bild ist größer als 8 MB.".to_string());
+    }
+
+    let extension = source
+        .extension()
+        .map(|value| value.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    let mime = match extension.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        _ => return Err("Unterstützt werden PNG, JPG, GIF und WebP.".to_string()),
+    };
+
+    let bytes = std::fs::read(&source)
+        .map_err(|error| format!("Bild konnte nicht gelesen werden: {error}"))?;
+    let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+
+    Ok(format!("data:{mime};base64,{encoded}"))
+}
+
+#[tauri::command]
 pub fn list_tasks(state: State<'_, AppState>) -> Result<Vec<TaskItem>, String> {
     state.workspace()?.list_tasks()
 }
@@ -504,4 +561,53 @@ pub fn import_bibtex(state: State<'_, AppState>, source: String) -> Result<usize
 #[tauri::command]
 pub fn rebuild_index(state: State<'_, AppState>) -> Result<usize, String> {
     state.workspace()?.rebuild_index()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_dir(name: &str) -> std::path::PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("openstudy-command-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("test directory");
+        dir
+    }
+
+    #[test]
+    fn writes_export_bytes_and_creates_parent() {
+        let dir = test_dir("export");
+        let target = dir.join("nested/ausgabe.bin");
+
+        save_export_bytes(target.to_string_lossy().to_string(), vec![1, 2, 3, 4]).expect("export");
+
+        assert_eq!(std::fs::read(&target).expect("read"), vec![1, 2, 3, 4]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn reads_png_as_data_url() {
+        let dir = test_dir("png");
+        let file = dir.join("bild.png");
+        std::fs::write(&file, [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]).expect("image");
+
+        let url = read_image_data_url(file.to_string_lossy().to_string()).expect("data url");
+
+        assert!(url.starts_with("data:image/png;base64,"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rejects_unsupported_image_extensions() {
+        let dir = test_dir("text");
+        let file = dir.join("notiz.txt");
+        std::fs::write(&file, b"kein bild").expect("file");
+
+        let error = read_image_data_url(file.to_string_lossy().to_string())
+            .expect_err("unsupported extension");
+
+        assert!(error.contains("PNG"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

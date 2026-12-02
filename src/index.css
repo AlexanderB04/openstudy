@@ -279,10 +279,102 @@ button {
   font-size: 0.9em;
 }
 
+.os-editor table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2em 0;
+  font-size: 0.92em;
+}
+
+.os-editor th,
+.os-editor td {
+  border: 1px solid var(--os-line);
+  padding: 0.45em 0.65em;
+  text-align: left;
+  vertical-align: top;
+}
+
+.os-editor th {
+  background: var(--os-elevated);
+  font-weight: 600;
+}
+
+.os-editor .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--os-accent-soft);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.os-editor td,
+.os-editor th {
+  position: relative;
+}
+
+.os-editor img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  margin: 0.8em 0;
+}
+
+.os-editor img.ProseMirror-selectednode {
+  outline: 2px solid var(--os-accent);
+  outline-offset: 2px;
+}
+
 .os-editor p.is-empty::before {
   content: attr(data-placeholder);
   float: left;
   color: var(--os-muted);
   pointer-events: none;
   height: 0;
+}
+
+/* PDF.js text layer: invisible text runs for native text selection. */
+.pdf-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  text-align: initial;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+
+.pdf-text-layer span,
+.pdf-text-layer br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+
+.pdf-text-layer > :not(.markedContent),
+.pdf-text-layer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+    scale(var(--min-font-size-inv));
+}
+
+.pdf-text-layer .markedContent {
+  display: contents;
+}
+
+.pdf-text-layer ::selection {
+  background: color-mix(in srgb, var(--os-accent) 35%, transparent);
 }

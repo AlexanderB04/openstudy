@@ -1,6 +1,6 @@
 [package]
 name = "openstudy"
-version = "1.3.0"
+version = "1.4.0"
 description = "Local desktop app for students: notes, scripts and flashcards as open Markdown files."
 authors = ["OpenStudy contributors"]
 license = "GPL-3.0-or-later"
@@ -29,6 +29,7 @@ tauri-plugin-dialog = "2.8.4"
 notify = "9.0.0"
 uuid = { version = "1.29.3", features = ["v4"] }
 zip = "9.9.0"
+base64 = "0.23.1"
 
 # Read the optimization guideline for more details:
 # https://tauri.app/concept/size/#cargo-configuration

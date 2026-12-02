@@ -1126,6 +1126,101 @@ impl Workspace {
         })
     }
 
+    /// Stores an image next to a note under `bilder/` and returns its workspace path.
+    pub fn save_note_image(
+        &self,
+        relative_note: &str,
+        bytes: &[u8],
+        extension: &str,
+    ) -> Result<String, String> {
+        if bytes.is_empty() {
+            return Err("Das Bild ist leer.".to_string());
+        }
+        if bytes.len() > 10 * 1024 * 1024 {
+            return Err("Das Bild ist größer als 10 MB.".to_string());
+        }
+
+        let extension = match extension.to_lowercase().as_str() {
+            "png" => "png",
+            "jpg" | "jpeg" => "jpg",
+            "gif" => "gif",
+            "webp" => "webp",
+            _ => return Err("Unterstützt werden PNG, JPG, GIF und WebP.".to_string()),
+        };
+
+        let note = self.abs(relative_note)?;
+        if note.extension().and_then(|value| value.to_str()) != Some("md") {
+            return Err("Bilder können nur neben Notizen gespeichert werden.".to_string());
+        }
+        let directory = note
+            .parent()
+            .ok_or_else(|| "Notizordner nicht gefunden.".to_string())?
+            .join("bilder");
+        fs::create_dir_all(&directory)
+            .map_err(|error| format!("Bilderordner konnte nicht angelegt werden: {error}"))?;
+
+        let stem = note
+            .file_stem()
+            .and_then(|value| value.to_str())
+            .map(slug::slugify)
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "bild".to_string());
+        let suffix = &Uuid::new_v4().simple().to_string()[..8];
+        let name = format!(
+            "{stem}-{}-{suffix}.{extension}",
+            Local::now().format("%Y%m%d-%H%M%S")
+        );
+        let target = directory.join(name);
+
+        fs::write(&target, bytes)
+            .map_err(|error| format!("Bild konnte nicht gespeichert werden: {error}"))?;
+
+        Ok(target
+            .strip_prefix(self.root())
+            .map_err(|_| "Bildpfad liegt außerhalb des Datenordners.".to_string())?
+            .to_string_lossy()
+            .replace('\\', "/"))
+    }
+
+    /// Resolves a relative image link from a note without leaving the workspace.
+    pub fn resolve_note_image(&self, relative_note: &str, src: &str) -> Result<PathBuf, String> {
+        let src = src.trim();
+        if src.is_empty() || Path::new(src).is_absolute() {
+            return Err("Ungültiger Bildpfad.".to_string());
+        }
+
+        let parent = Path::new(relative_note)
+            .parent()
+            .ok_or_else(|| "Notizordner nicht gefunden.".to_string())?;
+        let mut parts: Vec<std::ffi::OsString> = parent
+            .components()
+            .filter_map(|component| match component {
+                Component::Normal(value) => Some(value.to_os_string()),
+                _ => None,
+            })
+            .collect();
+
+        for component in Path::new(src).components() {
+            match component {
+                Component::Normal(value) => parts.push(value.to_os_string()),
+                Component::CurDir => {}
+                Component::ParentDir => {
+                    if parts.pop().is_none() {
+                        return Err("Ungültiger Bildpfad.".to_string());
+                    }
+                }
+                _ => return Err("Ungültiger Bildpfad.".to_string()),
+            }
+        }
+
+        let joined = parts
+            .iter()
+            .map(|part| part.to_string_lossy().to_string())
+            .collect::<Vec<_>>()
+            .join("/");
+        self.abs(&joined)
+    }
+
     pub fn save_note(
         &self,
         relative_path: &str,
@@ -4029,5 +4124,41 @@ mod tests {
         assert!(daily.path.contains("persoenlich/alltag-ideen/"));
         let again = workspace.create_daily_note(&notebook.dir).unwrap();
         assert_eq!(daily.path, again.path);
+    }
+
+    #[test]
+    fn stores_images_next_to_a_note_and_resolves_them() {
+        let (_directory, workspace) = setup();
+        let notebook = workspace.create_notebook("Alltag").unwrap();
+        let note = workspace
+            .create_personal_note(&notebook.dir, "Skizzen")
+            .unwrap();
+
+        let relative = workspace
+            .save_note_image(&note.path, &[0x89, b'P', b'N', b'G'], "png")
+            .unwrap();
+
+        assert!(relative.contains("/bilder/"));
+        assert!(relative.ends_with(".png"));
+        let stored = relative
+            .rsplit_once('/')
+            .map(|(_, name)| format!("bilder/{name}"))
+            .unwrap();
+        let absolute = workspace.resolve_note_image(&note.path, &stored).unwrap();
+        assert!(absolute.is_file());
+    }
+
+    #[test]
+    fn rejects_image_paths_outside_the_note_folder() {
+        let (_directory, workspace) = setup();
+        let notebook = workspace.create_notebook("Alltag").unwrap();
+        let note = workspace
+            .create_personal_note(&notebook.dir, "Skizzen")
+            .unwrap();
+
+        let error = workspace
+            .resolve_note_image(&note.path, "../../../../etc/passwd.png")
+            .unwrap_err();
+        assert!(error.contains("Ungültiger Bildpfad"));
     }
 }

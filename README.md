@@ -2,14 +2,14 @@
 
 **Notizen für Studium und Alltag – lokal, offen, als Markdown.**
 
-[![Status](https://img.shields.io/badge/status-1.3-206a4f)](docs/roadmap.md)
+[![Status](https://img.shields.io/badge/status-1.4-206a4f)](docs/roadmap.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-206a4f)](LICENSE)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24c8db)](https://tauri.app)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev)
 
 OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesungsnotizen, persönliche Notizbücher, annotierte Skripte, Karteikarten und Aufgaben. Ohne Konto, ohne Cloud-Zwang. Alle Inhalte liegen als offene Markdown-Dateien auf der eigenen Festplatte und bleiben auch ohne OpenStudy lesbar.
 
-> **Status: 1.3.** Papierkorb, sichtbare Sicherungen, vollständige Workspace-Backups und eine Suche mit Tags und Filtern sind umgesetzt. Dazu mehrere Studiengänge mit WiSe/SoSe-Semestern, Notizen, PDF-Reader mit Markierungen und Handschrift, Karteikarten mit FSRS, Export und Import von Paketen, Aufgaben und Literaturverwaltung. Details in der [Roadmap](docs/roadmap.md).
+> **Status: 1.4.** Notizen unterstützen Tabellen, Bilder und Wikilinks; PDFs lassen sich per Textauswahl markieren und mit Markierungen exportieren. Dazu Papierkorb, Sicherungen, gefilterte Suche, mehrere Studiengänge, Karteikarten mit FSRS, Aufgaben und Literaturverwaltung. Details in der [Roadmap](docs/roadmap.md).
 
 ![OpenStudy – Startseite mit Studium und persönlichen Notizbüchern](docs/assets/openstudy-home.png)
 
@@ -28,6 +28,10 @@ OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesu
 | Papierkorb | Suche mit Filtern |
 | --- | --- |
 | ![Papierkorb mit Wiederherstellen und Löschen](docs/assets/openstudy-trash.png) | ![Suche mit Studiengang-, Semester-, Kurs- und Tag-Filtern](docs/assets/openstudy-search-filters.png) |
+
+| Tabellen, Bilder und Wikilinks | Text im PDF markieren |
+| --- | --- |
+| ![Notiz mit Tabelle, eingebettetem Bild und internen Links](docs/assets/openstudy-writing.png) | ![Ausgewählter Text mit Markieren-Schaltfläche im PDF](docs/assets/openstudy-pdf-selection.png) |
 
 ## Warum OpenStudy?
 
@@ -48,6 +52,7 @@ OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesu
 | 1.1 | Studiengänge: mehrere Programme, WiSe/SoSe, Fachsemester, Sortierung | **fertig** |
 | 1.2 | Studiengänge und Semester bearbeiten und löschen | **fertig** |
 | 1.3 | Daten & Ordnung: Papierkorb, Sicherungen, Suchfilter, Kurse sortieren | **fertig** |
+| 1.4 | Schreiben & PDF: Tabellen, Bilder, Wikilinks, Textauswahl, PDF-Export | **fertig** |
 | 1.5 | Persönliche Notizen: Notizbücher, Journal, Migration, gemeinsame Suche | **fertig** |
 | 2 | Skripte: PDF-Import, Reader, Textmarker, Kommentare, Handschrift | **fertig** |
 | 3 | Lernen: Karteikarten aus Notizen, FSRS, Statistik | **fertig** |

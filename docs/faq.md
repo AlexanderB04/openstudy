@@ -12,6 +12,18 @@ Ja. Notizen sind Markdown mit YAML-Frontmatter. Relative Links funktionieren. De
 
 Der aktuelle Build ist nicht signiert oder notarisiert. Du kannst die App über **Systemeinstellungen → Datenschutz & Sicherheit → Öffnen** starten. Für eine breite Verteilung ist eine Signierung geplant.
 
+## Werden Bilder in die Markdown-Datei eingebettet?
+
+Nein. Beim Einfügen legt OpenStudy eine Datei unter `bilder/` neben der Notiz an und verlinkt sie relativ. Große Bilder werden auf höchstens 1800 px verkleinert und als WebP gespeichert. Dadurch bleiben Notizen klein und auch in Obsidian lesbar.
+
+## Funktionieren Wikilinks?
+
+Ja. `[[Titel]]` und `[[Titel|Anzeige]]` werden beim Tippen und beim Öffnen aufgelöst. Gespeichert wird ein relativer Markdown-Link, damit die Datei auch außerhalb von OpenStudy funktioniert.
+
+## Wird der PDF-Export mit Markierungen gespeichert?
+
+Ja. **Skript → PDF exportieren** legt eine Kopie mit allen farbigen Markierungen und handschriftlichen Strichen an. Das Original bleibt unverändert. Kommentare zu Markierungen werden noch nicht in das PDF geschrieben.
+
 ## Löschen – wo landen meine Dateien?
 
 Im Papierkorb unter `.openstudy/trash`. Über **Einstellungen → Daten & Sicherheit → Papierkorb** lassen sie sich wiederherstellen oder endgültig löschen.
@@ -34,7 +46,7 @@ Noch nicht eingebaut. Der Datenordner ist aber ein normales Verzeichnis und kann
 
 ## Welche Formate kann ich exportieren?
 
-Markdown, PDF und ein OpenStudy-Paket (ZIP). PDF-Export ist derzeit textbasiert; Formatierungen und Markierungen werden noch nicht übernommen.
+Markdown, PDF und ein OpenStudy-Paket (ZIP). Der Notiz-Export als PDF ist textbasiert; komplexe Formatierungen werden noch nicht übernommen. Markierungen im Skript bleiben über **Skript → PDF exportieren** erhalten.
 
 ## Wo melde ich Fehler?
 

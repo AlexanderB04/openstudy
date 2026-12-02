@@ -253,7 +253,8 @@ export function Sidebar({
     onReorderLectures(courseDir, dirs);
   }
 
-  function moveSemester(programDir: string, targetDir: string) {    if (
+  function moveSemester(programDir: string, targetDir: string) {
+    if (
       !dragging ||
       dragging.kind !== "semester" ||
       dragging.programDir !== programDir ||

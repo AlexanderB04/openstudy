@@ -1,6 +1,13 @@
 import { Markdown } from "@tiptap/markdown";
 import { Mathematics } from "@tiptap/extension-mathematics";
+import ImageExtension from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
+import {
+  Table,
+  TableCell,
+  TableHeader,
+  TableRow,
+} from "@tiptap/extension-table";
 import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
 import { EditorContent, useEditor } from "@tiptap/react";
@@ -8,7 +15,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { jsPDF } from "jspdf";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
-import { save } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -16,10 +23,12 @@ import {
   Check,
   ChevronRight,
   Code2,
+  Columns3,
   FileText,
   FolderOpen,
   Heading1,
   Heading2,
+  ImagePlus,
   Italic,
   Layers,
   Link2,
@@ -30,10 +39,13 @@ import {
   Package,
   Quote,
   Redo2,
+  Rows3,
   Share2,
   Sigma,
   Strikethrough,
+  Table2,
   Tag,
+  Trash2,
   Undo2,
 } from "lucide-react";
 import {
@@ -48,6 +60,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { api, type Note, type NoteRef, type SaveOutcome } from "../lib/api";
 import { relativeNoteLink, resolveNoteLink, type NoteTarget } from "../lib/links";
+import { createWikiLinkExtension } from "../lib/wikiLinkExtension";
+import { expandWikilinks } from "../lib/wikilinks";
 import { CardDialog } from "./CardDialog";
 import { LinkDialog } from "./LinkDialog";
 import { MathDialog, type MathMode } from "./MathDialog";
@@ -58,6 +72,44 @@ const PdfPanel = lazy(() =>
 );
 
 type SaveStatus = "saved" | "dirty" | "saving" | "conflict";
+
+const IMAGE_LINK = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
+
+/**
+ * Replaces relative image links with data URLs for the editor. The original
+ * path is remembered so saves can write the portable link again.
+ */
+async function hydrateImages(
+  markdown: string,
+  notePath: string,
+  sources: Map<string, string>,
+): Promise<string> {
+  const matches = Array.from(markdown.matchAll(IMAGE_LINK));
+  let result = markdown;
+
+  for (const match of matches) {
+    const src = match[2];
+    if (!src || /^(data:|https?:|file:)/i.test(src)) continue;
+
+    const known = Array.from(sources.entries()).find(
+      ([, path]) => path === src,
+    );
+    if (known) {
+      result = result.split(`](${src})`).join(`](${known[0]})`);
+      continue;
+    }
+
+    try {
+      const dataUrl = await api.readNoteImage(notePath, src);
+      sources.set(dataUrl, src);
+      result = result.split(`](${src})`).join(`](${dataUrl})`);
+    } catch {
+      // Keep the link as-is; the file may have been moved externally.
+    }
+  }
+
+  return result;
+}
 
 type NoteEditorProps = {
   note: Note;
@@ -114,6 +166,33 @@ function ToolbarButton({
   );
 }
 
+function TableAction({
+  label,
+  danger = false,
+  onClick,
+  children,
+}: {
+  label: string;
+  danger?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      className={`inline-flex h-6 items-center gap-1 rounded-md border border-line px-1.5 text-[11px] transition-colors hover:bg-elevated ${
+        danger ? "text-warn" : "text-muted hover:text-ink"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function NoteEditor({
   note,
   notes,
@@ -152,6 +231,16 @@ export function NoteEditor({
   const [lastExport, setLastExport] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
+  const notesRef = useRef(notes);
+  const pathRef = useRef(note.path);
+  const imageSourcesRef = useRef(new Map<string, string>());
+  useEffect(() => {
+    notesRef.current = notes;
+  });
+  useEffect(() => {
+    pathRef.current = note.path;
+  }, [note.path]);
+
   const openNoteRef = useRef(onOpenNote);
   useEffect(() => {
     openNoteRef.current = onOpenNote;
@@ -184,7 +273,9 @@ export function NoteEditor({
   const editor = useEditor(
     {
       extensions: [
-        StarterKit,
+        StarterKit.configure({
+          link: { openOnClick: false, enableClickSelection: false },
+        }),
         TaskList,
         TaskItem.configure({ nested: true }),
         Placeholder.configure({ placeholder: t("editor.bodyPlaceholder") }),
@@ -207,9 +298,18 @@ export function NoteEditor({
               }),
           },
         }),
+        Table.configure({ resizable: true }),
+        TableRow,
+        TableHeader,
+        TableCell,
+        ImageExtension.configure({ allowBase64: true }),
+        createWikiLinkExtension(
+          () => notesRef.current,
+          () => pathRef.current,
+        ),
         Markdown,
       ],
-      content: note.body,
+      content: expandWikilinks(note.body, note.path, notes),
       contentType: "markdown",
       editorProps: {
         attributes: {
@@ -255,6 +355,36 @@ export function NoteEditor({
     [note.path],
   );
 
+  useEffect(() => {
+    let active = true;
+
+    void (async () => {
+      const expanded = expandWikilinks(note.body, note.path, notesRef.current);
+      const hydrated = await hydrateImages(
+        expanded,
+        note.path,
+        imageSourcesRef.current,
+      );
+      if (!active || dirtyRef.current || hydrated === expanded) return;
+      editor?.commands.setContent(hydrated, {
+        contentType: "markdown",
+        emitUpdate: false,
+      });
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [editor, note.path]);
+
+  function serializeBody(markdown: string): string {
+    let result = markdown;
+    for (const [dataUrl, src] of imageSourcesRef.current) {
+      result = result.split(dataUrl).join(src);
+    }
+    return result;
+  }
+
   const saveNow = useCallback(async () => {
     if (!dirtyRef.current || savingRef.current) {
       return;
@@ -273,7 +403,7 @@ export function NoteEditor({
       const outcome = await onSave({
         path: note.path,
         title: latest.current.title.trim() || t("editor.placeholderTitle"),
-        body: latest.current.body,
+        body: serializeBody(latest.current.body),
         tags: splitTags(latest.current.tags),
         expectedUpdated: updatedRef.current,
       });
@@ -491,7 +621,8 @@ export function NoteEditor({
     }
   }
 
-  function openCardDialog() {    if (!editor) {
+  function openCardDialog() {
+    if (!editor) {
       return;
     }
 
@@ -502,7 +633,8 @@ export function NoteEditor({
     setCardOpen(true);
   }
 
-  function handleInsertLink(target: NoteTarget) {    if (!editor) {
+  function handleInsertLink(target: NoteTarget) {
+    if (!editor) {
       return;
     }
 
@@ -526,7 +658,65 @@ export function NoteEditor({
     setLinkOpen(false);
   }
 
-  function handleMathSave(latex: string, mode: MathMode) {    if (!editor || !mathDialog) {
+  function insertTable() {
+    editor
+      ?.chain()
+      .focus()
+      .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+      .run();
+  }
+
+  async function insertImage() {
+    try {
+      const selected = await open({
+        multiple: false,
+        filters: [
+          { name: "Bilder", extensions: ["png", "jpg", "jpeg", "gif", "webp"] },
+        ],
+      });
+      if (typeof selected !== "string") return;
+
+      const dataUrl = await api.readImageDataUrl(selected);
+      const alt = selected.split("/").pop() ?? "Bild";
+
+      const image = new Image();
+      image.src = dataUrl;
+      await image.decode();
+
+      let source = dataUrl;
+      const isGif = selected.toLowerCase().endsWith(".gif");
+      const largest = Math.max(image.naturalWidth, image.naturalHeight);
+      if (!isGif && (largest > 1800 || dataUrl.length > 400_000)) {
+        const ratio = Math.min(1, 1800 / largest);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(image.naturalWidth * ratio);
+        canvas.height = Math.round(image.naturalHeight * ratio);
+        const context = canvas.getContext("2d");
+        if (context) {
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          source = canvas.toDataURL("image/webp", 0.85);
+        }
+      }
+
+      const response = await fetch(source);
+      const buffer = await response.arrayBuffer();
+      const mime = source.slice(5, source.indexOf(";"));
+      const extension = mime === "image/jpeg" ? "jpg" : mime.split("/")[1];
+      const relative = await api.saveNoteImage(
+        note.path,
+        Array.from(new Uint8Array(buffer)),
+        extension,
+      );
+
+      imageSourcesRef.current.set(source, relative);
+      editor?.chain().focus().setImage({ src: source, alt }).run();
+    } catch (cause) {
+      setError(String(cause));
+    }
+  }
+
+  function handleMathSave(latex: string, mode: MathMode) {
+    if (!editor || !mathDialog) {
       return;
     }
 
@@ -560,7 +750,8 @@ export function NoteEditor({
     setMathDialog(null);
   }
 
-  async function handleReload() {    try {
+  async function handleReload() {
+    try {
       const fresh = await api.readNote(note.path);
       updatedRef.current = fresh.meta.updated;
       latest.current = {
@@ -577,7 +768,17 @@ export function NoteEditor({
       dirtyRef.current = false;
       setStatus("saved");
       setError(null);
-      editor?.commands.setContent(fresh.body, {
+      const expanded = expandWikilinks(
+        fresh.body,
+        note.path,
+        notesRef.current,
+      );
+      const hydrated = await hydrateImages(
+        expanded,
+        note.path,
+        imageSourcesRef.current,
+      );
+      editor?.commands.setContent(hydrated, {
         contentType: "markdown",
         emitUpdate: false,
       });
@@ -883,6 +1084,18 @@ export function NoteEditor({
         >
           <Layers size={15} />
         </ToolbarButton>
+        <ToolbarButton
+          label={t("editor.toolbar.table")}
+          onClick={insertTable}
+        >
+          <Table2 size={15} />
+        </ToolbarButton>
+        <ToolbarButton
+          label={t("editor.toolbar.image")}
+          onClick={() => void insertImage()}
+        >
+          <ImagePlus size={15} />
+        </ToolbarButton>
 
         <span className="mx-1 h-4 w-px bg-line" />
 
@@ -899,6 +1112,47 @@ export function NoteEditor({
           <Redo2 size={14} />
         </ToolbarButton>
       </div>
+
+      {editor?.isActive("table") && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-1 rounded-lg border border-line bg-surface px-2 py-1.5 text-[11.5px]">
+          <span className="mr-1 text-[10px] font-semibold uppercase tracking-[0.07em] text-muted">
+            {t("editor.table.title")}
+          </span>
+          <TableAction
+            label={t("editor.table.addRow")}
+            onClick={() => editor.chain().focus().addRowAfter().run()}
+          >
+            <Rows3 size={12} />
+          </TableAction>
+          <TableAction
+            label={t("editor.table.addColumn")}
+            onClick={() => editor.chain().focus().addColumnAfter().run()}
+          >
+            <Columns3 size={12} />
+          </TableAction>
+          <TableAction
+            label={t("editor.table.deleteRow")}
+            onClick={() => editor.chain().focus().deleteRow().run()}
+          >
+            <Rows3 size={12} className="opacity-60" />
+            <Trash2 size={10} />
+          </TableAction>
+          <TableAction
+            label={t("editor.table.deleteColumn")}
+            onClick={() => editor.chain().focus().deleteColumn().run()}
+          >
+            <Columns3 size={12} className="opacity-60" />
+            <Trash2 size={10} />
+          </TableAction>
+          <TableAction
+            label={t("editor.table.deleteTable")}
+            danger
+            onClick={() => editor.chain().focus().deleteTable().run()}
+          >
+            <Trash2 size={12} />
+          </TableAction>
+        </div>
+      )}
 
       <div className="mt-5">
         <EditorContent editor={editor} />

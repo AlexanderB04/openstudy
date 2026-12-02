@@ -469,6 +469,18 @@ export const api = {
   saveExportBytes: (target: string, bytes: number[]) =>
     invoke<void>("save_export_bytes", { target, bytes }),
 
+  readImageDataUrl: (path: string) =>
+    invoke<string>("read_image_data_url", { path }),
+
+  readNoteImage: (notePath: string, src: string) =>
+    invoke<string>("read_note_image", { notePath, src }),
+
+  saveNoteImage: (
+    notePath: string,
+    bytes: number[],
+    extension: string,
+  ) => invoke<string>("save_note_image", { notePath, bytes, extension }),
+
   listTasks: () => invoke<TaskItem[]>("list_tasks"),
 
   toggleTask: (filePath: string, line: number, done: boolean) =>

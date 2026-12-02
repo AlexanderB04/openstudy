@@ -292,10 +292,20 @@
       "math": "Formel",
       "link": "Notiz verlinken",
       "card": "Karteikarte anlegen",
+      "table": "Tabelle einfügen",
+      "image": "Bild einfügen",
       "undo": "Rückgängig",
       "redo": "Wiederholen"
     },
-    "backlinks": "Verlinkt von"
+    "backlinks": "Verlinkt von",
+    "table": {
+      "title": "Tabelle",
+      "addRow": "Zeile hinzufügen",
+      "addColumn": "Spalte hinzufügen",
+      "deleteRow": "Zeile löschen",
+      "deleteColumn": "Spalte löschen",
+      "deleteTable": "Tabelle löschen"
+    }
   },
   "link": {
     "title": "Notiz verlinken",
@@ -325,6 +335,8 @@
     "noFile": "Keine PDF",
     "import": "PDF importieren",
     "replace": "PDF ersetzen",
+    "export": "PDF exportieren",
+    "exported": "PDF mit Markierungen exportiert.",
     "emptyTitle": "Skript hinzufügen",
     "emptyBody": "Importiere das PDF deiner Vorlesung. Die Datei wird in den Datenordner kopiert und bleibt unverändert.",
     "zoomIn": "Vergrößern",
@@ -336,7 +348,7 @@
     "pageShort": "Seite {{page}}",
     "previousPage": "Vorherige Seite",
     "nextPage": "Nächste Seite",
-    "dragHint": "Ziehe mit der Maus über den Text, um eine Stelle zu markieren.",
+    "dragHint": "Text auswählen und anschließend „Markieren“ klicken.",
     "penHint": "Zeichne mit der Maus oder dem Stift direkt auf die Seite.",
     "eraserHint": "Klicke auf einen Strich, um ihn zu entfernen.",
     "tools": {
@@ -353,7 +365,8 @@
       "green": "Grün",
       "blue": "Blau",
       "pink": "Rosa"
-    }
+    },
+    "highlightSelection": "Markieren"
   },
   "cards": {
     "title": "Karteikarten",
@@ -485,7 +498,7 @@
     "open": "Quelle öffnen"
   },
   "footer": {
-    "phase": "Version 1.3 · Daten & Ordnung",
+    "phase": "Version 1.4 · Schreiben & PDF",
     "madeFor": "Für Studierende und alle, die Notizen machen"
   }
 }

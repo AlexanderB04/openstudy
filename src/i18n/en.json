@@ -292,10 +292,20 @@
       "math": "Formula",
       "link": "Link note",
       "card": "Create flashcard",
+      "table": "Insert table",
+      "image": "Insert image",
       "undo": "Undo",
       "redo": "Redo"
     },
-    "backlinks": "Linked from"
+    "backlinks": "Linked from",
+    "table": {
+      "title": "Table",
+      "addRow": "Add row",
+      "addColumn": "Add column",
+      "deleteRow": "Delete row",
+      "deleteColumn": "Delete column",
+      "deleteTable": "Delete table"
+    }
   },
   "link": {
     "title": "Link a note",
@@ -325,6 +335,8 @@
     "noFile": "No PDF",
     "import": "Import PDF",
     "replace": "Replace PDF",
+    "export": "Export PDF",
+    "exported": "PDF with highlights exported.",
     "emptyTitle": "Add a script",
     "emptyBody": "Import the PDF for your lecture. The file is copied into your data folder and stays untouched.",
     "zoomIn": "Zoom in",
@@ -336,7 +348,7 @@
     "pageShort": "Page {{page}}",
     "previousPage": "Previous page",
     "nextPage": "Next page",
-    "dragHint": "Drag across the text to mark an area.",
+    "dragHint": "Select text, then click “Highlight”.",
     "penHint": "Draw directly on the page with the mouse or a pen.",
     "eraserHint": "Click a stroke to remove it.",
     "tools": {
@@ -353,7 +365,8 @@
       "green": "Green",
       "blue": "Blue",
       "pink": "Pink"
-    }
+    },
+    "highlightSelection": "Highlight"
   },
   "cards": {
     "title": "Flashcards",
@@ -485,7 +498,7 @@
     "open": "Open source"
   },
   "footer": {
-    "phase": "Version 1.3 · Data & order",
+    "phase": "Version 1.4 · Writing & PDF",
     "madeFor": "For students and everyone who takes notes"
   }
 }

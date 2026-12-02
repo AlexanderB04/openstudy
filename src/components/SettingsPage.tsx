@@ -91,7 +91,8 @@ export function SettingsPage({
     }
   }
 
-  async function importPackageFile() {    setImporting(true);
+  async function importPackageFile() {
+    setImporting(true);
     setImportError(null);
     setImportMessage(null);
     try {
@@ -116,7 +117,8 @@ export function SettingsPage({
     }
   }
 
-  async function chooseFolder() {    if (busy) {
+  async function chooseFolder() {
+    if (busy) {
       return;
     }
 

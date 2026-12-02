@@ -1,8 +1,10 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
+import { PDFDocument, rgb } from "pdf-lib";
 import {
   ChevronLeft,
   ChevronRight,
+  Download,
   Eraser,
   FileText,
   Highlighter,
@@ -22,6 +24,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -43,6 +46,13 @@ const COLORS = [
   { id: "pink", value: "#ee8fbe" },
 ];
 
+const COLOR_RGB: Record<string, [number, number, number]> = {
+  yellow: [0.96, 0.81, 0.29],
+  green: [0.44, 0.81, 0.56],
+  blue: [0.44, 0.68, 0.94],
+  pink: [0.93, 0.56, 0.75],
+};
+
 type TextBox = {
   x: number;
   y: number;
@@ -56,6 +66,13 @@ type DragState = {
   startY: number;
   currentX: number;
   currentY: number;
+};
+
+type PendingSelection = {
+  rects: PdfRect[];
+  text: string;
+  x: number;
+  y: number;
 };
 
 type PdfPanelProps = {
@@ -85,6 +102,7 @@ export function PdfPanel({ notePath, onClose }: PdfPanelProps) {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
+  const textLayerRef = useRef<HTMLDivElement | null>(null);
   const textRef = useRef<TextBox[]>([]);
   const annotationsRef = useRef<AnnotationFile | null>(null);
   const loadTaskRef = useRef<ReturnType<typeof pdfjs.getDocument> | null>(null);
@@ -99,11 +117,19 @@ export function PdfPanel({ notePath, onClose }: PdfPanelProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [color, setColor] = useState("yellow");
   const [tool, setTool] = useState<"highlight" | "pen" | "eraser">("highlight");
+
+  useEffect(() => {
+    setPendingSelection(null);
+  }, [page, tool]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pendingSelection, setPendingSelection] =
+    useState<PendingSelection | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [drawing, setDrawing] = useState<InkStroke | null>(null);
 
@@ -190,6 +216,7 @@ export function PdfPanel({ notePath, onClose }: PdfPanelProps) {
 
     let active = true;
     let renderTask: { cancel: () => void; promise: Promise<void> } | null = null;
+    let textLayer: pdfjs.TextLayer | null = null;
 
     void (async () => {
       try {
@@ -238,6 +265,20 @@ export function PdfPanel({ notePath, onClose }: PdfPanelProps) {
         }
 
         textRef.current = boxes;
+
+        const layer = textLayerRef.current;
+        if (layer) {
+          layer.replaceChildren();
+          layer.style.setProperty("--total-scale-factor", String(scale));
+          layer.style.setProperty("--scale-round-x", "1px");
+          layer.style.setProperty("--scale-round-y", "1px");
+          textLayer = new pdfjs.TextLayer({
+            textContentSource: content,
+            container: layer,
+            viewport,
+          });
+          await textLayer.render();
+        }
       } catch (cause) {
         if (active && !String(cause).includes("RenderingCancelled")) {
           setError(String(cause));
@@ -248,6 +289,7 @@ export function PdfPanel({ notePath, onClose }: PdfPanelProps) {
     return () => {
       active = false;
       renderTask?.cancel();
+      textLayer?.cancel();
     };
   }, [doc, page, scale]);
 
@@ -415,6 +457,84 @@ export function PdfPanel({ notePath, onClose }: PdfPanelProps) {
     commit([...current.highlights, highlight]);
   }
 
+  function handleTextSelection(event: ReactMouseEvent<HTMLDivElement>) {
+    const layer = textLayerRef.current;
+    const bounds = overlayRef.current?.getBoundingClientRect();
+    const current = annotationsRef.current;
+    if (!layer || !bounds || !current) return;
+
+    const point = {
+      x: clamp((event.clientX - bounds.left) / bounds.width),
+      y: clamp((event.clientY - bounds.top) / bounds.height),
+    };
+    const selection = window.getSelection();
+
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+      const hit = [...current.highlights]
+        .reverse()
+        .find(
+          (highlight) =>
+            highlight.page === page &&
+            highlight.rects.some(
+              (rect) =>
+                point.x >= rect.x &&
+                point.x <= rect.x + rect.w &&
+                point.y >= rect.y &&
+                point.y <= rect.y + rect.h,
+            ),
+        );
+      setSelectedId(hit?.id ?? null);
+      setPendingSelection(null);
+      return;
+    }
+
+    const range = selection.getRangeAt(0);
+    if (!layer.contains(range.commonAncestorContainer)) return;
+
+    const rects: PdfRect[] = [];
+    for (const rect of Array.from(range.getClientRects())) {
+      if (rect.width < 1 || rect.height < 1) continue;
+      const x = clamp((rect.left - bounds.left) / bounds.width);
+      const y = clamp((rect.top - bounds.top) / bounds.height);
+      const w = Math.min(1 - x, rect.width / bounds.width);
+      const h = Math.min(1 - y, rect.height / bounds.height);
+      if (w > 0.001 && h > 0.001) rects.push({ x, y, w, h });
+    }
+
+    const text = selection.toString().replace(/\s+/g, " ").trim();
+    if (rects.length === 0 || !text) return;
+
+    setSelectedId(null);
+    setPendingSelection({
+      rects,
+      text,
+      x: rects[0].x + rects[0].w / 2,
+      y: rects[0].y,
+    });
+  }
+
+  function commitPendingSelection() {
+    const current = annotationsRef.current;
+    if (!pendingSelection || !current) return;
+
+    const now = new Date().toISOString();
+    const highlight: Highlight = {
+      id: crypto.randomUUID(),
+      page,
+      rects: pendingSelection.rects,
+      color,
+      text: pendingSelection.text,
+      comment: "",
+      created: now,
+      updated: now,
+    };
+
+    window.getSelection()?.removeAllRanges();
+    setPendingSelection(null);
+    setSelectedId(highlight.id);
+    commit([...current.highlights, highlight]);
+  }
+
   function updateHighlight(id: string, patch: Partial<Highlight>) {
     const current = annotationsRef.current;
     if (!current) return;
@@ -432,6 +552,76 @@ export function PdfPanel({ notePath, onClose }: PdfPanelProps) {
     if (!current) return;
     setSelectedId(null);
     commit(current.highlights.filter((highlight) => highlight.id !== id));
+  }
+
+  async function exportAnnotatedPdf() {
+    if (!info) return;
+    setExporting(true);
+    setError(null);
+    setExportMessage(null);
+
+    try {
+      const target = await save({
+        defaultPath: `${info.name.replace(/\.pdf$/i, "")}-annotiert.pdf`,
+        filters: [{ name: "PDF", extensions: ["pdf"] }],
+      });
+      if (typeof target !== "string") return;
+
+      const response = await fetch(convertFileSrc(info.absolutePath));
+      const bytes = await response.arrayBuffer();
+      const document = await PDFDocument.load(bytes);
+
+      for (const highlight of annotationsRef.current?.highlights ?? []) {
+        const index = highlight.page - 1;
+        if (index < 0 || index >= document.getPageCount()) continue;
+
+        const page = document.getPage(index);
+        const { width, height } = page.getSize();
+        const [red, green, blue] =
+          COLOR_RGB[highlight.color] ?? COLOR_RGB.yellow;
+
+        for (const rect of highlight.rects) {
+          page.drawRectangle({
+            x: rect.x * width,
+            y: height - (rect.y + rect.h) * height,
+            width: rect.w * width,
+            height: rect.h * height,
+            color: rgb(red, green, blue),
+            opacity: 0.35,
+          });
+        }
+      }
+
+      for (const stroke of annotationsRef.current?.ink ?? []) {
+        const index = stroke.page - 1;
+        if (index < 0 || index >= document.getPageCount()) continue;
+        if (stroke.points.length < 2) continue;
+
+        const page = document.getPage(index);
+        const { width, height } = page.getSize();
+        const [red, green, blue] = COLOR_RGB[stroke.color] ?? COLOR_RGB.yellow;
+
+        for (let step = 1; step < stroke.points.length; step += 1) {
+          const start = stroke.points[step - 1];
+          const end = stroke.points[step];
+          page.drawLine({
+            start: { x: start.x * width, y: height - start.y * height },
+            end: { x: end.x * width, y: height - end.y * height },
+            thickness: Math.max(0.6, stroke.width * 0.9),
+            color: rgb(red, green, blue),
+            opacity: 0.95,
+          });
+        }
+      }
+
+      const output = await document.save();
+      await api.saveExportBytes(target, Array.from(output));
+      setExportMessage(t("pdf.exported"));
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setExporting(false);
+    }
   }
 
   async function importPdf() {
@@ -561,6 +751,20 @@ export function PdfPanel({ notePath, onClose }: PdfPanelProps) {
 
           <button
             type="button"
+            onClick={() => void exportAnnotatedPdf()}
+            disabled={!info || exporting}
+            className="ml-2 inline-flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[11.5px] font-medium hover:border-accent/40 disabled:opacity-40"
+          >
+            {exporting ? (
+              <Loader2 size={13} className="animate-spin" />
+            ) : (
+              <Download size={13} />
+            )}
+            {t("pdf.export")}
+          </button>
+
+          <button
+            type="button"
             onClick={() => void importPdf()}
             disabled={importing}
             className="ml-2 inline-flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[11.5px] font-medium hover:border-accent/40 disabled:opacity-50"
@@ -587,6 +791,12 @@ export function PdfPanel({ notePath, onClose }: PdfPanelProps) {
       {error && (
         <div className="border-b border-warn/30 bg-warn/10 px-4 py-2 text-[12px] text-warn">
           {error}
+        </div>
+      )}
+
+      {exportMessage && (
+        <div className="border-b border-accent/30 bg-accent-soft px-4 py-2 text-[12px]">
+          {exportMessage}
         </div>
       )}
 
@@ -624,6 +834,16 @@ export function PdfPanel({ notePath, onClose }: PdfPanelProps) {
                 style={{ width: pageSize.width, height: pageSize.height }}
               >
                 <canvas ref={canvasRef} className="block" />
+
+                <div
+                  ref={textLayerRef}
+                  onMouseUp={handleTextSelection}
+                  className={`pdf-text-layer ${
+                    tool === "highlight"
+                      ? "cursor-text"
+                      : "pointer-events-none select-none"
+                  }`}
+                />
 
                 <svg
                   className="pointer-events-none absolute inset-0 h-full w-full"
@@ -688,7 +908,9 @@ export function PdfPanel({ notePath, onClose }: PdfPanelProps) {
                 <div
                   ref={overlayRef}
                   className={`absolute inset-0 touch-none select-none ${
-                    tool === "highlight" ? "cursor-crosshair" : "cursor-cell"
+                    tool === "highlight"
+                      ? "pointer-events-none"
+                      : "cursor-crosshair"
                   }`}
                   onPointerDown={handlePointerDown}
                   onPointerMove={handlePointerMove}
@@ -710,6 +932,30 @@ export function PdfPanel({ notePath, onClose }: PdfPanelProps) {
                     />
                   )}
                 </div>
+
+                {pendingSelection && (
+                  <button
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={commitPendingSelection}
+                    style={{
+                      left: `${pendingSelection.x * 100}%`,
+                      top: `${pendingSelection.y * 100}%`,
+                      transform:
+                        pendingSelection.y > 0.08
+                          ? "translate(-50%, calc(-100% - 8px))"
+                          : "translate(-50%, 10px)",
+                    }}
+                    className="absolute z-30 inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11.5px] font-medium shadow-lg transition-colors hover:border-accent/50"
+                  >
+                    <Highlighter size={12} className="text-accent" />
+                    {t("pdf.highlightSelection")}
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: colorValue(color) }}
+                    />
+                  </button>
+                )}
               </div>
             </div>
           )}

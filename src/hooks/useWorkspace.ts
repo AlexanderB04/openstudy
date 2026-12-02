@@ -209,7 +209,10 @@ export function useWorkspace() {
     async (args: Parameters<typeof api.saveNote>[0]): Promise<SaveOutcome> => {
       const outcome = await api.saveNote(args);
       if (!outcome.conflict && outcome.note) {
-        setNote(outcome.note);
+        const saved = outcome.note;
+        setNote((current) =>
+          current && current.path === saved.path ? saved : current,
+        );
         void refresh();
       }
       return outcome;

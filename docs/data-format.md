@@ -311,9 +311,54 @@ Beim Import wird zuerst das Manifest geprüft, dann eine Vorschau gezeigt. Konfl
 
 ## Kompatibilität
 
-- **Obsidian:** Notizen lassen sich als Vault öffnen. Relative Markdown-Links funktionieren sofort; Wikilinks folgen später.
+- **Obsidian:** Notizen lassen sich als Vault öffnen. Relative Markdown-Links und Bilder funktionieren sofort. `[[Titel]]` wird beim Öffnen aufgelöst und als relativer Link gespeichert.
 - **VS Code:** reine Markdown-Dateien, keine proprietären Erweiterungen nötig.
 - **Git:** der Datenordner ist ein normales Verzeichnis; `.openstudy/index.sqlite` und Backups gehören in `.gitignore`.
+
+## Tabellen, Bilder und Wikilinks
+
+### Tabellen
+
+Tabellen sind GitHub-Flavored Markdown und bleiben in jedem Editor lesbar:
+
+```markdown
+| Begriff   | Bedeutung                |
+| --------- | ------------------------ |
+| Basis     | linear unabhängig        |
+| Dimension | Anzahl der Basisvektoren |
+```
+
+In OpenStudy lassen sich Zeilen und Spalten über die Tabellenleiste ergänzen und löschen.
+
+### Bilder
+
+Bilder werden nicht in die Markdown-Datei eingebettet, sondern neben der Notiz abgelegt:
+
+```
+notiz.md
+bilder/notiz-20261202-114500-ab12cd34.webp
+```
+
+Im Markdown steht ein relativer Link:
+
+```markdown
+![Skizze](bilder/notiz-20261202-114500-ab12cd34.webp)
+```
+
+- Große Bilder werden beim Einfügen auf höchstens 1800 px verkleinert und als WebP gespeichert.
+- GIFs bleiben unverändert.
+- Maximal 10 MB pro Bild.
+- Relative Pfade funktionieren auch in Obsidian und beim Kopieren des Ordners.
+
+### Wikilinks
+
+`[[Titel]]` und `[[Titel|Anzeige]]` werden beim Tippen und beim Öffnen einer Notiz aufgelöst. Gespeichert wird ein relativer Markdown-Link:
+
+```markdown
+[Anzeige](../../analysis-i/vorlesungen/01-folgen/notiz.md)
+```
+
+Das hält die Dateien außerhalb von OpenStudy lesbar. Gibt es keine Notiz mit dem Titel, bleibt der Wikilink als Text erhalten.
 
 ## Papierkorb und Sicherungen
 
