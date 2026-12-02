@@ -105,6 +105,7 @@ impl Workspace {
                     .as_ref()
                     .map(|meta| meta.degree.clone())
                     .unwrap_or_default();
+                let program_start = program_meta.as_ref().map(|meta| meta.start).unwrap_or(0);
                 let program_color = program_meta
                     .as_ref()
                     .map(|meta| meta.color.clone())
@@ -246,6 +247,7 @@ impl Workspace {
                     title: program_title,
                     slug: program_slug,
                     degree: program_degree,
+                    start: program_start,
                     color: program_color,
                     order: program_order,
                     semesters,
@@ -393,6 +395,7 @@ impl Workspace {
             title: meta.title,
             slug: meta.slug,
             degree: meta.degree,
+            start: meta.start,
             color: meta.color,
             order: meta.order,
             semesters: Vec::new(),
@@ -541,6 +544,108 @@ impl Workspace {
             .unwrap_or_else(|| dir_name(&path));
 
         Ok((path, slug))
+    }
+
+    pub fn update_program(
+        &self,
+        program_dir: &str,
+        title: &str,
+        degree: &str,
+        start: i32,
+        color: Option<String>,
+    ) -> Result<(), String> {
+        let title = title.trim();
+        if title.is_empty() {
+            return Err("Bitte einen Titel für den Studiengang angeben.".to_string());
+        }
+
+        let (path, slug) = self.program_path(program_dir)?;
+        let mut meta: ProgramMeta =
+            read_meta(&path.join("studiengang.md")).unwrap_or_else(|| ProgramMeta {
+                schema: "openstudy/program@1".to_string(),
+                title: title.to_string(),
+                slug: slug.clone(),
+                degree: degree.to_string(),
+                start,
+                color: "#206A4F".to_string(),
+                order: 0,
+                created: now_iso(),
+                updated: now_iso(),
+            });
+
+        meta.title = title.to_string();
+        meta.degree = degree.trim().to_string();
+        meta.start = start;
+        if let Some(color) = color.filter(|value| !value.trim().is_empty()) {
+            meta.color = color;
+        }
+        meta.updated = now_iso();
+
+        let yaml = yaml_for(&meta)?;
+        write_atomic(&path.join("studiengang.md"), &frontmatter::join(&yaml, ""))
+    }
+
+    pub fn update_semester(
+        &self,
+        semester_dir: &str,
+        term: &str,
+        year: i32,
+        number: Option<u32>,
+    ) -> Result<(), String> {
+        if !(1900..=2200).contains(&year) {
+            return Err("Bitte ein gültiges Jahr angeben.".to_string());
+        }
+
+        let path = self.abs(semester_dir)?;
+        if !path.join("semester.md").is_file() {
+            return Err("Das Semester wurde nicht gefunden.".to_string());
+        }
+
+        let relative = self.relative(&path);
+        let parts: Vec<&str> = relative.split('/').collect();
+        if parts.first() != Some(&"studium") || parts.len() != 3 {
+            return Err("Ungültiges Semester.".to_string());
+        }
+
+        let program_path = path
+            .parent()
+            .ok_or_else(|| "Studiengang wurde nicht gefunden.".to_string())?;
+        let program_meta: Option<ProgramMeta> = read_meta(&program_path.join("studiengang.md"));
+        let program_slug = program_meta
+            .as_ref()
+            .map(|meta| meta.slug.clone())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| dir_name(program_path));
+
+        let term = if term == "sose" { "sose" } else { "wise" };
+        let mut meta: SemesterMeta =
+            read_meta(&path.join("semester.md")).unwrap_or_else(|| SemesterMeta {
+                schema: "openstudy/semester@2".to_string(),
+                title: semester_title(term, year),
+                slug: dir_name(&path),
+                program: program_slug.clone(),
+                term: term.to_string(),
+                year,
+                number,
+                order: 0,
+                start: None,
+                end: None,
+                created: now_iso(),
+                updated: now_iso(),
+            });
+
+        let (start, end) = semester_dates(term, year);
+        meta.title = semester_title(term, year);
+        meta.program = program_slug;
+        meta.term = term.to_string();
+        meta.year = year;
+        meta.number = number;
+        meta.start = Some(start);
+        meta.end = Some(end);
+        meta.updated = now_iso();
+
+        let yaml = yaml_for(&meta)?;
+        write_atomic(&path.join("semester.md"), &frontmatter::join(&yaml, ""))
     }
 
     pub fn create_course(
@@ -2875,6 +2980,36 @@ mod tests {
         let info = workspace.scan().unwrap();
         assert_eq!(info.programs[0].title, "M.Sc. Data Science");
         assert_eq!(info.programs[1].title, "B.Sc. Informatik");
+    }
+
+    #[test]
+    fn updates_programmes_and_semesters() {
+        let (_directory, workspace) = setup();
+        let program = workspace
+            .create_program("B.Sc. Informatik", "bachelor", Some(2026), None)
+            .unwrap();
+        let semester = workspace
+            .create_semester(&program.dir, "wise", 2026, Some(3))
+            .unwrap();
+
+        workspace
+            .update_program(&program.dir, "M.Sc. Informatik", "master", 2027, None)
+            .unwrap();
+        workspace
+            .update_semester(&semester.dir, "sose", 2027, Some(4))
+            .unwrap();
+
+        let info = workspace.scan().unwrap();
+        let program = &info.programs[0];
+        assert_eq!(program.title, "M.Sc. Informatik");
+        assert_eq!(program.degree, "master");
+        assert_eq!(program.semesters[0].title, "SoSe 2027");
+        assert_eq!(program.semesters[0].term, "sose");
+        assert_eq!(program.semesters[0].year, 2027);
+        assert_eq!(program.semesters[0].number, Some(4));
+
+        workspace.delete_entry(&program.dir).unwrap();
+        assert!(workspace.scan().unwrap().programs.is_empty());
     }
 
     #[test]

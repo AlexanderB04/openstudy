@@ -67,6 +67,33 @@ pub fn create_program(
 }
 
 #[tauri::command]
+pub fn update_program(
+    state: State<'_, AppState>,
+    program_dir: String,
+    title: String,
+    degree: String,
+    start: i32,
+    color: Option<String>,
+) -> Result<(), String> {
+    state
+        .workspace()?
+        .update_program(&program_dir, &title, &degree, start, color)
+}
+
+#[tauri::command]
+pub fn update_semester(
+    state: State<'_, AppState>,
+    semester_dir: String,
+    term: String,
+    year: i32,
+    number: Option<u32>,
+) -> Result<(), String> {
+    state
+        .workspace()?
+        .update_semester(&semester_dir, &term, year, number)
+}
+
+#[tauri::command]
 pub fn create_semester(
     state: State<'_, AppState>,
     program_dir: String,

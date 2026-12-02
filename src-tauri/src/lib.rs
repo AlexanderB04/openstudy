@@ -46,6 +46,8 @@ pub fn run() {
             commands::workspace_info,
             commands::set_workspace,
             commands::create_program,
+            commands::update_program,
+            commands::update_semester,
             commands::create_semester,
             commands::create_course,
             commands::create_lecture,

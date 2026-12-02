@@ -11,6 +11,7 @@ import {
   Map,
   Notebook,
   NotebookPen,
+  Pencil,
   Plus,
   Search,
   Settings,
@@ -19,7 +20,7 @@ import {
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { WorkspaceInfo } from "../lib/api";
+import type { ProgramNode, SemesterNode, WorkspaceInfo } from "../lib/api";
 import type { SidebarTarget } from "../lib/createTargets";
 import type { View } from "../lib/views";
 import { Logo } from "./Logo";
@@ -37,6 +38,8 @@ type SidebarProps = {
   onReorderPrograms: (dirs: string[]) => void;
   onReorderSemesters: (programDir: string, dirs: string[]) => void;
   onManageOrder: () => void;
+  onEditProgram: (program: ProgramNode) => void;
+  onEditSemester: (program: ProgramNode, semester: SemesterNode) => void;
 };
 
 const NAV_ITEMS: { view: View; icon: typeof NotebookPen; labelKey: string }[] =
@@ -147,6 +150,8 @@ export function Sidebar({
   onReorderPrograms,
   onReorderSemesters,
   onManageOrder,
+  onEditProgram,
+  onEditSemester,
 }: SidebarProps) {
   const { t } = useTranslation();
   const [dragging, setDragging] = useState<
@@ -322,6 +327,23 @@ export function Sidebar({
                   >
                     <Plus size={13} />
                   </IconAction>
+                  <IconAction
+                    label={t("sidebar.edit")}
+                    className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+                    onClick={() => onEditProgram(program)}
+                  >
+                    <Pencil size={12} />
+                  </IconAction>
+                  <IconAction
+                    label={t("sidebar.delete")}
+                    danger
+                    className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+                    onClick={() =>
+                      onDelete({ path: program.dir, title: program.title })
+                    }
+                  >
+                    <Trash2 size={12} />
+                  </IconAction>
                 </div>
 
                 <div className="ml-[13px] border-l border-line pl-2">
@@ -401,6 +423,26 @@ export function Sidebar({
                             }
                           >
                             <Plus size={12} />
+                          </IconAction>
+                          <IconAction
+                            label={t("sidebar.edit")}
+                            className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/semester:opacity-100"
+                            onClick={() => onEditSemester(program, semester)}
+                          >
+                            <Pencil size={11} />
+                          </IconAction>
+                          <IconAction
+                            label={t("sidebar.delete")}
+                            danger
+                            className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/semester:opacity-100"
+                            onClick={() =>
+                              onDelete({
+                                path: semester.dir,
+                                title: semester.title,
+                              })
+                            }
+                          >
+                            <Trash2 size={11} />
                           </IconAction>
                         </div>
 

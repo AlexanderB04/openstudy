@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { ProgramNode } from "../lib/api";
+import type { ProgramNode, SemesterNode } from "../lib/api";
 import { Modal } from "./Modal";
 
 const INPUT =
   "w-full rounded-lg border border-line bg-elevated px-3 py-2 text-[13px] outline-none transition-colors focus:border-accent";
 
 export function ProgramDialog({
+  initial,
   onClose,
   onSubmit,
 }: {
+  initial?: ProgramNode;
   onClose: () => void;
   onSubmit: (data: {
     title: string;
@@ -18,9 +20,11 @@ export function ProgramDialog({
   }) => Promise<void>;
 }) {
   const { t } = useTranslation();
-  const [title, setTitle] = useState("");
-  const [degree, setDegree] = useState("bachelor");
-  const [start, setStart] = useState(String(new Date().getFullYear()));
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [degree, setDegree] = useState(initial?.degree || "bachelor");
+  const [start, setStart] = useState(
+    String(initial?.start ?? new Date().getFullYear()),
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,7 +51,9 @@ export function ProgramDialog({
 
   return (
     <Modal
-      title={t("create.programTitle")}
+      title={
+        initial ? t("create.editProgramTitle") : t("create.programTitle")
+      }
       description={t("create.programDescription")}
       onClose={onClose}
     >
@@ -116,7 +122,7 @@ export function ProgramDialog({
             disabled={busy || !title.trim()}
             className="rounded-lg bg-accent px-3.5 py-1.5 text-[12.5px] font-medium text-accent-ink disabled:opacity-40"
           >
-            {busy ? t("create.busy") : t("create.submit")}
+            {busy ? t("create.busy") : initial ? t("actions.save") : t("create.submit")}
           </button>
         </div>
       </form>
@@ -133,11 +139,13 @@ export function semesterLabel(term: string, year: number): string {
 export function SemesterDialog({
   programs,
   defaultProgramDir,
+  initial,
   onClose,
   onSubmit,
 }: {
   programs: ProgramNode[];
   defaultProgramDir?: string;
+  initial?: SemesterNode;
   onClose: () => void;
   onSubmit: (data: {
     programDir: string;
@@ -150,9 +158,15 @@ export function SemesterDialog({
   const [programDir, setProgramDir] = useState(
     defaultProgramDir ?? programs[0]?.dir ?? "",
   );
-  const [term, setTerm] = useState<"wise" | "sose">("wise");
-  const [year, setYear] = useState(String(new Date().getFullYear()));
-  const [number, setNumber] = useState("");
+  const [term, setTerm] = useState<"wise" | "sose">(
+    initial?.term === "sose" ? "sose" : "wise",
+  );
+  const [year, setYear] = useState(
+    String(initial?.year ?? new Date().getFullYear()),
+  );
+  const [number, setNumber] = useState(
+    initial?.number ? String(initial.number) : "",
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -188,7 +202,9 @@ export function SemesterDialog({
 
   return (
     <Modal
-      title={t("create.semesterTitle")}
+      title={
+        initial ? t("create.editSemesterTitle") : t("create.semesterTitle")
+      }
       description={t("create.semesterDescription")}
       onClose={onClose}
     >
@@ -200,6 +216,7 @@ export function SemesterDialog({
           <select
             value={programDir}
             onChange={(event) => setProgramDir(event.target.value)}
+            disabled={Boolean(initial)}
             className={INPUT}
           >
             {programs.map((program) => (
@@ -289,7 +306,7 @@ export function SemesterDialog({
             disabled={busy || !programDir}
             className="rounded-lg bg-accent px-3.5 py-1.5 text-[12.5px] font-medium text-accent-ink disabled:opacity-40"
           >
-            {busy ? t("create.busy") : t("create.submit")}
+            {busy ? t("create.busy") : initial ? t("actions.save") : t("create.submit")}
           </button>
         </div>
       </form>

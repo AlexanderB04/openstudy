@@ -1,6 +1,6 @@
 [package]
 name = "openstudy"
-version = "1.1.0"
+version = "1.2.0"
 description = "Local desktop app for students: notes, scripts and flashcards as open Markdown files."
 authors = ["OpenStudy contributors"]
 license = "GPL-3.0-or-later"

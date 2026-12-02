@@ -131,6 +131,7 @@ pub struct ProgramNode {
     pub title: String,
     pub slug: String,
     pub degree: String,
+    pub start: i32,
     pub color: String,
     pub order: i64,
     pub semesters: Vec<SemesterNode>,

@@ -12,6 +12,7 @@ Jede Phase ist für sich benutzbar. Statt Monaten ohne Ergebnis gibt es nach jed
 | 0.6 | 4 | Teilen | fertig |
 | 1.0 | 5 | Feinschliff | fertig |
 | 1.1 | 5.5 | Studiengänge & Sortierung | fertig |
+| 1.2 | 5.6 | Bearbeiten & Löschen | fertig |
 
 ## Phase 0 – Fundament (0.1) · fertig
 
@@ -120,6 +121,15 @@ Jede Phase ist für sich benutzbar. Statt Monaten ohne Ergebnis gibt es nach jed
 - [x] Drag & Drop und Reihenfolge-Dialog für Studiengänge und Semester
 - [x] Studiengang in Notiz-Metadaten, Suche, Karten, Aufgaben und Exporten
 - [x] Tests: Migration, Sortierung, Semester-Metadaten
+
+## Bearbeiten & Löschen (1.2) · fertig
+
+- [x] Studiengang bearbeiten: Titel, Abschluss, Startjahr
+- [x] Semester bearbeiten: WiSe/SoSe, Jahr, Fachsemester
+- [x] Titel und Zeitraum werden automatisch neu berechnet
+- [x] Löschen mit Bestätigung und Papierkorb
+- [x] Aktions-Icons in der Sidebar
+- [x] Tests: Update und Löschen
 
 ## Bekannte Nacharbeiten
 

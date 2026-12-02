@@ -4,6 +4,17 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [1.2.0] – 2026-12-02
+
+### Hinzugefügt
+
+- Studiengänge bearbeiten: Titel, Abschluss und Startjahr
+- Semester bearbeiten: WiSe/SoSe, Jahr und Fachsemester
+- Studiengänge und Semester löschen mit Bestätigung und Papierkorb
+- Automatische Aktualisierung von Titel und Zeitraum beim Bearbeiten
+- Aktions-Icons in der Sidebar für Bearbeiten und Löschen
+- 22 Rust-Tests inklusive Update und Löschen
+
 ## [1.1.0] – 2026-12-01
 
 ### Hinzugefügt
@@ -90,7 +101,8 @@ Erste vollständige Version mit allen geplanten Phasen.
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/openstudy/openstudy/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/openstudy/openstudy/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/openstudy/openstudy/releases/tag/v1.2.0
 [1.1.0]: https://github.com/openstudy/openstudy/releases/tag/v1.1.0
 [1.0.0]: https://github.com/openstudy/openstudy/releases/tag/v1.0.0
 [0.3.0]: https://github.com/openstudy/openstudy/releases/tag/v0.3.0

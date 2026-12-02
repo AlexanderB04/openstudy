@@ -21,7 +21,7 @@ import { TopBar } from "./components/TopBar";
 import { Welcome } from "./components/Welcome";
 import { useWorkspace } from "./hooks/useWorkspace";
 import { loadAppInfo, type AppInfo } from "./lib/appInfo";
-import type { WorkspaceInfo } from "./lib/api";
+import type { ProgramNode, SemesterNode, WorkspaceInfo } from "./lib/api";
 import type { CreateTarget, SidebarTarget } from "./lib/createTargets";
 import type { NoteTarget } from "./lib/links";
 import {
@@ -100,6 +100,11 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [dialogTarget, setDialogTarget] = useState<SidebarTarget | null>(null);
   const [orderOpen, setOrderOpen] = useState(false);
+  const [editProgram, setEditProgram] = useState<ProgramNode | null>(null);
+  const [editSemester, setEditSemester] = useState<{
+    program: ProgramNode;
+    semester: SemesterNode;
+  } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{
     path: string;
     title: string;
@@ -238,6 +243,37 @@ export default function App() {
     );
   }
 
+  async function handleUpdateProgram(data: {
+    title: string;
+    degree: string;
+    start: number | null;
+  }) {
+    if (!editProgram) return;
+    await workspace.updateProgram(
+      editProgram.dir,
+      data.title,
+      data.degree,
+      data.start ?? new Date().getFullYear(),
+    );
+    setEditProgram(null);
+  }
+
+  async function handleUpdateSemester(data: {
+    programDir: string;
+    term: string;
+    year: number;
+    number: number | null;
+  }) {
+    if (!editSemester) return;
+    await workspace.updateSemester(
+      editSemester.semester.dir,
+      data.term,
+      data.year,
+      data.number,
+    );
+    setEditSemester(null);
+  }
+
   async function handleDailyNote(notebookDir: string) {
     const note = await workspace.createDailyNote(notebookDir);
     setSelectedPath(note.path);
@@ -355,6 +391,10 @@ export default function App() {
           void workspace.reorderSemesters(programDir, dirs)
         }
         onManageOrder={() => setOrderOpen(true)}
+        onEditProgram={setEditProgram}
+        onEditSemester={(program, semester) =>
+          setEditSemester({ program, semester })
+        }
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -412,6 +452,24 @@ export default function App() {
             onSubmit={handleCreate}
           />
         )}
+
+      {editProgram && (
+        <ProgramDialog
+          initial={editProgram}
+          onClose={() => setEditProgram(null)}
+          onSubmit={handleUpdateProgram}
+        />
+      )}
+
+      {editSemester && (
+        <SemesterDialog
+          programs={workspace.info?.programs ?? []}
+          defaultProgramDir={editSemester.program.dir}
+          initial={editSemester.semester}
+          onClose={() => setEditSemester(null)}
+          onSubmit={handleUpdateSemester}
+        />
+      )}
 
       {orderOpen && workspace.info && (
         <OrderDialog

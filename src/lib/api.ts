@@ -32,6 +32,7 @@ export type ProgramNode = {
   title: string;
   slug: string;
   degree: string;
+  start: number;
   color: string;
   order: number;
   semesters: SemesterNode[];
@@ -236,6 +237,34 @@ export const api = {
 
   reorderSemesters: (programDir: string, dirs: string[]) =>
     invoke<void>("reorder_semesters", { programDir, dirs }),
+
+  updateProgram: (
+    programDir: string,
+    title: string,
+    degree: string,
+    start: number,
+    color?: string,
+  ) =>
+    invoke<void>("update_program", {
+      programDir,
+      title,
+      degree,
+      start,
+      color: color ?? null,
+    }),
+
+  updateSemester: (
+    semesterDir: string,
+    term: string,
+    year: number,
+    number: number | null,
+  ) =>
+    invoke<void>("update_semester", {
+      semesterDir,
+      term,
+      year,
+      number,
+    }),
 
   createCourse: (semesterDir: string, title: string, lecturer?: string) =>
     invoke<CourseNode>("create_course", {

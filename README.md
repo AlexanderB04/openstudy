@@ -2,14 +2,14 @@
 
 **Notizen für Studium und Alltag – lokal, offen, als Markdown.**
 
-[![Status](https://img.shields.io/badge/status-1.1-206a4f)](docs/roadmap.md)
+[![Status](https://img.shields.io/badge/status-1.2-206a4f)](docs/roadmap.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-206a4f)](LICENSE)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24c8db)](https://tauri.app)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev)
 
 OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesungsnotizen, persönliche Notizbücher, annotierte Skripte, Karteikarten und Aufgaben. Ohne Konto, ohne Cloud-Zwang. Alle Inhalte liegen als offene Markdown-Dateien auf der eigenen Festplatte und bleiben auch ohne OpenStudy lesbar.
 
-> **Status: 1.1.** Mehrere Studiengänge mit eigenen Semestern, WiSe/SoSe-Auswahl, Fachsemester und manueller Sortierung sind umgesetzt. Dazu Notizen, PDF-Reader mit Markierungen und Handschrift, Karteikarten mit FSRS, Export und Import von Paketen, Aufgaben mit Deadlines sowie eine Literaturverwaltung mit BibTeX-Import. Details in der [Roadmap](docs/roadmap.md).
+> **Status: 1.2.** Mehrere Studiengänge mit eigenen Semestern, WiSe/SoSe-Auswahl, Fachsemester, manueller Sortierung sowie Bearbeiten und Löschen sind umgesetzt. Dazu Notizen, PDF-Reader mit Markierungen und Handschrift, Karteikarten mit FSRS, Export und Import von Paketen, Aufgaben mit Deadlines sowie eine Literaturverwaltung mit BibTeX-Import. Details in der [Roadmap](docs/roadmap.md).
 
 ![OpenStudy – Startseite mit Studium und persönlichen Notizbüchern](docs/assets/openstudy-home.png)
 
@@ -42,6 +42,7 @@ OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesu
 | 0 | Fundament: Tauri, React, drei Themes, Deutsch/Englisch, CI | **fertig** |
 | 1 | Notizen: Semester › Kurs › Vorlesung, WYSIWYG, Formeln, Links, Suche, Papierkorb | **fertig** |
 | 1.1 | Studiengänge: mehrere Programme, WiSe/SoSe, Fachsemester, Sortierung | **fertig** |
+| 1.2 | Studiengänge und Semester bearbeiten und löschen | **fertig** |
 | 1.5 | Persönliche Notizen: Notizbücher, Journal, Migration, gemeinsame Suche | **fertig** |
 | 2 | Skripte: PDF-Import, Reader, Textmarker, Kommentare, Handschrift | **fertig** |
 | 3 | Lernen: Karteikarten aus Notizen, FSRS, Statistik | **fertig** |

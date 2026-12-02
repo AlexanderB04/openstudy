@@ -16,6 +16,7 @@
     "close": "Schließen",
     "back": "Zurück",
     "reload": "Neu laden",
+    "save": "Speichern",
     "saving": "Wird gespeichert …"
   },
   "nav": {
@@ -47,6 +48,7 @@
     "noProgramsHint": "Lege deinen ersten Studiengang an, um Semester und Kurse zu strukturieren.",
     "noSemesters": "Noch keine Semester",
     "semesterNumber": "{{value}}. Sem.",
+    "edit": "Bearbeiten",
     "addCourse": "Kurs anlegen",
     "addLecture": "Vorlesung anlegen",
     "addNotebook": "Notizbuch anlegen",
@@ -182,7 +184,9 @@
   "create": {
     "semesterTitle": "Neues Semester",
     "semesterDescription": "Wähle Studiengang, Semestertyp und Jahr. Der Zeitraum wird automatisch gesetzt.",
+    "editSemesterTitle": "Semester bearbeiten",
     "programTitle": "Neuer Studiengang",
+    "editProgramTitle": "Studiengang bearbeiten",
     "programDescription": "Ein Studiengang bündelt seine eigenen Semester und Kurse.",
     "programPlaceholder": "z. B. B.Sc. Informatik",
     "degree": "Abschluss",

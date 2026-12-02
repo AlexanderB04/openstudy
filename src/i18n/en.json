@@ -16,6 +16,7 @@
     "close": "Close",
     "back": "Back",
     "reload": "Reload",
+    "save": "Save",
     "saving": "Saving …"
   },
   "nav": {
@@ -47,6 +48,7 @@
     "noProgramsHint": "Create your first degree programme to structure semesters and courses.",
     "noSemesters": "No semesters yet",
     "semesterNumber": "Sem. {{value}}",
+    "edit": "Edit",
     "addCourse": "Create course",
     "addLecture": "Create lecture",
     "addNotebook": "Create notebook",
@@ -182,7 +184,9 @@
   "create": {
     "semesterTitle": "New semester",
     "semesterDescription": "Choose degree programme, term and year. The date range is filled automatically.",
+    "editSemesterTitle": "Edit semester",
     "programTitle": "New degree programme",
+    "editProgramTitle": "Edit degree programme",
     "programDescription": "A degree programme groups its own semesters and courses.",
     "programPlaceholder": "e.g. B.Sc. Computer Science",
     "degree": "Degree",

@@ -92,6 +92,32 @@ export function useWorkspace() {
     [refresh],
   );
 
+  const updateProgram = useCallback(
+    async (
+      programDir: string,
+      title: string,
+      degree: string,
+      start: number,
+    ) => {
+      await api.updateProgram(programDir, title, degree, start);
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const updateSemester = useCallback(
+    async (
+      semesterDir: string,
+      term: string,
+      year: number,
+      number: number | null,
+    ) => {
+      await api.updateSemester(semesterDir, term, year, number);
+      await refresh();
+    },
+    [refresh],
+  );
+
   const createCourse = useCallback(
     async (semesterDir: string, title: string, lecturer?: string) => {
       const course = await api.createCourse(semesterDir, title, lecturer);
@@ -193,6 +219,8 @@ export function useWorkspace() {
     createProgram,
     reorderPrograms,
     reorderSemesters,
+    updateProgram,
+    updateSemester,
     createCourse,
     createLecture,
     createNotebook,
