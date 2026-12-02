@@ -37,6 +37,11 @@
     "dialogPlaceholder": "Suchbegriff eingeben …",
     "empty": "Tippe, um Titel und Notizen zu durchsuchen.",
     "noResults": "Keine Treffer für „{{query}}“.",
+    "noFilterResults": "Keine Treffer für diese Filter.",
+    "allPrograms": "Alle Studiengänge",
+    "allSemesters": "Alle Semester",
+    "allCourses": "Alle Kurse",
+    "allTags": "Alle Tags",
     "error": "Suche fehlgeschlagen: {{message}}"
   },
   "sidebar": {
@@ -173,6 +178,15 @@
       "notes_other": "{{count}} Notizen",
       "hint": "Beim Wechsel wird der Ordner neu eingelesen und der Suchindex neu aufgebaut. Deine bisherigen Dateien bleiben unverändert."
     },
+    "safety": {
+      "title": "Daten & Sicherheit",
+      "description": "Papierkorb, Sicherungen und ein vollständiges Backup des Datenordners.",
+      "export": "Datenordner exportieren",
+      "restore": "Aus Backup wiederherstellen",
+      "chooseTarget": "Zielordner für das Backup wählen",
+      "exported": "Backup gespeichert: {{path}}",
+      "restored": "Backup wiederhergestellt. Der Datenordner wurde gewechselt."
+    },
     "about": {
       "title": "Über OpenStudy",
       "description": "Freie Software unter der GPL-3.0-Lizenz.",
@@ -207,10 +221,16 @@
     "invalidYear": "Bitte ein gültiges Jahr angeben.",
     "courseTitle": "Neuer Kurs",
     "courseDescription": "Ein Kurs gehört zu einem Semester.",
+    "editCourseTitle": "Kurs bearbeiten",
+    "editCourseDescription": "Titel, Dozent, Credits und Farbe des Kurses.",
+    "credits": "Credits",
+    "color": "Farbe",
     "lectureTitle": "Neue Vorlesung",
     "lectureDescription": "Eine Vorlesung enthält eine Notiz und später ein Skript.",
     "notebookTitle": "Neues Notizbuch",
     "notebookDescription": "Ein Notizbuch sammelt persönliche Notizen zu einem Thema.",
+    "editNotebookTitle": "Notizbuch bearbeiten",
+    "editNotebookDescription": "Titel und Farbe des Notizbuchs.",
     "noteTitle": "Neue Notiz",
     "noteDescription": "Eine freie Notiz im gewählten Notizbuch.",
     "name": "Titel",
@@ -363,6 +383,39 @@
     "suggestions": "Vorschläge aus der Notiz",
     "create": "Karte anlegen"
   },
+  "trash": {
+    "open": "Papierkorb",
+    "title": "Papierkorb",
+    "description": "Gelöschte Notizen, Kurse und Semester – bis du sie endgültig entfernst.",
+    "empty": "Der Papierkorb ist leer.",
+    "count": "Einträge: {{value}}",
+    "restore": "Wiederherstellen",
+    "purge": "Endgültig löschen",
+    "emptyAll": "Papierkorb leeren",
+    "confirmEmpty": "Wirklich alles endgültig löschen?",
+    "legacy": "alte Version",
+    "kind": {
+      "note": "Notiz",
+      "lecture": "Vorlesung",
+      "course": "Kurs",
+      "semester": "Semester",
+      "program": "Studiengang",
+      "notebook": "Notizbuch",
+      "entry": "Eintrag",
+      "file": "Datei",
+      "folder": "Ordner",
+      "ordner": "Ordner",
+      "datei": "Datei"
+    }
+  },
+  "backups": {
+    "open": "Sicherungen",
+    "title": "Sicherungen",
+    "description": "Automatische Sicherungen deiner Dateien.",
+    "empty": "Noch keine Sicherungen.",
+    "restore": "Wiederherstellen",
+    "retention": "Pro Datei werden die letzten 20 Sicherungen aufbewahrt."
+  },
   "order": {
     "open": "Reihenfolge bearbeiten",
     "title": "Reihenfolge",
@@ -370,7 +423,12 @@
     "up": "Nach oben",
     "down": "Nach unten",
     "save": "Speichern",
-    "hint": "Ziehen in der Sidebar funktioniert ebenfalls."
+    "hint": "Ziehen in der Sidebar funktioniert ebenfalls.",
+    "openCourses": "Kurse sortieren",
+    "coursesTitle": "Kurse in {{title}}",
+    "coursesDescription": "Sortiere die Kurse dieses Semesters.",
+    "lecturesTitle": "Vorlesungen in {{title}}",
+    "lecturesDescription": "Sortiere die Vorlesungen dieses Kurses."
   },
   "share": {
     "button": "Teilen",
@@ -427,7 +485,7 @@
     "open": "Quelle öffnen"
   },
   "footer": {
-    "phase": "Version 1.1 · Studium & Alltag",
+    "phase": "Version 1.3 · Daten & Ordnung",
     "madeFor": "Für Studierende und alle, die Notizen machen"
   }
 }

@@ -1,11 +1,12 @@
-import { open } from "@tauri-apps/plugin-dialog";
-import { FolderOpen, Loader2, Upload } from "lucide-react";
+import { open, save } from "@tauri-apps/plugin-dialog";
+import { Archive, ArchiveRestore, FolderOpen, Loader2, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { platformLabel, type AppInfo } from "../lib/appInfo";
 import { api, type WorkspaceInfo } from "../lib/api";
 import type { Language } from "../lib/i18n";
 import type { Theme } from "../lib/theme";
+import { BackupDialog, TrashDialog } from "./DataDialogs";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Logo } from "./Logo";
 import { ThemeSwitcher } from "./ThemeSwitcher";
@@ -37,9 +38,60 @@ export function SettingsPage({
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [backupsOpen, setBackupsOpen] = useState(false);
+  const [safetyBusy, setSafetyBusy] = useState(false);
+  const [safetyMessage, setSafetyMessage] = useState<string | null>(null);
+  const [safetyError, setSafetyError] = useState<string | null>(null);
 
-  async function importPackageFile() {
-    setImporting(true);
+  async function exportWorkspace() {
+    setSafetyBusy(true);
+    setSafetyError(null);
+    setSafetyMessage(null);
+    try {
+      const target = await save({
+        defaultPath: `openstudy-backup-${new Date().toISOString().slice(0, 10)}.zip`,
+        filters: [{ name: "OpenStudy", extensions: ["zip"] }],
+      });
+      if (typeof target !== "string") return;
+      const path = await api.exportWorkspace(target);
+      setSafetyMessage(t("settings.safety.exported", { path }));
+    } catch (cause) {
+      setSafetyError(String(cause));
+    } finally {
+      setSafetyBusy(false);
+    }
+  }
+
+  async function restoreWorkspace() {
+    setSafetyBusy(true);
+    setSafetyError(null);
+    setSafetyMessage(null);
+    try {
+      const source = await open({
+        multiple: false,
+        filters: [{ name: "OpenStudy", extensions: ["zip"] }],
+      });
+      if (typeof source !== "string") return;
+
+      const target = await open({
+        directory: true,
+        multiple: false,
+        title: t("settings.safety.chooseTarget"),
+      });
+      if (typeof target !== "string") return;
+
+      await api.restoreWorkspace(source, target);
+      setSafetyMessage(t("settings.safety.restored"));
+      await onWorkspaceChange(target);
+    } catch (cause) {
+      setSafetyError(String(cause));
+    } finally {
+      setSafetyBusy(false);
+    }
+  }
+
+  async function importPackageFile() {    setImporting(true);
     setImportError(null);
     setImportMessage(null);
     try {
@@ -175,6 +227,71 @@ export function SettingsPage({
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="max-w-sm">
               <h2 className="text-[14px] font-semibold">
+                {t("settings.safety.title")}
+              </h2>
+              <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">
+                {t("settings.safety.description")}
+              </p>
+            </div>
+
+            <div className="flex max-w-xs flex-wrap justify-start gap-2 sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setTrashOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[11.5px] font-medium transition-colors hover:border-accent/40"
+              >
+                <Trash2 size={13} />
+                {t("trash.open")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setBackupsOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[11.5px] font-medium transition-colors hover:border-accent/40"
+              >
+                <ArchiveRestore size={13} />
+                {t("backups.open")}
+              </button>
+              <button
+                type="button"
+                disabled={safetyBusy}
+                onClick={() => void exportWorkspace()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[11.5px] font-medium transition-colors hover:border-accent/40 disabled:opacity-40"
+              >
+                {safetyBusy ? (
+                  <Loader2 size={13} className="animate-spin" />
+                ) : (
+                  <Archive size={13} />
+                )}
+                {t("settings.safety.export")}
+              </button>
+              <button
+                type="button"
+                disabled={safetyBusy}
+                onClick={() => void restoreWorkspace()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[11.5px] font-medium transition-colors hover:border-accent/40 disabled:opacity-40"
+              >
+                <Upload size={13} />
+                {t("settings.safety.restore")}
+              </button>
+            </div>
+          </div>
+
+          {safetyMessage && (
+            <p className="mt-3 rounded-lg border border-accent/30 bg-accent-soft px-3 py-2 text-[11.5px]">
+              {safetyMessage}
+            </p>
+          )}
+          {safetyError && (
+            <p className="mt-3 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[11.5px] text-warn">
+              {safetyError}
+            </p>
+          )}
+        </section>
+
+        <section className="rounded-2xl border border-line bg-surface p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="max-w-sm">
+              <h2 className="text-[14px] font-semibold">
                 {t("share.importTitle")}
               </h2>
               <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">
@@ -251,6 +368,19 @@ export function SettingsPage({
           {t("footer.madeFor")} · {t("footer.phase")}
         </p>
       </div>
+
+      {trashOpen && (
+        <TrashDialog
+          onClose={() => setTrashOpen(false)}
+          onChanged={onImported}
+        />
+      )}
+      {backupsOpen && (
+        <BackupDialog
+          onClose={() => setBackupsOpen(false)}
+          onChanged={onImported}
+        />
+      )}
     </div>
   );
 }

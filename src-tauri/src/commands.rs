@@ -121,6 +121,50 @@ pub fn reorder_semesters(
 }
 
 #[tauri::command]
+pub fn update_course(
+    state: State<'_, AppState>,
+    course_dir: String,
+    title: String,
+    lecturer: Option<String>,
+    credits: Option<u32>,
+    color: Option<String>,
+) -> Result<(), String> {
+    state
+        .workspace()?
+        .update_course(&course_dir, &title, lecturer, credits, color)
+}
+
+#[tauri::command]
+pub fn update_notebook(
+    state: State<'_, AppState>,
+    notebook_dir: String,
+    title: String,
+    color: Option<String>,
+) -> Result<(), String> {
+    state
+        .workspace()?
+        .update_notebook(&notebook_dir, &title, color)
+}
+
+#[tauri::command]
+pub fn reorder_courses(
+    state: State<'_, AppState>,
+    semester_dir: String,
+    dirs: Vec<String>,
+) -> Result<(), String> {
+    state.workspace()?.reorder_courses(&semester_dir, dirs)
+}
+
+#[tauri::command]
+pub fn reorder_lectures(
+    state: State<'_, AppState>,
+    course_dir: String,
+    dirs: Vec<String>,
+) -> Result<(), String> {
+    state.workspace()?.reorder_lectures(&course_dir, dirs)
+}
+
+#[tauri::command]
 pub fn create_course(
     state: State<'_, AppState>,
     semester_dir: String,
@@ -187,13 +231,74 @@ pub fn delete_entry(state: State<'_, AppState>, path: String) -> Result<(), Stri
 }
 
 #[tauri::command]
+pub fn list_trash(state: State<'_, AppState>) -> Result<Vec<TrashItem>, String> {
+    state.workspace()?.list_trash()
+}
+
+#[tauri::command]
+pub fn restore_trash(state: State<'_, AppState>, id: String) -> Result<String, String> {
+    state.workspace()?.restore_trash(&id)
+}
+
+#[tauri::command]
+pub fn purge_trash(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    state.workspace()?.purge_trash(&id)
+}
+
+#[tauri::command]
+pub fn empty_trash(state: State<'_, AppState>) -> Result<(), String> {
+    state.workspace()?.empty_trash()
+}
+
+#[tauri::command]
+pub fn list_backups(
+    state: State<'_, AppState>,
+    limit: Option<u32>,
+) -> Result<Vec<BackupEntry>, String> {
+    state
+        .workspace()?
+        .list_backups(limit.unwrap_or(50) as usize)
+}
+
+#[tauri::command]
+pub fn restore_backup(state: State<'_, AppState>, id: String) -> Result<String, String> {
+    state.workspace()?.restore_backup(&id)
+}
+
+#[tauri::command]
+pub fn export_workspace(state: State<'_, AppState>, target: String) -> Result<String, String> {
+    state.workspace()?.export_workspace(&target)
+}
+
+#[tauri::command]
+pub fn restore_workspace(
+    state: State<'_, AppState>,
+    source: String,
+    target: String,
+) -> Result<String, String> {
+    state.workspace()?.restore_workspace(&source, &target)
+}
+
+#[tauri::command]
 pub fn search_notes(
     state: State<'_, AppState>,
     query: String,
     limit: Option<u32>,
+    filters: Option<SearchFilters>,
 ) -> Result<Vec<SearchHit>, String> {
     let workspace = state.workspace()?;
-    index::search(&workspace.index_db(), &query, limit.unwrap_or(20) as usize)
+    index::search(
+        &workspace.index_db(),
+        &query,
+        limit.unwrap_or(20) as usize,
+        &filters.unwrap_or_default(),
+    )
+}
+
+#[tauri::command]
+pub fn list_tags(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    let workspace = state.workspace()?;
+    index::list_tags(&workspace.index_db())
 }
 
 #[tauri::command]

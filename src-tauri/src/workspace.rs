@@ -171,6 +171,11 @@ impl Workspace {
                             .as_ref()
                             .map(|meta| meta.title.clone())
                             .unwrap_or_else(|| course_folder.clone());
+                        let course_order = course_meta.as_ref().map(|meta| meta.order).unwrap_or(0);
+                        let course_lecturer =
+                            course_meta.as_ref().and_then(|meta| meta.lecturer.clone());
+                        let course_credits = course_meta.as_ref().and_then(|meta| meta.credits);
+                        let course_color = course_meta.as_ref().and_then(|meta| meta.color.clone());
 
                         let mut lectures = Vec::new();
                         let lecture_root = course_path.join("vorlesungen");
@@ -201,25 +206,44 @@ impl Workspace {
                                     .as_ref()
                                     .map(|meta| meta.updated.clone())
                                     .filter(|value| !value.is_empty());
+                                let lecture_order =
+                                    note_meta.as_ref().map(|meta| meta.order).unwrap_or(0);
 
                                 lectures.push(LectureNode {
                                     dir: self.relative(&lecture_path),
                                     title: lecture_title,
                                     slug: lecture_slug,
                                     note_path: self.relative(&note_file),
+                                    order: lecture_order,
                                     updated,
                                 });
                                 note_count += 1;
                             }
                         }
 
+                        lectures.sort_by(|left, right| {
+                            left.order
+                                .cmp(&right.order)
+                                .then_with(|| left.dir.cmp(&right.dir))
+                        });
+
                         courses.push(CourseNode {
                             dir: self.relative(&course_path),
                             title: course_title,
                             slug: course_slug,
+                            lecturer: course_lecturer,
+                            credits: course_credits,
+                            color: course_color,
+                            order: course_order,
                             lectures,
                         });
                     }
+
+                    courses.sort_by(|left, right| {
+                        left.order.cmp(&right.order).then_with(|| {
+                            left.title.to_lowercase().cmp(&right.title.to_lowercase())
+                        })
+                    });
 
                     semesters.push(SemesterNode {
                         dir: self.relative(&semester_path),
@@ -280,6 +304,12 @@ impl Workspace {
                     .map(|meta| meta.slug.clone())
                     .filter(|value| !value.is_empty())
                     .unwrap_or_else(|| folder_name.clone());
+                let notebook_color = notebook_meta
+                    .as_ref()
+                    .map(|meta| meta.color.clone())
+                    .filter(|value| !value.is_empty())
+                    .unwrap_or_else(|| "#206A4F".to_string());
+                let notebook_order = notebook_meta.as_ref().map(|meta| meta.order).unwrap_or(0);
 
                 let mut notes = Vec::new();
 
@@ -335,12 +365,18 @@ impl Workspace {
                     dir: self.relative(&notebook_path),
                     title: notebook_title,
                     slug: notebook_slug,
+                    color: notebook_color,
+                    order: notebook_order,
                     notes,
                 });
             }
         }
 
-        notebooks.sort_by(|left, right| left.title.to_lowercase().cmp(&right.title.to_lowercase()));
+        notebooks.sort_by(|left, right| {
+            left.order
+                .cmp(&right.order)
+                .then_with(|| left.title.to_lowercase().cmp(&right.title.to_lowercase()))
+        });
 
         Ok(WorkspaceInfo {
             path: self.root.to_string_lossy().to_string(),
@@ -527,6 +563,161 @@ impl Workspace {
         Ok(())
     }
 
+    pub fn update_course(
+        &self,
+        course_dir: &str,
+        title: &str,
+        lecturer: Option<String>,
+        credits: Option<u32>,
+        color: Option<String>,
+    ) -> Result<(), String> {
+        let title = title.trim();
+        if title.is_empty() {
+            return Err("Bitte einen Titel für den Kurs angeben.".to_string());
+        }
+
+        let path = self.abs(course_dir)?;
+        let relative = self.relative(&path);
+        let parts: Vec<&str> = relative.split('/').collect();
+        if parts.first() != Some(&"studium") || parts.len() != 4 || !path.join("kurs.md").is_file()
+        {
+            return Err("Der Kurs wurde nicht gefunden.".to_string());
+        }
+
+        let mut meta: CourseMeta = read_meta(&path.join("kurs.md")).unwrap_or_else(|| CourseMeta {
+            schema: "openstudy/course@1".to_string(),
+            title: title.to_string(),
+            slug: dir_name(&path),
+            semester: parts.get(2).copied().unwrap_or_default().to_string(),
+            lecturer: None,
+            credits: None,
+            color: None,
+            order: 0,
+            created: now_iso(),
+            updated: now_iso(),
+        });
+
+        meta.title = title.to_string();
+        meta.lecturer = lecturer.filter(|value| !value.trim().is_empty());
+        meta.credits = credits;
+        meta.color = color.filter(|value| !value.trim().is_empty());
+        meta.updated = now_iso();
+
+        let yaml = yaml_for(&meta)?;
+        write_atomic(&path.join("kurs.md"), &frontmatter::join(&yaml, ""))
+    }
+
+    pub fn update_notebook(
+        &self,
+        notebook_dir: &str,
+        title: &str,
+        color: Option<String>,
+    ) -> Result<(), String> {
+        let title = title.trim();
+        if title.is_empty() {
+            return Err("Bitte einen Titel für das Notizbuch angeben.".to_string());
+        }
+
+        let path = self.abs(notebook_dir)?;
+        let relative = self.relative(&path);
+        let parts: Vec<&str> = relative.split('/').collect();
+        if parts.first() != Some(&"persoenlich")
+            || parts.len() != 2
+            || !path.join("notizbuch.md").is_file()
+        {
+            return Err("Das Notizbuch wurde nicht gefunden.".to_string());
+        }
+
+        let mut meta: NotebookMeta =
+            read_meta(&path.join("notizbuch.md")).unwrap_or_else(|| NotebookMeta {
+                schema: "openstudy/notebook@1".to_string(),
+                title: title.to_string(),
+                slug: dir_name(&path),
+                area: "persoenlich".to_string(),
+                color: "#206A4F".to_string(),
+                order: 0,
+                created: now_iso(),
+                updated: now_iso(),
+            });
+
+        meta.title = title.to_string();
+        if let Some(color) = color.filter(|value| !value.trim().is_empty()) {
+            meta.color = color;
+        }
+        meta.updated = now_iso();
+
+        let yaml = yaml_for(&meta)?;
+        write_atomic(&path.join("notizbuch.md"), &frontmatter::join(&yaml, ""))
+    }
+
+    pub fn reorder_courses(&self, semester_dir: &str, dirs: Vec<String>) -> Result<(), String> {
+        let semester = self.abs(semester_dir)?;
+        let relative = self.relative(&semester);
+        let parts: Vec<&str> = relative.split('/').collect();
+        if parts.first() != Some(&"studium") || parts.len() != 3 {
+            return Err("Ungültiges Semester.".to_string());
+        }
+
+        for (index, dir) in dirs.iter().enumerate() {
+            let path = self.abs(dir)?;
+            if !path.starts_with(&semester) || !path.join("kurs.md").is_file() {
+                return Err("Ungültiger Kurs.".to_string());
+            }
+
+            let mut meta: CourseMeta =
+                read_meta(&path.join("kurs.md")).unwrap_or_else(|| CourseMeta {
+                    schema: "openstudy/course@1".to_string(),
+                    title: dir_name(&path),
+                    slug: dir_name(&path),
+                    semester: parts.get(2).copied().unwrap_or_default().to_string(),
+                    lecturer: None,
+                    credits: None,
+                    color: None,
+                    order: index as i64,
+                    created: now_iso(),
+                    updated: now_iso(),
+                });
+            meta.order = index as i64;
+            meta.updated = now_iso();
+
+            let yaml = yaml_for(&meta)?;
+            write_atomic(&path.join("kurs.md"), &frontmatter::join(&yaml, ""))?;
+        }
+
+        Ok(())
+    }
+
+    pub fn reorder_lectures(&self, course_dir: &str, dirs: Vec<String>) -> Result<(), String> {
+        let course = self.abs(course_dir)?;
+        let relative = self.relative(&course);
+        let parts: Vec<&str> = relative.split('/').collect();
+        if parts.first() != Some(&"studium") || parts.len() != 4 {
+            return Err("Ungültiger Kurs.".to_string());
+        }
+
+        for (index, dir) in dirs.iter().enumerate() {
+            let path = self.abs(dir)?;
+            if !path.starts_with(course.join("vorlesungen")) || !path.join("notiz.md").is_file() {
+                return Err("Ungültige Vorlesung.".to_string());
+            }
+
+            let note_path = path.join("notiz.md");
+            let content = fs::read_to_string(&note_path)
+                .map_err(|error| format!("Vorlesung konnte nicht gelesen werden: {error}"))?;
+            let (yaml, body) = frontmatter::split(&content)?;
+            let mut meta: NoteMeta = serde_yaml_ng::from_str(&yaml)
+                .map_err(|error| format!("Notiz-Metadaten sind ungültig: {error}"))?;
+
+            meta.order = index as i64;
+            meta.updated = now_iso();
+            let yaml = yaml_for(&meta)?;
+            write_atomic(&note_path, &frontmatter::join(&yaml, &body))?;
+        }
+
+        self.rebuild_index()?;
+        Ok(())
+    }
+
     fn program_path(&self, program_dir: &str) -> Result<(PathBuf, String), String> {
         let path = self.abs(program_dir)?;
         let relative = self.relative(&path);
@@ -684,6 +875,7 @@ impl Workspace {
             lecturer: lecturer.filter(|value| !value.trim().is_empty()),
             credits: None,
             color: None,
+            order: next_course_order(&semester_path),
             created: now.clone(),
             updated: now,
         };
@@ -695,6 +887,10 @@ impl Workspace {
             dir: self.relative(&directory),
             title: meta.title,
             slug: meta.slug,
+            lecturer: meta.lecturer,
+            credits: meta.credits,
+            color: meta.color,
+            order: meta.order,
             lectures: Vec::new(),
         })
     }
@@ -752,6 +948,7 @@ impl Workspace {
             course: course_slug,
             semester: semester_slug,
             lecture: Some(number),
+            order: number as i64,
             tags: Vec::new(),
             created: now.clone(),
             updated: now,
@@ -763,7 +960,17 @@ impl Workspace {
         write_atomic(&note_path, &frontmatter::join(&yaml, &body))?;
 
         let relative = self.relative(&note_path);
-        index::upsert_note(&self.index_db(), &relative, &meta.title, &body)?;
+        index::upsert_note(
+            &self.index_db(),
+            &relative,
+            &meta.title,
+            &body,
+            &meta.tags,
+            &meta.program,
+            &meta.semester,
+            &meta.course,
+            &meta.updated,
+        )?;
 
         Ok(Note {
             path: relative,
@@ -792,6 +999,8 @@ impl Workspace {
             title: title.to_string(),
             slug: dir_name(&directory),
             area: "persoenlich".to_string(),
+            color: "#206A4F".to_string(),
+            order: next_notebook_order(&personal_root),
             created: now.clone(),
             updated: now,
         };
@@ -806,6 +1015,8 @@ impl Workspace {
             dir: self.relative(&directory),
             title: meta.title,
             slug: meta.slug,
+            color: meta.color,
+            order: meta.order,
             notes: Vec::new(),
         })
     }
@@ -853,6 +1064,7 @@ impl Workspace {
             course: String::new(),
             semester: String::new(),
             lecture: None,
+            order: 0,
             tags: Vec::new(),
             created: now.clone(),
             updated: now,
@@ -862,7 +1074,17 @@ impl Workspace {
         write_atomic(file, &frontmatter::join(&yaml, ""))?;
 
         let path = self.relative(file);
-        index::upsert_note(&self.index_db(), &path, &meta.title, "")?;
+        index::upsert_note(
+            &self.index_db(),
+            &path,
+            &meta.title,
+            "",
+            &meta.tags,
+            &meta.program,
+            &meta.semester,
+            &meta.course,
+            &meta.updated,
+        )?;
 
         Ok(Note {
             path,
@@ -942,7 +1164,17 @@ impl Workspace {
         write_atomic(&path, &content)?;
 
         let relative = self.relative(&path);
-        index::upsert_note(&self.index_db(), &relative, &meta.title, body)?;
+        index::upsert_note(
+            &self.index_db(),
+            &relative,
+            &meta.title,
+            body,
+            &meta.tags,
+            &meta.program,
+            &meta.semester,
+            &meta.course,
+            &meta.updated,
+        )?;
 
         Ok(SaveOutcome {
             conflict: false,
@@ -1965,30 +2197,382 @@ impl Workspace {
         write_atomic(&path, &format!("{raw}\n"))
     }
 
+    pub fn export_workspace(&self, target: &str) -> Result<String, String> {
+        let target_path = PathBuf::from(target);
+        if let Some(parent) = target_path.parent() {
+            fs::create_dir_all(parent)
+                .map_err(|error| format!("Zielordner konnte nicht angelegt werden: {error}"))?;
+        }
+
+        let file = File::create(&target_path)
+            .map_err(|error| format!("Workspace-Backup konnte nicht angelegt werden: {error}"))?;
+        let mut writer = ZipWriter::new(file);
+        let options =
+            SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+
+        let manifest = serde_json::json!({
+            "schema": "openstudy/workspace-export@1",
+            "version": env!("CARGO_PKG_VERSION"),
+            "exportedAt": now_iso(),
+        });
+
+        writer
+            .start_file("openstudy-export.json", options)
+            .map_err(|error| {
+                format!("Workspace-Backup konnte nicht geschrieben werden: {error}")
+            })?;
+        writer
+            .write_all(
+                serde_json::to_string_pretty(&manifest)
+                    .unwrap_or_default()
+                    .as_bytes(),
+            )
+            .map_err(|error| {
+                format!("Workspace-Backup konnte nicht geschrieben werden: {error}")
+            })?;
+
+        let target_canonical = fs::canonicalize(&target_path).ok();
+
+        for item in walkdir::WalkDir::new(&self.root)
+            .follow_links(false)
+            .into_iter()
+            .filter_entry(|entry| entry.file_name() != ".openstudy")
+            .filter_map(Result::ok)
+        {
+            if !item.file_type().is_file() {
+                continue;
+            }
+
+            let path = item.path();
+            if item.file_name() == ".DS_Store" {
+                continue;
+            }
+            if target_canonical.is_some() && fs::canonicalize(path).ok() == target_canonical {
+                continue;
+            }
+
+            let relative = path
+                .strip_prefix(&self.root)
+                .map(|value| value.to_string_lossy().replace('\\', "/"))
+                .unwrap_or_default();
+
+            if relative.is_empty() {
+                continue;
+            }
+
+            let bytes = fs::read(path)
+                .map_err(|error| format!("Datei konnte nicht gelesen werden: {error}"))?;
+
+            writer.start_file(relative, options).map_err(|error| {
+                format!("Workspace-Backup konnte nicht geschrieben werden: {error}")
+            })?;
+            writer.write_all(&bytes).map_err(|error| {
+                format!("Workspace-Backup konnte nicht geschrieben werden: {error}")
+            })?;
+        }
+
+        writer.finish().map_err(|error| {
+            format!("Workspace-Backup konnte nicht abgeschlossen werden: {error}")
+        })?;
+
+        Ok(target_path.to_string_lossy().to_string())
+    }
+
+    pub fn restore_workspace(&self, source: &str, target: &str) -> Result<String, String> {
+        let target_path = PathBuf::from(target);
+
+        if target_path.exists() {
+            let empty = fs::read_dir(&target_path)
+                .map(|mut entries| entries.next().is_none())
+                .unwrap_or(false);
+            if !empty {
+                return Err(
+                    "Der Zielordner ist nicht leer. Bitte einen neuen Ordner wählen.".to_string(),
+                );
+            }
+        }
+
+        fs::create_dir_all(&target_path)
+            .map_err(|error| format!("Zielordner konnte nicht angelegt werden: {error}"))?;
+
+        let file = File::open(source)
+            .map_err(|error| format!("Workspace-Backup konnte nicht geöffnet werden: {error}"))?;
+        let mut archive = ZipArchive::new(file)
+            .map_err(|error| format!("Workspace-Backup ist keine gültige ZIP-Datei: {error}"))?;
+
+        for index in 0..archive.len() {
+            let mut entry = archive
+                .by_index(index)
+                .map_err(|error| format!("Backup-Eintrag konnte nicht gelesen werden: {error}"))?;
+
+            let Some(relative) = entry.enclosed_name() else {
+                continue;
+            };
+            let name = relative.to_string_lossy().replace('\\', "/");
+
+            if name == "openstudy-export.json" || name.starts_with(".openstudy") || name.is_empty()
+            {
+                continue;
+            }
+
+            let destination = target_path.join(&relative);
+
+            if entry.is_dir() {
+                fs::create_dir_all(&destination)
+                    .map_err(|error| format!("Ordner konnte nicht angelegt werden: {error}"))?;
+                continue;
+            }
+
+            if let Some(parent) = destination.parent() {
+                fs::create_dir_all(parent)
+                    .map_err(|error| format!("Ordner konnte nicht angelegt werden: {error}"))?;
+            }
+
+            let mut output = File::create(&destination)
+                .map_err(|error| format!("Datei konnte nicht angelegt werden: {error}"))?;
+            std::io::copy(&mut entry, &mut output)
+                .map_err(|error| format!("Datei konnte nicht geschrieben werden: {error}"))?;
+        }
+
+        let target_workspace = Workspace::open(target_path.clone())?;
+        let _ = target_workspace.rebuild_index();
+
+        Ok(target_path.to_string_lossy().to_string())
+    }
+
     pub fn delete_entry(&self, relative_path: &str) -> Result<(), String> {
         let path = self.abs(relative_path)?;
         if path == self.root {
             return Err("Der Datenordner selbst kann nicht gelöscht werden.".to_string());
         }
 
-        let trash = self.root.join(".openstudy/trash");
         let name = path
             .file_name()
             .map(|value| value.to_string_lossy().to_string())
             .unwrap_or_else(|| "eintrag".to_string());
         let stamp = Local::now().format("%Y%m%dT%H%M%S");
-        let mut destination = trash.join(format!("{stamp}-{name}"));
+        let mut id = format!("{stamp}-{name}");
 
-        if destination.exists() {
-            destination = trash.join(format!("{stamp}-{}-{name}", std::process::id()));
+        if self.root.join(".openstudy/trash").join(&id).exists() {
+            id = format!("{stamp}-{}-{name}", std::process::id());
         }
 
-        fs::rename(&path, &destination).map_err(|error| {
-            format!("Eintrag konnte nicht in den Papierkorb verschoben werden: {error}")
-        })?;
+        let item = TrashItem {
+            id: id.clone(),
+            original_path: self.relative(&path),
+            name: name.clone(),
+            kind: self.entry_kind(&path).to_string(),
+            deleted_at: now_iso(),
+            legacy: false,
+        };
+
+        let mut index = self.read_trash_index()?;
+        index.items.push(item);
+        self.write_trash_index(&index)?;
+
+        let destination = self.root.join(".openstudy/trash").join(&id);
+        if let Err(error) = fs::rename(&path, &destination) {
+            index.items.retain(|entry| entry.id != id);
+            let _ = self.write_trash_index(&index);
+            return Err(format!(
+                "Eintrag konnte nicht in den Papierkorb verschoben werden: {error}"
+            ));
+        }
 
         self.rebuild_index()?;
         Ok(())
+    }
+
+    pub fn list_trash(&self) -> Result<Vec<TrashItem>, String> {
+        let index = self.read_trash_index()?;
+        let trash = self.root.join(".openstudy/trash");
+        let mut items: Vec<TrashItem> = index
+            .items
+            .into_iter()
+            .filter(|item| trash.join(&item.id).exists())
+            .collect();
+
+        let known: std::collections::HashSet<String> =
+            items.iter().map(|item| item.id.clone()).collect();
+
+        if let Ok(entries) = fs::read_dir(&trash) {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().to_string();
+                if name == "index.json" || known.contains(&name) {
+                    continue;
+                }
+
+                let path = entry.path();
+                items.push(TrashItem {
+                    id: name.clone(),
+                    original_path: String::new(),
+                    name,
+                    kind: if path.is_dir() {
+                        "ordner".to_string()
+                    } else {
+                        "datei".to_string()
+                    },
+                    deleted_at: String::new(),
+                    legacy: true,
+                });
+            }
+        }
+
+        items.sort_by(|left, right| right.deleted_at.cmp(&left.deleted_at));
+        Ok(items)
+    }
+
+    pub fn restore_trash(&self, id: &str) -> Result<String, String> {
+        let mut index = self.read_trash_index()?;
+        let item = index
+            .items
+            .iter()
+            .find(|entry| entry.id == id)
+            .cloned()
+            .ok_or_else(|| "Der Papierkorb-Eintrag wurde nicht gefunden.".to_string())?;
+
+        if item.legacy || item.original_path.is_empty() {
+            return Err(
+                "Dieser alte Eintrag kann nicht automatisch wiederhergestellt werden.".to_string(),
+            );
+        }
+
+        let source = self.root.join(".openstudy/trash").join(id);
+        if !source.exists() {
+            return Err("Die Dateien im Papierkorb fehlen.".to_string());
+        }
+
+        let target = self.abs(&item.original_path)?;
+        let parent = target
+            .parent()
+            .ok_or_else(|| "Der ursprüngliche Ordner fehlt.".to_string())?;
+        if !parent.is_dir() {
+            return Err("Der ursprüngliche Ordner existiert nicht mehr.".to_string());
+        }
+
+        let destination = if target.exists() {
+            if source.is_dir() {
+                unique_dir(parent, &item.name)
+            } else {
+                let stem = Path::new(&item.name)
+                    .file_stem()
+                    .map(|value| value.to_string_lossy().to_string())
+                    .unwrap_or_else(|| item.name.clone());
+                let extension = Path::new(&item.name)
+                    .extension()
+                    .map(|value| value.to_string_lossy().to_string())
+                    .unwrap_or_default();
+                unique_file(parent, &stem, &extension)
+            }
+        } else {
+            target
+        };
+
+        fs::rename(&source, &destination)
+            .map_err(|error| format!("Eintrag konnte nicht wiederhergestellt werden: {error}"))?;
+
+        index.items.retain(|entry| entry.id != id);
+        self.write_trash_index(&index)?;
+        self.rebuild_index()?;
+
+        Ok(self.relative(&destination))
+    }
+
+    pub fn purge_trash(&self, id: &str) -> Result<(), String> {
+        let mut index = self.read_trash_index()?;
+        let path = self.root.join(".openstudy/trash").join(id);
+
+        if path.is_dir() {
+            fs::remove_dir_all(&path)
+                .map_err(|error| format!("Eintrag konnte nicht gelöscht werden: {error}"))?;
+        } else if path.is_file() {
+            fs::remove_file(&path)
+                .map_err(|error| format!("Eintrag konnte nicht gelöscht werden: {error}"))?;
+        } else {
+            return Err("Der Eintrag wurde nicht gefunden.".to_string());
+        }
+
+        index.items.retain(|entry| entry.id != id);
+        self.write_trash_index(&index)
+    }
+
+    pub fn empty_trash(&self) -> Result<(), String> {
+        let trash = self.root.join(".openstudy/trash");
+
+        if let Ok(entries) = fs::read_dir(&trash) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.file_name().map(|name| name == "index.json") == Some(true) {
+                    continue;
+                }
+
+                if path.is_dir() {
+                    fs::remove_dir_all(&path).map_err(|error| {
+                        format!("Papierkorb konnte nicht geleert werden: {error}")
+                    })?;
+                } else if path.is_file() {
+                    fs::remove_file(&path).map_err(|error| {
+                        format!("Papierkorb konnte nicht geleert werden: {error}")
+                    })?;
+                }
+            }
+        }
+
+        self.write_trash_index(&TrashIndex {
+            schema: "openstudy/trash@1".to_string(),
+            items: Vec::new(),
+        })
+    }
+
+    fn trash_index_path(&self) -> PathBuf {
+        self.root.join(".openstudy/trash/index.json")
+    }
+
+    fn read_trash_index(&self) -> Result<TrashIndex, String> {
+        let path = self.trash_index_path();
+        if !path.is_file() {
+            return Ok(TrashIndex {
+                schema: "openstudy/trash@1".to_string(),
+                items: Vec::new(),
+            });
+        }
+
+        let raw = fs::read_to_string(&path)
+            .map_err(|error| format!("Papierkorb-Index konnte nicht gelesen werden: {error}"))?;
+        let mut index: TrashIndex = serde_json::from_str(&raw)
+            .map_err(|error| format!("Papierkorb-Index ist ungültig: {error}"))?;
+
+        if index.schema.is_empty() {
+            index.schema = "openstudy/trash@1".to_string();
+        }
+
+        Ok(index)
+    }
+
+    fn write_trash_index(&self, index: &TrashIndex) -> Result<(), String> {
+        let path = self.trash_index_path();
+        let raw = serde_json::to_string_pretty(index).map_err(|error| {
+            format!("Papierkorb-Index konnte nicht geschrieben werden: {error}")
+        })?;
+        write_atomic(&path, &format!("{raw}\n"))
+    }
+
+    fn entry_kind(&self, path: &Path) -> &'static str {
+        if path.is_file() {
+            return "note";
+        }
+
+        let relative = self.relative(path);
+        let parts: Vec<&str> = relative.split('/').collect();
+
+        match parts.as_slice() {
+            ["studium", _] => "program",
+            ["studium", _, _] => "semester",
+            ["studium", _, _, _] => "course",
+            ["studium", _, _, _, "vorlesungen", _] => "lecture",
+            ["persoenlich", _] => "notebook",
+            _ => "entry",
+        }
     }
 
     fn abs(&self, relative_path: &str) -> Result<PathBuf, String> {
@@ -2027,48 +2611,149 @@ impl Workspace {
     }
 
     fn backup(&self, path: &Path) -> Result<(), String> {
+        self.backup_with_reason(path, "save")
+    }
+
+    fn backup_with_reason(&self, path: &Path, reason: &str) -> Result<(), String> {
         if !path.is_file() {
             return Ok(());
         }
 
         let backups = self.root.join(".openstudy/backups");
-        let name = path
-            .file_name()
-            .map(|value| value.to_string_lossy().to_string())
-            .unwrap_or_else(|| "notiz.md".to_string());
-        let stamp = Local::now().format("%Y%m%dT%H%M%S%.3f");
-        let target = backups.join(format!("{name}.{stamp}.bak"));
+        let entries_dir = backups.join("entries");
+        fs::create_dir_all(&entries_dir)
+            .map_err(|error| format!("Sicherungsordner konnte nicht angelegt werden: {error}"))?;
 
-        fs::copy(path, &target)
-            .map_err(|error| format!("Sicherung konnte nicht angelegt werden: {error}"))?;
+        let mut index = self.read_backup_index()?;
+        let id = Uuid::new_v4().to_string();
+        let target = entries_dir.join(format!("{id}.bak"));
 
-        let prefix = format!("{name}.");
-        let mut files: Vec<PathBuf> = fs::read_dir(&backups)
-            .map_err(|error| format!("Sicherungen konnten nicht gelesen werden: {error}"))?
-            .filter_map(Result::ok)
-            .map(|entry| entry.path())
-            .filter(|entry| {
-                entry
-                    .file_name()
-                    .map(|value| value.to_string_lossy().starts_with(&prefix))
-                    .unwrap_or(false)
-            })
-            .collect();
+        if let Err(error) = fs::copy(path, &target) {
+            return Err(format!("Sicherung konnte nicht angelegt werden: {error}"));
+        }
 
-        files.sort();
-        while files.len() > 20 {
-            if let Some(oldest) = files.first() {
-                let _ = fs::remove_file(oldest);
+        let size = fs::metadata(&target).map(|value| value.len()).unwrap_or(0);
+        index.entries.push(BackupEntry {
+            id: id.clone(),
+            original_path: self.relative(path),
+            name: path
+                .file_name()
+                .map(|value| value.to_string_lossy().to_string())
+                .unwrap_or_default(),
+            created_at: now_iso_precise(),
+            reason: reason.to_string(),
+            size,
+        });
+
+        index
+            .entries
+            .sort_by(|left, right| right.created_at.cmp(&left.created_at));
+
+        let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+        let mut keep = Vec::new();
+
+        for entry in index.entries.drain(..) {
+            let count = counts.entry(entry.original_path.clone()).or_insert(0);
+            if *count < 20 {
+                *count += 1;
+                keep.push(entry);
+            } else {
+                let _ = fs::remove_file(entries_dir.join(format!("{}.bak", entry.id)));
             }
-            files.remove(0);
+        }
+
+        index.entries = keep;
+
+        if let Err(error) = self.write_backup_index(&index) {
+            let _ = fs::remove_file(entries_dir.join(format!("{id}.bak")));
+            return Err(error);
         }
 
         Ok(())
+    }
+
+    pub fn list_backups(&self, limit: usize) -> Result<Vec<BackupEntry>, String> {
+        let entries_dir = self.root.join(".openstudy/backups/entries");
+        let mut entries = self.read_backup_index()?.entries;
+
+        entries.retain(|entry| entries_dir.join(format!("{}.bak", entry.id)).is_file());
+        entries.sort_by(|left, right| right.created_at.cmp(&left.created_at));
+        entries.truncate(limit.clamp(1, 200));
+
+        Ok(entries)
+    }
+
+    pub fn restore_backup(&self, id: &str) -> Result<String, String> {
+        let index = self.read_backup_index()?;
+        let entry = index
+            .entries
+            .iter()
+            .find(|entry| entry.id == id)
+            .cloned()
+            .ok_or_else(|| "Die Sicherung wurde nicht gefunden.".to_string())?;
+
+        let source = self
+            .root
+            .join(".openstudy/backups/entries")
+            .join(format!("{}.bak", entry.id));
+        if !source.is_file() {
+            return Err("Die Sicherungsdatei fehlt.".to_string());
+        }
+
+        let target = self.abs(&entry.original_path)?;
+        let parent = target
+            .parent()
+            .ok_or_else(|| "Der ursprüngliche Ordner fehlt.".to_string())?;
+        if !parent.is_dir() {
+            return Err("Der ursprüngliche Ordner existiert nicht mehr.".to_string());
+        }
+
+        if target.exists() {
+            self.backup_with_reason(&target, "restore")?;
+        }
+
+        fs::copy(&source, &target)
+            .map_err(|error| format!("Sicherung konnte nicht wiederhergestellt werden: {error}"))?;
+
+        self.rebuild_index()?;
+        Ok(self.relative(&target))
+    }
+
+    fn read_backup_index(&self) -> Result<BackupIndex, String> {
+        let path = self.root.join(".openstudy/backups/index.json");
+        if !path.is_file() {
+            return Ok(BackupIndex {
+                schema: "openstudy/backups@1".to_string(),
+                entries: Vec::new(),
+            });
+        }
+
+        let raw = fs::read_to_string(&path)
+            .map_err(|error| format!("Sicherungsindex konnte nicht gelesen werden: {error}"))?;
+        let mut index: BackupIndex = serde_json::from_str(&raw)
+            .map_err(|error| format!("Sicherungsindex ist ungültig: {error}"))?;
+
+        if index.schema.is_empty() {
+            index.schema = "openstudy/backups@1".to_string();
+        }
+
+        Ok(index)
+    }
+
+    fn write_backup_index(&self, index: &BackupIndex) -> Result<(), String> {
+        let path = self.root.join(".openstudy/backups/index.json");
+        let raw = serde_json::to_string_pretty(index)
+            .map_err(|error| format!("Sicherungsindex konnte nicht geschrieben werden: {error}"))?;
+        write_atomic(&path, &format!("{raw}\n"))
     }
 }
 
 fn now_iso() -> String {
     Local::now().to_rfc3339_opts(SecondsFormat::Secs, false)
+}
+
+fn now_iso_precise() -> String {
+    Local::now().to_rfc3339_opts(SecondsFormat::Millis, false)
 }
 
 fn yaml_for<T: Serialize>(value: &T) -> Result<String, String> {
@@ -2240,6 +2925,28 @@ fn next_semester_order(program_path: &Path) -> i64 {
         .iter()
         .filter_map(|path| {
             read_meta::<SemesterMeta>(&path.join("semester.md")).map(|meta| meta.order)
+        })
+        .max()
+        .unwrap_or(-1)
+        + 1
+}
+
+fn next_course_order(semester_path: &Path) -> i64 {
+    subdirs(semester_path)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|path| read_meta::<CourseMeta>(&path.join("kurs.md")).map(|meta| meta.order))
+        .max()
+        .unwrap_or(-1)
+        + 1
+}
+
+fn next_notebook_order(personal_root: &Path) -> i64 {
+    subdirs(personal_root)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|path| {
+            read_meta::<NotebookMeta>(&path.join("notizbuch.md")).map(|meta| meta.order)
         })
         .max()
         .unwrap_or(-1)
@@ -2664,7 +3371,13 @@ mod tests {
             .unwrap();
         assert!(conflict.conflict);
 
-        let hits = index::search(&workspace.index_db(), "Vektorraum", 10).unwrap();
+        let hits = index::search(
+            &workspace.index_db(),
+            "Vektorraum",
+            10,
+            &SearchFilters::default(),
+        )
+        .unwrap();
         assert_eq!(hits.len(), 1);
     }
 
@@ -2691,13 +3404,21 @@ mod tests {
         let info = workspace.scan().unwrap();
         assert!(info.programs[0].semesters[0].courses.is_empty());
         assert!(
-            index::search(&workspace.index_db(), "Erste", 10)
-                .unwrap()
-                .is_empty()
+            index::search(
+                &workspace.index_db(),
+                "Erste",
+                10,
+                &SearchFilters::default(),
+            )
+            .unwrap()
+            .is_empty()
         );
 
         let trash = workspace.root().join(".openstudy/trash");
-        assert_eq!(fs::read_dir(trash).unwrap().count(), 1);
+        let items = workspace.list_trash().unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].kind, "course");
+        assert!(trash.join(&items[0].id).exists());
     }
 
     #[test]
@@ -3013,6 +3734,179 @@ mod tests {
     }
 
     #[test]
+    fn restores_and_purges_trash_items() {
+        let (_directory, workspace) = setup();
+        let program = workspace
+            .create_program("Test", "bachelor", Some(2026), None)
+            .unwrap();
+        let semester = workspace
+            .create_semester(&program.dir, "wise", 2026, None)
+            .unwrap();
+        let course = workspace
+            .create_course(&semester.dir, "Kurs", None)
+            .unwrap();
+        let note = workspace.create_lecture(&course.dir, "Notiz").unwrap();
+
+        workspace.delete_entry(&course.dir).unwrap();
+        assert!(!workspace.abs(&course.dir).unwrap().exists());
+
+        let items = workspace.list_trash().unwrap();
+        assert_eq!(items.len(), 1);
+        workspace.restore_trash(&items[0].id).unwrap();
+        assert!(workspace.abs(&note.path).unwrap().is_file());
+        assert!(workspace.list_trash().unwrap().is_empty());
+
+        workspace.delete_entry(&course.dir).unwrap();
+        let items = workspace.list_trash().unwrap();
+        workspace.purge_trash(&items[0].id).unwrap();
+        assert!(workspace.list_trash().unwrap().is_empty());
+        assert!(!workspace.abs(&course.dir).unwrap().exists());
+    }
+
+    #[test]
+    fn lists_and_restores_backups() {
+        let (_directory, workspace) = setup();
+        let program = workspace
+            .create_program("Test", "bachelor", Some(2026), None)
+            .unwrap();
+        let semester = workspace
+            .create_semester(&program.dir, "wise", 2026, None)
+            .unwrap();
+        let course = workspace
+            .create_course(&semester.dir, "Kurs", None)
+            .unwrap();
+        let note = workspace.create_lecture(&course.dir, "Notiz").unwrap();
+
+        workspace
+            .save_note(&note.path, "Notiz", "Version eins", Vec::new(), None)
+            .unwrap();
+        workspace
+            .save_note(&note.path, "Notiz", "Version zwei", Vec::new(), None)
+            .unwrap();
+
+        let backups = workspace.list_backups(20).unwrap();
+        let backup = backups
+            .iter()
+            .find(|entry| entry.original_path == note.path)
+            .expect("backup for note");
+        assert!(backup.size > 0);
+
+        workspace.restore_backup(&backup.id).unwrap();
+        let restored = workspace.read_note(&note.path).unwrap();
+        assert_eq!(restored.body.trim_end(), "Version eins");
+    }
+
+    #[test]
+    fn exports_and_restores_the_whole_workspace() {
+        let (directory, workspace) = setup();
+        let program = workspace
+            .create_program("Test", "bachelor", Some(2026), None)
+            .unwrap();
+        let semester = workspace
+            .create_semester(&program.dir, "wise", 2026, None)
+            .unwrap();
+        let course = workspace
+            .create_course(&semester.dir, "Kurs", None)
+            .unwrap();
+        let note = workspace.create_lecture(&course.dir, "Notiz").unwrap();
+        workspace
+            .save_note(&note.path, "Notiz", "Inhalt", Vec::new(), None)
+            .unwrap();
+
+        let archive = directory.path().join("workspace.openstudy.zip");
+        workspace
+            .export_workspace(archive.to_str().unwrap())
+            .unwrap();
+        assert!(archive.is_file());
+
+        let target_root = tempdir().unwrap();
+        let target = target_root.path().join("restored");
+        workspace
+            .restore_workspace(archive.to_str().unwrap(), target.to_str().unwrap())
+            .unwrap();
+
+        let restored = Workspace::open(target).unwrap();
+        let info = restored.scan().unwrap();
+        assert_eq!(info.note_count, 1);
+        assert_eq!(info.programs.len(), 1);
+        assert_eq!(info.programs[0].semesters.len(), 1);
+        assert_eq!(info.programs[0].semesters[0].courses.len(), 1);
+    }
+
+    #[test]
+    fn updates_and_orders_courses_and_notebooks() {
+        let (_directory, workspace) = setup();
+        let program = workspace
+            .create_program("Test", "bachelor", Some(2026), None)
+            .unwrap();
+        let semester = workspace
+            .create_semester(&program.dir, "wise", 2026, None)
+            .unwrap();
+        let first = workspace
+            .create_course(&semester.dir, "Erster Kurs", None)
+            .unwrap();
+        let second = workspace
+            .create_course(&semester.dir, "Zweiter Kurs", None)
+            .unwrap();
+
+        workspace
+            .update_course(
+                &first.dir,
+                "Umbenannt",
+                Some("Prof. Test".to_string()),
+                Some(6),
+                Some("#123456".to_string()),
+            )
+            .unwrap();
+
+        workspace
+            .reorder_courses(&semester.dir, vec![second.dir.clone(), first.dir.clone()])
+            .unwrap();
+
+        let info = workspace.scan().unwrap();
+        let courses = &info.programs[0].semesters[0].courses;
+        assert_eq!(courses[0].title, "Zweiter Kurs");
+        assert_eq!(courses[1].title, "Umbenannt");
+        assert_eq!(courses[1].order, 1);
+
+        let notebook = workspace.create_notebook("Alltag").unwrap();
+        workspace
+            .update_notebook(&notebook.dir, "Alltag & Ideen", None)
+            .unwrap();
+        let info = workspace.scan().unwrap();
+        assert_eq!(info.notebooks[0].title, "Alltag & Ideen");
+
+        let lecture_a = workspace
+            .create_lecture(&first.dir, "Erste Vorlesung")
+            .unwrap();
+        let lecture_b = workspace
+            .create_lecture(&first.dir, "Zweite Vorlesung")
+            .unwrap();
+        let lecture_b_dir = Path::new(&lecture_b.path)
+            .parent()
+            .unwrap()
+            .to_string_lossy()
+            .to_string();
+        let lecture_a_dir = Path::new(&lecture_a.path)
+            .parent()
+            .unwrap()
+            .to_string_lossy()
+            .to_string();
+
+        workspace
+            .reorder_lectures(&first.dir, vec![lecture_b_dir, lecture_a_dir])
+            .unwrap();
+
+        let info = workspace.scan().unwrap();
+        let course = info.programs[0].semesters[0]
+            .courses
+            .iter()
+            .find(|course| course.dir == first.dir)
+            .unwrap();
+        assert_eq!(course.lectures[0].title, "Zweite Vorlesung");
+    }
+
+    #[test]
     fn rejects_paths_outside_the_workspace() {
         let (_directory, workspace) = setup();
         assert!(workspace.read_note("../notiz.md").is_err());
@@ -3122,7 +4016,13 @@ mod tests {
         assert_eq!(info.notebooks[0].notes.len(), 1);
         assert_eq!(info.notebooks[0].notes[0].title, "Einkaufsliste");
 
-        let hits = index::search(&workspace.index_db(), "Milch", 10).unwrap();
+        let hits = index::search(
+            &workspace.index_db(),
+            "Milch",
+            10,
+            &SearchFilters::default(),
+        )
+        .unwrap();
         assert_eq!(hits.len(), 1);
 
         let daily = workspace.create_daily_note(&notebook.dir).unwrap();

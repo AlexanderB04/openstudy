@@ -13,6 +13,7 @@ Jede Phase ist für sich benutzbar. Statt Monaten ohne Ergebnis gibt es nach jed
 | 1.0 | 5 | Feinschliff | fertig |
 | 1.1 | 5.5 | Studiengänge & Sortierung | fertig |
 | 1.2 | 5.6 | Bearbeiten & Löschen | fertig |
+| 1.3 | 6 | Daten & Ordnung | fertig |
 
 ## Phase 0 – Fundament (0.1) · fertig
 
@@ -130,6 +131,16 @@ Jede Phase ist für sich benutzbar. Statt Monaten ohne Ergebnis gibt es nach jed
 - [x] Löschen mit Bestätigung und Papierkorb
 - [x] Aktions-Icons in der Sidebar
 - [x] Tests: Update und Löschen
+
+## Daten & Ordnung (1.3) · fertig
+
+- [x] Papierkorb-Index mit Wiederherstellen und endgültigem Löschen
+- [x] Sichtbare Sicherungen mit Wiederherstellung und 20 pro Datei
+- [x] Workspace-Backup als ZIP und Wiederherstellung in einen neuen Ordner
+- [x] Suche mit Tags und Filtern nach Studiengang, Semester und Kurs
+- [x] Kurse und Notizbücher bearbeiten
+- [x] Kurse und Vorlesungen per Drag & Drop und Dialog sortieren
+- [x] Tests: Papierkorb, Backups, Restore, Filter, Sortierung
 
 ## Bekannte Nacharbeiten
 

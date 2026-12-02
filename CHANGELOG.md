@@ -4,6 +4,25 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [1.3.0] – 2026-12-02
+
+### Hinzugefügt
+
+- Papierkorb mit Index, Wiederherstellen und endgültigem Löschen
+- Sichtbare Sicherungen mit Metadaten und Wiederherstellung
+- Vollständiges Workspace-Backup als ZIP, Wiederherstellung in einen neuen Ordner
+- Suche mit Tags sowie Filtern nach Studiengang, Semester und Kurs
+- Kurse bearbeiten: Titel, Dozent, Credits und Farbe
+- Notizbücher bearbeiten: Titel und Farbe
+- Kurse und Vorlesungen per Drag & Drop und Reihenfolge-Dialog sortieren
+- 27 Rust-Tests inklusive Papierkorb, Backups, Workspace-Restore, Suche und Sortierung
+
+### Geändert
+
+- Backup-Layout mit Index und 20 Sicherungen pro Datei
+- FTS-Index um Tags, Studiengang, Semester, Kurs und Aktualisierungsdatum erweitert
+- Sidebar-Aktionen erscheinen platzsparend beim Hover
+
 ## [1.2.0] – 2026-12-02
 
 ### Hinzugefügt
@@ -101,7 +120,8 @@ Erste vollständige Version mit allen geplanten Phasen.
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/openstudy/openstudy/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/openstudy/openstudy/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/openstudy/openstudy/releases/tag/v1.3.0
 [1.2.0]: https://github.com/openstudy/openstudy/releases/tag/v1.2.0
 [1.1.0]: https://github.com/openstudy/openstudy/releases/tag/v1.1.0
 [1.0.0]: https://github.com/openstudy/openstudy/releases/tag/v1.0.0

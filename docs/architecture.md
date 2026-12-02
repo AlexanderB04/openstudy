@@ -60,6 +60,8 @@ Ein Datei-Watcher meldet Änderungen von außen (Obsidian, VS Code, Git). Betrof
 | `tasks` | Aufgaben aus `aufgaben.md`, Fälligkeiten, Umschalten |
 | `bibliography` | `literatur.json`, manuelle Einträge, BibTeX-Import |
 | `export` | Markdown, PDF, Paket, Import mit Konflikten |
+| `trash` | Papierkorb-Index, Wiederherstellen, endgültig löschen |
+| `backups` | Sicherungsindex, Rotation, Wiederherstellen, Workspace-Export |
 | `watcher` | Dateisystem-Ereignisse, Debounce, Konflikthinweis |
 | `settings` | Datenordner, Themes, Sprache, Backup-Intervall |
 | `git` | Optional: Status, Commit, Pull, Push (Nacharbeit) |

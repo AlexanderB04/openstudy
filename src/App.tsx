@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { BibliographyPage } from "./components/BibliographyPage";
 import { CardsPage } from "./components/CardsPage";
 import { ConfirmDialog } from "./components/ConfirmDialog";
+import { CourseDialog, NotebookDialog } from "./components/CourseDialogs";
 import { CreateDialog } from "./components/CreateDialog";
 import { NotesLanding } from "./components/NotesLanding";
 import { OrderDialog } from "./components/OrderDialog";
@@ -21,7 +22,7 @@ import { TopBar } from "./components/TopBar";
 import { Welcome } from "./components/Welcome";
 import { useWorkspace } from "./hooks/useWorkspace";
 import { loadAppInfo, type AppInfo } from "./lib/appInfo";
-import type { ProgramNode, SemesterNode, WorkspaceInfo } from "./lib/api";
+import type { CourseNode, NotebookNode, ProgramNode, SemesterNode, WorkspaceInfo } from "./lib/api";
 import type { CreateTarget, SidebarTarget } from "./lib/createTargets";
 import type { NoteTarget } from "./lib/links";
 import {
@@ -105,6 +106,8 @@ export default function App() {
     program: ProgramNode;
     semester: SemesterNode;
   } | null>(null);
+  const [editCourse, setEditCourse] = useState<CourseNode | null>(null);
+  const [editNotebook, setEditNotebook] = useState<NotebookNode | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{
     path: string;
     title: string;
@@ -274,6 +277,36 @@ export default function App() {
     setEditSemester(null);
   }
 
+  async function handleUpdateCourse(data: {
+    title: string;
+    lecturer: string | null;
+    credits: number | null;
+    color: string | null;
+  }) {
+    if (!editCourse) return;
+    await workspace.updateCourse(
+      editCourse.dir,
+      data.title,
+      data.lecturer,
+      data.credits,
+      data.color,
+    );
+    setEditCourse(null);
+  }
+
+  async function handleUpdateNotebook(data: {
+    title: string;
+    color: string | null;
+  }) {
+    if (!editNotebook) return;
+    await workspace.updateNotebook(
+      editNotebook.dir,
+      data.title,
+      data.color,
+    );
+    setEditNotebook(null);
+  }
+
   async function handleDailyNote(notebookDir: string) {
     const note = await workspace.createDailyNote(notebookDir);
     setSelectedPath(note.path);
@@ -390,6 +423,14 @@ export default function App() {
         onReorderSemesters={(programDir, dirs) =>
           void workspace.reorderSemesters(programDir, dirs)
         }
+        onReorderCourses={(semesterDir, dirs) =>
+          void workspace.reorderCourses(semesterDir, dirs)
+        }
+        onReorderLectures={(courseDir, dirs) =>
+          void workspace.reorderLectures(courseDir, dirs)
+        }
+        onEditCourse={setEditCourse}
+        onEditNotebook={setEditNotebook}
         onManageOrder={() => setOrderOpen(true)}
         onEditProgram={setEditProgram}
         onEditSemester={(program, semester) =>
@@ -421,9 +462,11 @@ export default function App() {
 
       {searchOpen && (
         <SearchDialog
+          info={workspace.info}
           onClose={() => setSearchOpen(false)}
           onOpenNote={openNote}
           search={workspace.search}
+          loadTags={workspace.listTags}
         />
       )}
 
@@ -468,6 +511,22 @@ export default function App() {
           initial={editSemester.semester}
           onClose={() => setEditSemester(null)}
           onSubmit={handleUpdateSemester}
+        />
+      )}
+
+      {editCourse && (
+        <CourseDialog
+          initial={editCourse}
+          onClose={() => setEditCourse(null)}
+          onSubmit={handleUpdateCourse}
+        />
+      )}
+
+      {editNotebook && (
+        <NotebookDialog
+          initial={editNotebook}
+          onClose={() => setEditNotebook(null)}
+          onSubmit={handleUpdateNotebook}
         />
       )}
 

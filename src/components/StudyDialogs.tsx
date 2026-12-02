@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { ProgramNode, SemesterNode } from "../lib/api";
+import type {
+  ProgramNode,
+  SemesterNode,
+} from "../lib/api";
 import { Modal } from "./Modal";
 
 const INPUT =

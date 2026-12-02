@@ -5,6 +5,7 @@ export type LectureNode = {
   title: string;
   slug: string;
   notePath: string;
+  order: number;
   updated: string | null;
 };
 
@@ -12,6 +13,10 @@ export type CourseNode = {
   dir: string;
   title: string;
   slug: string;
+  lecturer: string | null;
+  credits: number | null;
+  color: string | null;
+  order: number;
   lectures: LectureNode[];
 };
 
@@ -49,6 +54,8 @@ export type NotebookNode = {
   dir: string;
   title: string;
   slug: string;
+  color: string;
+  order: number;
   notes: NoteSummary[];
 };
 
@@ -89,11 +96,41 @@ export type SearchHit = {
   path: string;
   title: string;
   snippet: string;
+  program: string;
+  semester: string;
+  course: string;
+  tags: string[];
+  updated: string;
 };
 
 export type NoteRef = {
   path: string;
   title: string;
+};
+
+export type TrashItem = {
+  id: string;
+  originalPath: string;
+  name: string;
+  kind: string;
+  deletedAt: string;
+  legacy: boolean;
+};
+
+export type BackupEntry = {
+  id: string;
+  originalPath: string;
+  name: string;
+  createdAt: string;
+  reason: string;
+  size: number;
+};
+
+export type SearchFilters = {
+  program?: string | null;
+  semester?: string | null;
+  course?: string | null;
+  tag?: string | null;
 };
 
 export type PdfInfo = {
@@ -266,6 +303,34 @@ export const api = {
       number,
     }),
 
+  updateCourse: (
+    courseDir: string,
+    title: string,
+    lecturer: string | null,
+    credits: number | null,
+    color: string | null,
+  ) =>
+    invoke<void>("update_course", {
+      courseDir,
+      title,
+      lecturer,
+      credits,
+      color,
+    }),
+
+  updateNotebook: (
+    notebookDir: string,
+    title: string,
+    color: string | null,
+  ) =>
+    invoke<void>("update_notebook", { notebookDir, title, color }),
+
+  reorderCourses: (semesterDir: string, dirs: string[]) =>
+    invoke<void>("reorder_courses", { semesterDir, dirs }),
+
+  reorderLectures: (courseDir: string, dirs: string[]) =>
+    invoke<void>("reorder_lectures", { courseDir, dirs }),
+
   createCourse: (semesterDir: string, title: string, lecturer?: string) =>
     invoke<CourseNode>("create_course", {
       semesterDir,
@@ -297,8 +362,30 @@ export const api = {
 
   deleteEntry: (path: string) => invoke<void>("delete_entry", { path }),
 
-  searchNotes: (query: string, limit = 20) =>
-    invoke<SearchHit[]>("search_notes", { query, limit }),
+  listTrash: () => invoke<TrashItem[]>("list_trash"),
+
+  restoreTrash: (id: string) => invoke<string>("restore_trash", { id }),
+
+  purgeTrash: (id: string) => invoke<void>("purge_trash", { id }),
+
+  emptyTrash: () => invoke<void>("empty_trash"),
+
+  listBackups: (limit = 50) =>
+    invoke<BackupEntry[]>("list_backups", { limit }),
+
+  restoreBackup: (id: string) =>
+    invoke<string>("restore_backup", { id }),
+
+  exportWorkspace: (target: string) =>
+    invoke<string>("export_workspace", { target }),
+
+  restoreWorkspace: (source: string, target: string) =>
+    invoke<string>("restore_workspace", { source, target }),
+
+  searchNotes: (query: string, limit = 20, filters?: SearchFilters) =>
+    invoke<SearchHit[]>("search_notes", { query, limit, filters: filters ?? null }),
+
+  listTags: () => invoke<string[]>("list_tags"),
 
   backlinks: (path: string) => invoke<NoteRef[]>("backlinks", { path }),
 

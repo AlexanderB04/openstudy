@@ -3,6 +3,7 @@ import {
   api,
   type Note,
   type SaveOutcome,
+  type SearchFilters,
   type SearchHit,
   type WorkspaceInfo,
 } from "../lib/api";
@@ -87,6 +88,44 @@ export function useWorkspace() {
   const reorderSemesters = useCallback(
     async (programDir: string, dirs: string[]) => {
       await api.reorderSemesters(programDir, dirs);
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const reorderCourses = useCallback(
+    async (semesterDir: string, dirs: string[]) => {
+      await api.reorderCourses(semesterDir, dirs);
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const reorderLectures = useCallback(
+    async (courseDir: string, dirs: string[]) => {
+      await api.reorderLectures(courseDir, dirs);
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const updateCourse = useCallback(
+    async (
+      courseDir: string,
+      title: string,
+      lecturer: string | null,
+      credits: number | null,
+      color: string | null,
+    ) => {
+      await api.updateCourse(courseDir, title, lecturer, credits, color);
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const updateNotebook = useCallback(
+    async (notebookDir: string, title: string, color: string | null) => {
+      await api.updateNotebook(notebookDir, title, color);
       await refresh();
     },
     [refresh],
@@ -202,9 +241,12 @@ export function useWorkspace() {
   }, []);
 
   const search = useCallback(
-    (query: string): Promise<SearchHit[]> => api.searchNotes(query),
+    (query: string, filters?: SearchFilters): Promise<SearchHit[]> =>
+      api.searchNotes(query, 20, filters),
     [],
   );
+
+  const listTags = useCallback((): Promise<string[]> => api.listTags(), []);
 
   return {
     info,
@@ -219,6 +261,10 @@ export function useWorkspace() {
     createProgram,
     reorderPrograms,
     reorderSemesters,
+    reorderCourses,
+    reorderLectures,
+    updateCourse,
+    updateNotebook,
     updateProgram,
     updateSemester,
     createCourse,
@@ -230,5 +276,6 @@ export function useWorkspace() {
     deleteEntry,
     changeWorkspace,
     search,
+    listTags,
   };
 }

@@ -64,6 +64,8 @@ pub struct CourseMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
     #[serde(default)]
+    pub order: i64,
+    #[serde(default)]
     pub created: String,
     #[serde(default)]
     pub updated: String,
@@ -89,6 +91,8 @@ pub struct NoteMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lecture: Option<u32>,
     #[serde(default)]
+    pub order: i64,
+    #[serde(default)]
     pub tags: Vec<String>,
     #[serde(default)]
     pub created: String,
@@ -109,6 +113,10 @@ pub struct NotebookMeta {
     pub slug: String,
     #[serde(default = "default_area")]
     pub area: String,
+    #[serde(default)]
+    pub color: String,
+    #[serde(default)]
+    pub order: i64,
     #[serde(default)]
     pub created: String,
     #[serde(default)]
@@ -143,6 +151,8 @@ pub struct NotebookNode {
     pub dir: String,
     pub title: String,
     pub slug: String,
+    pub color: String,
+    pub order: i64,
     pub notes: Vec<NoteSummary>,
 }
 
@@ -175,6 +185,10 @@ pub struct CourseNode {
     pub dir: String,
     pub title: String,
     pub slug: String,
+    pub lecturer: Option<String>,
+    pub credits: Option<u32>,
+    pub color: Option<String>,
+    pub order: i64,
     pub lectures: Vec<LectureNode>,
 }
 
@@ -185,6 +199,7 @@ pub struct LectureNode {
     pub title: String,
     pub slug: String,
     pub note_path: String,
+    pub order: i64,
     pub updated: Option<String>,
 }
 
@@ -207,6 +222,24 @@ pub struct SearchHit {
     pub path: String,
     pub title: String,
     pub snippet: String,
+    pub program: String,
+    pub semester: String,
+    pub course: String,
+    pub tags: Vec<String>,
+    pub updated: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchFilters {
+    #[serde(default)]
+    pub program: Option<String>,
+    #[serde(default)]
+    pub semester: Option<String>,
+    #[serde(default)]
+    pub course: Option<String>,
+    #[serde(default)]
+    pub tag: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -395,4 +428,45 @@ pub struct BibliographyFile {
     pub schema: String,
     #[serde(default)]
     pub entries: Vec<BibliographyEntry>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrashItem {
+    pub id: String,
+    pub original_path: String,
+    pub name: String,
+    pub kind: String,
+    pub deleted_at: String,
+    #[serde(default)]
+    pub legacy: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct TrashIndex {
+    #[serde(default)]
+    pub schema: String,
+    #[serde(default)]
+    pub items: Vec<TrashItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupEntry {
+    pub id: String,
+    pub original_path: String,
+    pub name: String,
+    pub created_at: String,
+    pub reason: String,
+    pub size: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupIndex {
+    #[serde(default)]
+    pub schema: String,
+    #[serde(default)]
+    pub entries: Vec<BackupEntry>,
 }

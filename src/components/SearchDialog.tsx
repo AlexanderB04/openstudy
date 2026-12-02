@@ -2,12 +2,18 @@ import { Loader2, Search } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { SearchHit } from "../lib/api";
+import type {
+  SearchFilters,
+  SearchHit,
+  WorkspaceInfo,
+} from "../lib/api";
 
 type SearchDialogProps = {
+  info: WorkspaceInfo | null;
   onClose: () => void;
   onOpenNote: (path: string) => void;
-  search: (query: string) => Promise<SearchHit[]>;
+  search: (query: string, filters?: SearchFilters) => Promise<SearchHit[]>;
+  loadTags: () => Promise<string[]>;
 };
 
 function escapeRegExp(value: string): string {
@@ -41,13 +47,44 @@ function highlight(text: string, query: string): ReactNode {
   );
 }
 
-export function SearchDialog({ onClose, onOpenNote, search }: SearchDialogProps) {
+export function SearchDialog({
+  info,
+  onClose,
+  onOpenNote,
+  search,
+  loadTags,
+}: SearchDialogProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchHit[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState(0);
+  const [program, setProgram] = useState("");
+  const [semester, setSemester] = useState("");
+  const [course, setCourse] = useState("");
+  const [tag, setTag] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
+
+  useEffect(() => {
+    let activeRequest = true;
+    void loadTags()
+      .then((values) => {
+        if (activeRequest) setTags(values);
+      })
+      .catch(() => {});
+    return () => {
+      activeRequest = false;
+    };
+  }, [loadTags]);
+
+  const programs = info?.programs ?? [];
+  const semesters = program
+    ? (programs.find((entry) => entry.slug === program)?.semesters ?? [])
+    : (programs.flatMap((entry) => entry.semesters) ?? []);
+  const courses = semester
+    ? (semesters.find((entry) => entry.slug === semester)?.courses ?? [])
+    : semesters.flatMap((entry) => entry.courses);
 
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
@@ -61,7 +98,8 @@ export function SearchDialog({ onClose, onOpenNote, search }: SearchDialogProps)
 
   useEffect(() => {
     const trimmed = query.trim();
-    if (!trimmed) {
+    const hasFilters = Boolean(program || semester || course || tag);
+    if (!trimmed && !hasFilters) {
       setResults([]);
       setLoading(false);
       setError(null);
@@ -72,7 +110,12 @@ export function SearchDialog({ onClose, onOpenNote, search }: SearchDialogProps)
     setLoading(true);
 
     const timer = window.setTimeout(() => {
-      void search(trimmed)
+      void search(trimmed, {
+        program: program || null,
+        semester: semester || null,
+        course: course || null,
+        tag: tag || null,
+      })
         .then((hits) => {
           if (cancelled) return;
           setResults(hits);
@@ -95,7 +138,7 @@ export function SearchDialog({ onClose, onOpenNote, search }: SearchDialogProps)
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [query, search]);
+  }, [query, program, semester, course, tag, search]);
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown") {
@@ -112,6 +155,26 @@ export function SearchDialog({ onClose, onOpenNote, search }: SearchDialogProps)
         onClose();
       }
     }
+  }
+
+  const hasActiveFilters = Boolean(program || semester || course || tag);
+
+  function hitContext(hit: SearchHit): string {
+    const programme = info?.programs.find((entry) => entry.slug === hit.program);
+    const semesterEntry = programme?.semesters.find(
+      (entry) => entry.slug === hit.semester,
+    );
+    const courseEntry = semesterEntry?.courses.find(
+      (entry) => entry.slug === hit.course,
+    );
+
+    return [
+      programme?.title ?? hit.program,
+      semesterEntry?.title ?? hit.semester,
+      courseEntry?.title ?? hit.course,
+    ]
+      .filter(Boolean)
+      .join(" › ");
   }
 
   return (
@@ -145,18 +208,81 @@ export function SearchDialog({ onClose, onOpenNote, search }: SearchDialogProps)
           </kbd>
         </div>
 
+        <div className="flex flex-wrap gap-1.5 border-b border-line px-3 py-2">
+          <select
+            value={program}
+            onChange={(event) => {
+              setProgram(event.target.value);
+              setSemester("");
+              setCourse("");
+            }}
+            className="rounded-md border border-line bg-elevated px-2 py-1 text-[10.5px] text-muted outline-none focus:border-accent"
+          >
+            <option value="">{t("search.allPrograms")}</option>
+            {programs.map((entry) => (
+              <option key={entry.dir} value={entry.slug}>
+                {entry.title}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={semester}
+            onChange={(event) => {
+              setSemester(event.target.value);
+              setCourse("");
+            }}
+            className="max-w-[150px] rounded-md border border-line bg-elevated px-2 py-1 text-[10.5px] text-muted outline-none focus:border-accent"
+          >
+            <option value="">{t("search.allSemesters")}</option>
+            {semesters.map((entry) => (
+              <option key={entry.dir} value={entry.slug}>
+                {entry.title}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={course}
+            onChange={(event) => setCourse(event.target.value)}
+            className="max-w-[150px] rounded-md border border-line bg-elevated px-2 py-1 text-[10.5px] text-muted outline-none focus:border-accent"
+          >
+            <option value="">{t("search.allCourses")}</option>
+            {courses.map((entry) => (
+              <option key={entry.dir} value={entry.slug}>
+                {entry.title}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={tag}
+            onChange={(event) => setTag(event.target.value)}
+            className="max-w-[130px] rounded-md border border-line bg-elevated px-2 py-1 text-[10.5px] text-muted outline-none focus:border-accent"
+          >
+            <option value="">{t("search.allTags")}</option>
+            {tags.map((entry) => (
+              <option key={entry} value={entry}>
+                {entry}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className="max-h-[50vh] overflow-y-auto p-2">
           {error ? (
             <p className="px-3 py-6 text-center text-[12.5px] text-warn">
               {t("search.error", { message: error })}
             </p>
-          ) : !query.trim() ? (
+          ) : !query.trim() && !hasActiveFilters ? (
             <p className="px-3 py-6 text-center text-[12.5px] text-muted">
               {t("search.empty")}
             </p>
           ) : !loading && results.length === 0 ? (
             <p className="px-3 py-6 text-center text-[12.5px] text-muted">
-              {t("search.noResults", { query: query.trim() })}
+              {query.trim()
+                ? t("search.noResults", { query: query.trim() })
+                : t("search.noFilterResults")}
             </p>
           ) : (
             <ul className="space-y-0.5">
@@ -179,6 +305,11 @@ export function SearchDialog({ onClose, onOpenNote, search }: SearchDialogProps)
                     <span className="mt-0.5 block truncate text-[11.5px] text-muted">
                       {highlight(hit.snippet, query)}
                     </span>
+                    {(hit.program || hit.semester || hit.course) && (
+                      <span className="mt-0.5 block truncate text-[10px] text-muted">
+                        {hitContext(hit)}
+                      </span>
+                    )}
                   </button>
                 </li>
               ))}

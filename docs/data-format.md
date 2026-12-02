@@ -101,6 +101,7 @@ semester: 2026-WS
 lecturer: Prof. Dr. Beispiel
 credits: 8
 color: "#206A4F"
+order: 1
 created: 2026-11-30T10:00:00+01:00
 updated: 2026-11-30T10:00:00+01:00
 ---
@@ -118,6 +119,7 @@ program: bsc-informatik
 course: lineare-algebra
 semester: wise-2026-27
 lecture: 1
+order: 1
 tags: [definition, klausurrelevant]
 created: 2026-11-30T10:00:00+01:00
 updated: 2026-11-30T10:42:00+01:00
@@ -137,6 +139,7 @@ title: Einkaufsliste
 slug: einkaufsliste
 area: persoenlich
 notebook: alltag
+order: 0
 tags: [alltag]
 created: 2026-11-30T18:00:00+01:00
 updated: 2026-11-30T18:05:00+01:00
@@ -154,6 +157,8 @@ schema: openstudy/notebook@1
 title: Alltag & Ideen
 slug: alltag
 area: persoenlich
+color: "#206A4F"
+order: 1
 created: 2026-11-30T18:00:00+01:00
 updated: 2026-11-30T18:00:00+01:00
 ---
@@ -309,6 +314,23 @@ Beim Import wird zuerst das Manifest geprüft, dann eine Vorschau gezeigt. Konfl
 - **Obsidian:** Notizen lassen sich als Vault öffnen. Relative Markdown-Links funktionieren sofort; Wikilinks folgen später.
 - **VS Code:** reine Markdown-Dateien, keine proprietären Erweiterungen nötig.
 - **Git:** der Datenordner ist ein normales Verzeichnis; `.openstudy/index.sqlite` und Backups gehören in `.gitignore`.
+
+## Papierkorb und Sicherungen
+
+```
+.openstudy/
+├── trash/
+│   ├── index.json
+│   └── 20261202T101500-lineare-algebra/
+└── backups/
+    ├── index.json
+    └── entries/<uuid>.bak
+```
+
+- `trash/index.json`: ursprünglicher Pfad, Name, Typ, Löschzeitpunkt
+- `backups/index.json`: Originalpfad, Zeitpunkt, Grund, Größe
+- Pro Datei bleiben 20 Sicherungen
+- Beide Indizes sind interne Hilfsdateien; die eigentlichen Inhalte bleiben normale Dateien
 
 ## Offene Punkte
 

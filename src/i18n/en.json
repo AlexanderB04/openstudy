@@ -37,6 +37,11 @@
     "dialogPlaceholder": "Type a search term …",
     "empty": "Start typing to search titles and notes.",
     "noResults": "No matches for “{{query}}”.",
+    "noFilterResults": "No matches for these filters.",
+    "allPrograms": "All programmes",
+    "allSemesters": "All semesters",
+    "allCourses": "All courses",
+    "allTags": "All tags",
     "error": "Search failed: {{message}}"
   },
   "sidebar": {
@@ -173,6 +178,15 @@
       "notes_other": "{{count}} notes",
       "hint": "Switching the folder re-reads it and rebuilds the search index. Your existing files stay untouched."
     },
+    "safety": {
+      "title": "Data & safety",
+      "description": "Trash, backups and a complete backup of the data folder.",
+      "export": "Export data folder",
+      "restore": "Restore from backup",
+      "chooseTarget": "Choose target folder for the backup",
+      "exported": "Backup saved: {{path}}",
+      "restored": "Backup restored. The data folder has been switched."
+    },
     "about": {
       "title": "About OpenStudy",
       "description": "Free software under the GPL-3.0 licence.",
@@ -207,10 +221,16 @@
     "invalidYear": "Please enter a valid year.",
     "courseTitle": "New course",
     "courseDescription": "A course belongs to a semester.",
+    "editCourseTitle": "Edit course",
+    "editCourseDescription": "Title, lecturer, credits and colour of the course.",
+    "credits": "Credits",
+    "color": "Colour",
     "lectureTitle": "New lecture",
     "lectureDescription": "A lecture contains one note and later a script.",
     "notebookTitle": "New notebook",
     "notebookDescription": "A notebook collects personal notes on one topic.",
+    "editNotebookTitle": "Edit notebook",
+    "editNotebookDescription": "Title and colour of the notebook.",
     "noteTitle": "New note",
     "noteDescription": "A free note inside the selected notebook.",
     "name": "Title",
@@ -363,6 +383,39 @@
     "suggestions": "Suggestions from the note",
     "create": "Create card"
   },
+  "trash": {
+    "open": "Trash",
+    "title": "Trash",
+    "description": "Deleted notes, courses and semesters – until you remove them permanently.",
+    "empty": "The trash is empty.",
+    "count": "Entries: {{value}}",
+    "restore": "Restore",
+    "purge": "Delete permanently",
+    "emptyAll": "Empty trash",
+    "confirmEmpty": "Really delete everything permanently?",
+    "legacy": "old version",
+    "kind": {
+      "note": "Note",
+      "lecture": "Lecture",
+      "course": "Course",
+      "semester": "Semester",
+      "program": "Degree programme",
+      "notebook": "Notebook",
+      "entry": "Entry",
+      "file": "File",
+      "folder": "Folder",
+      "ordner": "Folder",
+      "datei": "File"
+    }
+  },
+  "backups": {
+    "open": "Backups",
+    "title": "Backups",
+    "description": "Automatic backups of your files.",
+    "empty": "No backups yet.",
+    "restore": "Restore",
+    "retention": "The last 20 backups per file are kept."
+  },
   "order": {
     "open": "Edit order",
     "title": "Order",
@@ -370,7 +423,12 @@
     "up": "Move up",
     "down": "Move down",
     "save": "Save",
-    "hint": "Dragging in the sidebar works as well."
+    "hint": "Dragging in the sidebar works as well.",
+    "openCourses": "Sort courses",
+    "coursesTitle": "Courses in {{title}}",
+    "coursesDescription": "Sort the courses of this semester.",
+    "lecturesTitle": "Lectures in {{title}}",
+    "lecturesDescription": "Sort the lectures of this course."
   },
   "share": {
     "button": "Share",
@@ -427,7 +485,7 @@
     "open": "Open source"
   },
   "footer": {
-    "phase": "Version 1.1 · Studies & everyday life",
+    "phase": "Version 1.3 · Data & order",
     "madeFor": "For students and everyone who takes notes"
   }
 }

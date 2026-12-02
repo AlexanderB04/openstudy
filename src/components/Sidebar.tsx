@@ -20,10 +20,18 @@ import {
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { ProgramNode, SemesterNode, WorkspaceInfo } from "../lib/api";
+import type {
+  CourseNode,
+  LectureNode,
+  NotebookNode,
+  ProgramNode,
+  SemesterNode,
+  WorkspaceInfo,
+} from "../lib/api";
 import type { SidebarTarget } from "../lib/createTargets";
 import type { View } from "../lib/views";
 import { Logo } from "./Logo";
+import { OrderListDialog } from "./OrderDialog";
 type SidebarProps = {
   view: View;
   info: WorkspaceInfo | null;
@@ -40,6 +48,10 @@ type SidebarProps = {
   onManageOrder: () => void;
   onEditProgram: (program: ProgramNode) => void;
   onEditSemester: (program: ProgramNode, semester: SemesterNode) => void;
+  onEditCourse: (course: CourseNode) => void;
+  onEditNotebook: (notebook: NotebookNode) => void;
+  onReorderCourses: (semesterDir: string, dirs: string[]) => void;
+  onReorderLectures: (courseDir: string, dirs: string[]) => void;
 };
 
 const NAV_ITEMS: { view: View; icon: typeof NotebookPen; labelKey: string }[] =
@@ -152,14 +164,22 @@ export function Sidebar({
   onManageOrder,
   onEditProgram,
   onEditSemester,
+  onEditCourse,
+  onEditNotebook,
+  onReorderCourses,
+  onReorderLectures,
 }: SidebarProps) {
   const { t } = useTranslation();
   const [dragging, setDragging] = useState<
     | { kind: "program"; dir: string }
     | { kind: "semester"; dir: string; programDir: string }
+    | { kind: "course"; dir: string; semesterDir: string }
+    | { kind: "lecture"; dir: string; courseDir: string }
     | null
   >(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [orderCourses, setOrderCourses] = useState<SemesterNode | null>(null);
+  const [orderLectures, setOrderLectures] = useState<CourseNode | null>(null);
 
   function moveProgram(targetDir: string) {
     if (!dragging || dragging.kind !== "program" || !info) return;
@@ -173,8 +193,67 @@ export function Sidebar({
     onReorderPrograms(dirs);
   }
 
-  function moveSemester(programDir: string, targetDir: string) {
+  function moveCourse(semesterDir: string, targetDir: string) {
     if (
+      !dragging ||
+      dragging.kind !== "course" ||
+      dragging.semesterDir !== semesterDir ||
+      !info
+    ) {
+      return;
+    }
+
+    let courses: CourseNode[] = [];
+    for (const program of info.programs) {
+      const semester = program.semesters.find((entry) => entry.dir === semesterDir);
+      if (semester) {
+        courses = semester.courses;
+        break;
+      }
+    }
+
+    const dirs = courses
+      .map((course) => course.dir)
+      .filter((dir) => dir !== dragging.dir);
+    const index = dirs.indexOf(targetDir);
+    dirs.splice(index < 0 ? dirs.length : index, 0, dragging.dir);
+    setDragging(null);
+    setDropTarget(null);
+    onReorderCourses(semesterDir, dirs);
+  }
+
+  function moveLecture(courseDir: string, targetDir: string) {
+    if (
+      !dragging ||
+      dragging.kind !== "lecture" ||
+      dragging.courseDir !== courseDir ||
+      !info
+    ) {
+      return;
+    }
+
+    let lectures: LectureNode[] = [];
+    for (const program of info.programs) {
+      for (const semester of program.semesters) {
+        const course = semester.courses.find((entry) => entry.dir === courseDir);
+        if (course) {
+          lectures = course.lectures;
+          break;
+        }
+      }
+    }
+
+    const dirs = lectures
+      .map((lecture) => lecture.dir)
+      .filter((dir) => dir !== dragging.dir);
+    const index = dirs.indexOf(targetDir);
+    dirs.splice(index < 0 ? dirs.length : index, 0, dragging.dir);
+    setDragging(null);
+    setDropTarget(null);
+    onReorderLectures(courseDir, dirs);
+  }
+
+  function moveSemester(programDir: string, targetDir: string) {    if (
       !dragging ||
       dragging.kind !== "semester" ||
       dragging.programDir !== programDir ||
@@ -329,7 +408,7 @@ export function Sidebar({
                   </IconAction>
                   <IconAction
                     label={t("sidebar.edit")}
-                    className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+                    className="hidden group-hover:flex group-focus-within:flex"
                     onClick={() => onEditProgram(program)}
                   >
                     <Pencil size={12} />
@@ -337,7 +416,7 @@ export function Sidebar({
                   <IconAction
                     label={t("sidebar.delete")}
                     danger
-                    className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+                    className="hidden group-hover:flex group-focus-within:flex"
                     onClick={() =>
                       onDelete({ path: program.dir, title: program.title })
                     }
@@ -425,8 +504,15 @@ export function Sidebar({
                             <Plus size={12} />
                           </IconAction>
                           <IconAction
+                            label={t("order.openCourses")}
+                            className="hidden group-hover/semester:flex group-focus-within/semester:flex"
+                            onClick={() => setOrderCourses(semester)}
+                          >
+                            <ArrowUpDown size={11} />
+                          </IconAction>
+                          <IconAction
                             label={t("sidebar.edit")}
-                            className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/semester:opacity-100"
+                            className="hidden group-hover/semester:flex group-focus-within/semester:flex"
                             onClick={() => onEditSemester(program, semester)}
                           >
                             <Pencil size={11} />
@@ -434,7 +520,7 @@ export function Sidebar({
                           <IconAction
                             label={t("sidebar.delete")}
                             danger
-                            className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/semester:opacity-100"
+                            className="hidden group-hover/semester:flex group-focus-within/semester:flex"
                             onClick={() =>
                               onDelete({
                                 path: semester.dir,
@@ -449,7 +535,52 @@ export function Sidebar({
                         <div className="ml-1 space-y-0.5 border-l border-line pl-2">
                           {semester.courses.map((course) => (
                             <div key={course.dir} className="mt-1">
-                              <div className="group/course flex items-center gap-1.5 rounded-md px-1 py-1">
+                              <div
+                                draggable
+                                onDragStart={(event) => {
+                                  event.stopPropagation();
+                                  event.dataTransfer.effectAllowed = "move";
+                                  setDragging({
+                                    kind: "course",
+                                    dir: course.dir,
+                                    semesterDir: semester.dir,
+                                  });
+                                }}
+                                onDragOver={(event) => {
+                                  if (
+                                    dragging?.kind === "course" &&
+                                    dragging.semesterDir === semester.dir &&
+                                    dragging.dir !== course.dir
+                                  ) {
+                                    event.preventDefault();
+                                    setDropTarget(course.dir);
+                                  }
+                                }}
+                                onDragLeave={() => setDropTarget(null)}
+                                onDrop={(event) => {
+                                  event.preventDefault();
+                                  event.stopPropagation();
+                                  moveCourse(semester.dir, course.dir);
+                                }}
+                                onDragEnd={() => {
+                                  setDragging(null);
+                                  setDropTarget(null);
+                                }}
+                                className={`group/course flex items-center gap-1 rounded-md px-1 py-1 ${
+                                  dragging?.kind === "course" &&
+                                  dragging.dir === course.dir
+                                    ? "opacity-50"
+                                    : ""
+                                } ${
+                                  dropTarget === course.dir
+                                    ? "border-t-2 border-accent"
+                                    : ""
+                                }`}
+                              >
+                                <GripVertical
+                                  size={11}
+                                  className="shrink-0 text-muted/60"
+                                />
                                 <BookOpen
                                   size={13}
                                   className="shrink-0 text-muted"
@@ -470,9 +601,23 @@ export function Sidebar({
                                   <Plus size={12} />
                                 </IconAction>
                                 <IconAction
+                                  label={t("order.openLectures")}
+                                  className="hidden group-hover/course:flex group-focus-within/course:flex"
+                                  onClick={() => setOrderLectures(course)}
+                                >
+                                  <ArrowUpDown size={11} />
+                                </IconAction>
+                                <IconAction
+                                  label={t("sidebar.edit")}
+                                  className="hidden group-hover/course:flex group-focus-within/course:flex"
+                                  onClick={() => onEditCourse(course)}
+                                >
+                                  <Pencil size={11} />
+                                </IconAction>
+                                <IconAction
                                   label={t("sidebar.delete")}
                                   danger
-                                  className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/course:opacity-100"
+                                  className="hidden group-hover/course:flex group-focus-within/course:flex"
                                   onClick={() =>
                                     onDelete({
                                       path: course.dir,
@@ -496,12 +641,56 @@ export function Sidebar({
                                     return (
                                       <div
                                         key={lecture.dir}
+                                        draggable
+                                        onDragStart={(event) => {
+                                          event.stopPropagation();
+                                          event.dataTransfer.effectAllowed =
+                                            "move";
+                                          setDragging({
+                                            kind: "lecture",
+                                            dir: lecture.dir,
+                                            courseDir: course.dir,
+                                          });
+                                        }}
+                                        onDragOver={(event) => {
+                                          if (
+                                            dragging?.kind === "lecture" &&
+                                            dragging.courseDir === course.dir &&
+                                            dragging.dir !== lecture.dir
+                                          ) {
+                                            event.preventDefault();
+                                            setDropTarget(lecture.dir);
+                                          }
+                                        }}
+                                        onDragLeave={() => setDropTarget(null)}
+                                        onDrop={(event) => {
+                                          event.preventDefault();
+                                          event.stopPropagation();
+                                          moveLecture(course.dir, lecture.dir);
+                                        }}
+                                        onDragEnd={() => {
+                                          setDragging(null);
+                                          setDropTarget(null);
+                                        }}
                                         className={`group/lecture flex items-center gap-0.5 rounded-md ${
                                           active
                                             ? "bg-accent-soft"
                                             : "hover:bg-elevated"
+                                        } ${
+                                          dragging?.kind === "lecture" &&
+                                          dragging.dir === lecture.dir
+                                            ? "opacity-50"
+                                            : ""
+                                        } ${
+                                          dropTarget === lecture.dir
+                                            ? "border-t-2 border-accent"
+                                            : ""
                                         }`}
                                       >
+                                        <GripVertical
+                                          size={9}
+                                          className="ml-1 shrink-0 text-muted/50"
+                                        />
                                         <button
                                           type="button"
                                           onClick={() =>
@@ -533,7 +722,7 @@ export function Sidebar({
                                         <IconAction
                                           label={t("sidebar.delete")}
                                           danger
-                                          className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/lecture:opacity-100"
+                                          className="hidden group-hover/lecture:flex group-focus-within/lecture:flex"
                                           onClick={() =>
                                             onDelete({
                                               path: lecture.dir,
@@ -600,7 +789,7 @@ export function Sidebar({
                   </span>
                   <IconAction
                     label={t("sidebar.today")}
-                    className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/notebook:opacity-100"
+                    className="hidden group-hover/notebook:flex group-focus-within/notebook:flex"
                     onClick={() => onDailyNote(notebook.dir)}
                   >
                     <CalendarDays size={12} />
@@ -618,9 +807,16 @@ export function Sidebar({
                     <Plus size={12} />
                   </IconAction>
                   <IconAction
+                    label={t("sidebar.edit")}
+                    className="hidden group-hover/notebook:flex group-focus-within/notebook:flex"
+                    onClick={() => onEditNotebook(notebook)}
+                  >
+                    <Pencil size={12} />
+                  </IconAction>
+                  <IconAction
                     label={t("sidebar.delete")}
                     danger
-                    className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/notebook:opacity-100"
+                    className="hidden group-hover/notebook:flex group-focus-within/notebook:flex"
                     onClick={() =>
                       onDelete({ path: notebook.dir, title: notebook.title })
                     }
@@ -669,7 +865,7 @@ export function Sidebar({
                           <IconAction
                             label={t("sidebar.delete")}
                             danger
-                            className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/note:opacity-100"
+                            className="hidden group-hover/note:flex group-focus-within/note:flex"
                             onClick={() =>
                               onDelete({ path: note.path, title: note.title })
                             }
@@ -721,6 +917,36 @@ export function Sidebar({
           <span className="truncate">{t("footer.phase")}</span>
         </div>
       </div>
+
+      {orderCourses && (
+        <OrderListDialog
+          title={t("order.coursesTitle", { title: orderCourses.title })}
+          description={t("order.coursesDescription")}
+          items={orderCourses.courses.map((course) => ({
+            dir: course.dir,
+            title: course.title,
+          }))}
+          onClose={() => setOrderCourses(null)}
+          onSave={async (dirs) => {
+            onReorderCourses(orderCourses.dir, dirs);
+          }}
+        />
+      )}
+
+      {orderLectures && (
+        <OrderListDialog
+          title={t("order.lecturesTitle", { title: orderLectures.title })}
+          description={t("order.lecturesDescription")}
+          items={orderLectures.lectures.map((lecture) => ({
+            dir: lecture.dir,
+            title: lecture.title,
+          }))}
+          onClose={() => setOrderLectures(null)}
+          onSave={async (dirs) => {
+            onReorderLectures(orderLectures.dir, dirs);
+          }}
+        />
+      )}
     </aside>
   );
 }

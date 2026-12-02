@@ -1,11 +1,12 @@
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::{Component, Path, PathBuf};
 
-use rusqlite::{Connection, params};
+use rusqlite::types::Value;
+use rusqlite::{Connection, params, params_from_iter};
 use walkdir::WalkDir;
 
 use crate::frontmatter;
-use crate::model::{NoteRef, SearchHit};
+use crate::model::{NoteMeta, NoteRef, SearchFilters, SearchHit};
 
 /// Opens the search index and makes sure the FTS5 table exists.
 pub fn open(db_path: &Path) -> Result<Connection, String> {
@@ -17,6 +18,16 @@ pub fn open(db_path: &Path) -> Result<Connection, String> {
     let connection = Connection::open(db_path)
         .map_err(|error| format!("Index konnte nicht geöffnet werden: {error}"))?;
 
+    let version: i64 = connection
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .unwrap_or(0);
+
+    if version < 2 {
+        connection
+            .execute_batch("DROP TABLE IF EXISTS notes_fts;")
+            .map_err(|error| format!("Alter Suchindex konnte nicht ersetzt werden: {error}"))?;
+    }
+
     connection
         .execute_batch(
             "PRAGMA journal_mode = WAL;
@@ -24,6 +35,11 @@ pub fn open(db_path: &Path) -> Result<Connection, String> {
                  path UNINDEXED,
                  title,
                  body,
+                 tags,
+                 program UNINDEXED,
+                 semester UNINDEXED,
+                 course UNINDEXED,
+                 updated UNINDEXED,
                  tokenize = 'unicode61 remove_diacritics 2'
              );
              CREATE TABLE IF NOT EXISTS links (
@@ -31,7 +47,8 @@ pub fn open(db_path: &Path) -> Result<Connection, String> {
                  target TEXT NOT NULL,
                  PRIMARY KEY (source, target)
              );
-             CREATE INDEX IF NOT EXISTS links_target ON links (target);",
+             CREATE INDEX IF NOT EXISTS links_target ON links (target);
+             PRAGMA user_version = 2;",
         )
         .map_err(|error| format!("Suchindex konnte nicht angelegt werden: {error}"))?;
 
@@ -81,13 +98,72 @@ pub fn rebuild(db_path: &Path, root: &Path) -> Result<usize, String> {
 
         let content = std::fs::read_to_string(path).unwrap_or_default();
         let (yaml, body) = frontmatter::split(&content).unwrap_or_default();
-        let title = title_from_yaml(&yaml).unwrap_or_else(|| fallback_title(path));
+        let meta: Option<NoteMeta> = serde_yaml_ng::from_str(&yaml).ok();
+
+        let title = meta
+            .as_ref()
+            .map(|value| value.title.clone())
+            .filter(|value| !value.trim().is_empty())
+            .or_else(|| title_from_yaml(&yaml))
+            .unwrap_or_else(|| fallback_title(path));
+        let tags = meta
+            .as_ref()
+            .map(|value| value.tags.clone())
+            .unwrap_or_default();
+        let updated = meta
+            .as_ref()
+            .map(|value| value.updated.clone())
+            .unwrap_or_default();
+
+        let parts: Vec<&str> = relative.split('/').collect();
+        let program = meta
+            .as_ref()
+            .map(|value| value.program.clone())
+            .filter(|value| !value.is_empty())
+            .or_else(|| {
+                if parts.first() == Some(&"studium") {
+                    parts.get(1).map(|value| value.to_string())
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_default();
+        let semester = meta
+            .as_ref()
+            .map(|value| value.semester.clone())
+            .filter(|value| !value.is_empty())
+            .or_else(|| {
+                if parts.first() == Some(&"studium") {
+                    parts.get(2).map(|value| value.to_string())
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_default();
+        let course = meta
+            .as_ref()
+            .map(|value| value.course.clone())
+            .filter(|value| !value.is_empty())
+            .or_else(|| {
+                if parts.first() == Some(&"studium") {
+                    parts.get(3).map(|value| value.to_string())
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_default();
+
         let plain = plain_text(&body);
+        let tag_text = tags_to_index(&tags);
 
         transaction
             .execute(
-                "INSERT INTO notes_fts (path, title, body) VALUES (?1, ?2, ?3)",
-                params![relative, title, plain],
+                "INSERT INTO notes_fts
+                 (path, title, body, tags, program, semester, course, updated)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![
+                    relative, title, plain, tag_text, program, semester, course, updated
+                ],
             )
             .map_err(|error| format!("Indexeintrag konnte nicht geschrieben werden: {error}"))?;
 
@@ -122,6 +198,11 @@ pub fn upsert_note(
     relative_path: &str,
     title: &str,
     body: &str,
+    tags: &[String],
+    program: &str,
+    semester: &str,
+    course: &str,
+    updated: &str,
 ) -> Result<(), String> {
     let connection = open(db_path)?;
 
@@ -131,8 +212,19 @@ pub fn upsert_note(
 
     connection
         .execute(
-            "INSERT INTO notes_fts (path, title, body) VALUES (?1, ?2, ?3)",
-            params![relative_path, title, plain_text(body)],
+            "INSERT INTO notes_fts
+             (path, title, body, tags, program, semester, course, updated)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                relative_path,
+                title,
+                plain_text(body),
+                tags_to_index(tags),
+                program,
+                semester,
+                course,
+                updated
+            ],
         )
         .map_err(|error| format!("Indexeintrag konnte nicht geschrieben werden: {error}"))?;
 
@@ -192,30 +284,99 @@ pub fn backlinks(db_path: &Path, relative_path: &str) -> Result<Vec<NoteRef>, St
     Ok(refs)
 }
 
-pub fn search(db_path: &Path, query: &str, limit: usize) -> Result<Vec<SearchHit>, String> {
-    let expression = match_expression(query);
-    if expression.is_empty() {
+pub fn search(
+    db_path: &Path,
+    query: &str,
+    limit: usize,
+    filters: &SearchFilters,
+) -> Result<Vec<SearchHit>, String> {
+    let has_query = !query.trim().is_empty();
+    let expression = if has_query {
+        match_expression(query)
+    } else {
+        String::new()
+    };
+
+    let mut clauses: Vec<String> = Vec::new();
+    let mut values: Vec<Value> = Vec::new();
+
+    if has_query {
+        if expression.is_empty() {
+            return Ok(Vec::new());
+        }
+        clauses.push("notes_fts MATCH ?".to_string());
+        values.push(Value::Text(expression));
+    }
+
+    for (field, option) in [
+        ("program", &filters.program),
+        ("semester", &filters.semester),
+        ("course", &filters.course),
+    ] {
+        if let Some(value) = option.as_ref().filter(|value| !value.trim().is_empty()) {
+            clauses.push(format!("{field} = ?"));
+            values.push(Value::Text(value.trim().to_string()));
+        }
+    }
+
+    if let Some(tag) = filters
+        .tag
+        .as_ref()
+        .filter(|value| !value.trim().is_empty())
+    {
+        let cleaned: String = tag
+            .chars()
+            .filter(|character| {
+                character.is_alphanumeric() || *character == '-' || *character == '_'
+            })
+            .collect::<String>()
+            .to_lowercase();
+
+        if !cleaned.is_empty() {
+            clauses.push("tags LIKE ?".to_string());
+            values.push(Value::Text(format!("%|{cleaned}|%")));
+        }
+    }
+
+    if clauses.is_empty() {
         return Ok(Vec::new());
     }
 
+    let snippet = if has_query {
+        "snippet(notes_fts, 2, '', '', ' … ', 14)"
+    } else {
+        "substr(body, 1, 160)"
+    };
+    let order = if has_query { "rank" } else { "updated DESC" };
+
+    let sql = format!(
+        "SELECT path, title, {snippet}, tags, program, semester, course, updated
+         FROM notes_fts
+         WHERE {}
+         ORDER BY {order}
+         LIMIT ?",
+        clauses.join(" AND ")
+    );
+
     let limit = limit.clamp(1, 50) as i64;
+    values.push(Value::Integer(limit));
+
     let connection = open(db_path)?;
     let mut statement = connection
-        .prepare(
-            "SELECT path, title, snippet(notes_fts, 2, '', '', ' … ', 14)
-             FROM notes_fts
-             WHERE notes_fts MATCH ?1
-             ORDER BY rank
-             LIMIT ?2",
-        )
+        .prepare(&sql)
         .map_err(|error| format!("Suche konnte nicht vorbereitet werden: {error}"))?;
 
     let rows = statement
-        .query_map(params![expression, limit], |row| {
+        .query_map(params_from_iter(values), |row| {
             Ok(SearchHit {
                 path: row.get(0)?,
                 title: row.get(1)?,
                 snippet: row.get(2)?,
+                tags: tags_from_index(row.get(3)?),
+                program: row.get(4)?,
+                semester: row.get(5)?,
+                course: row.get(6)?,
+                updated: row.get(7)?,
             })
         })
         .map_err(|error| format!("Suche fehlgeschlagen: {error}"))?;
@@ -226,6 +387,27 @@ pub fn search(db_path: &Path, query: &str, limit: usize) -> Result<Vec<SearchHit
     }
 
     Ok(hits)
+}
+
+pub fn list_tags(db_path: &Path) -> Result<Vec<String>, String> {
+    let connection = open(db_path)?;
+    let mut statement = connection
+        .prepare("SELECT tags FROM notes_fts")
+        .map_err(|error| format!("Tags konnten nicht gelesen werden: {error}"))?;
+
+    let rows = statement
+        .query_map([], |row| row.get::<_, String>(0))
+        .map_err(|error| format!("Tags konnten nicht gelesen werden: {error}"))?;
+
+    let mut tags = BTreeSet::new();
+    for row in rows {
+        let value = row.map_err(|error| format!("Tag fehlerhaft: {error}"))?;
+        for tag in tags_from_index(value) {
+            tags.insert(tag);
+        }
+    }
+
+    Ok(tags.into_iter().collect())
 }
 
 fn title_from_yaml(yaml: &str) -> Option<String> {
@@ -242,6 +424,32 @@ fn fallback_title(path: &Path) -> String {
         .and_then(|parent| parent.file_name())
         .map(|name| name.to_string_lossy().to_string())
         .unwrap_or_else(|| "Notiz".to_string())
+}
+
+fn tags_to_index(tags: &[String]) -> String {
+    let mut values: Vec<String> = tags
+        .iter()
+        .map(|tag| tag.trim().to_lowercase())
+        .filter(|tag| !tag.is_empty())
+        .collect();
+
+    values.sort();
+    values.dedup();
+
+    if values.is_empty() {
+        String::new()
+    } else {
+        format!("|{}|", values.join("|"))
+    }
+}
+
+fn tags_from_index(value: String) -> Vec<String> {
+    value
+        .trim_matches('|')
+        .split('|')
+        .filter(|tag| !tag.is_empty())
+        .map(|tag| tag.to_string())
+        .collect()
 }
 
 /// Removes the most common Markdown markers so search snippets read naturally.
@@ -353,20 +561,38 @@ mod tests {
     use super::*;
     use tempfile::tempdir;
 
+    fn insert_note(db: &Path, path: &str, title: &str, body: &str) {
+        upsert_note(
+            db,
+            path,
+            title,
+            body,
+            &[],
+            "",
+            "",
+            "",
+            "2026-12-01T00:00:00+01:00",
+        )
+        .unwrap();
+    }
+
+    fn search_default(db: &Path, query: &str) -> Vec<SearchHit> {
+        search(db, query, 10, &SearchFilters::default()).unwrap()
+    }
+
     #[test]
     fn fts5_is_available_and_finds_notes() {
         let directory = tempdir().unwrap();
         let db = directory.path().join(".openstudy/index.sqlite");
 
-        upsert_note(
+        insert_note(
             &db,
             "2026-WS/al/notiz.md",
             "Vektoren und Räume",
             "Ein Vektorraum ist eine Menge mit Addition.",
-        )
-        .unwrap();
+        );
 
-        let hits = search(&db, "Vektorraum", 10).unwrap();
+        let hits = search_default(&db, "Vektorraum");
         assert_eq!(hits.len(), 1);
         assert!(hits[0].snippet.contains("Vektorraum"));
     }
@@ -376,11 +602,74 @@ mod tests {
         let directory = tempdir().unwrap();
         let db = directory.path().join("index.sqlite");
 
-        upsert_note(&db, "a/notiz.md", "Matrizen", "Eine Matrix ist rechteckig.").unwrap();
+        insert_note(&db, "a/notiz.md", "Matrizen", "Eine Matrix ist rechteckig.");
 
-        assert_eq!(search(&db, "Matr", 10).unwrap().len(), 1);
-        assert!(search(&db, "   ", 10).unwrap().is_empty());
-        assert!(search(&db, "***", 10).unwrap().is_empty());
+        assert_eq!(search_default(&db, "Matr").len(), 1);
+        assert!(search_default(&db, "   ").is_empty());
+        assert!(search_default(&db, "***").is_empty());
+    }
+
+    #[test]
+    fn search_filters_by_programme_semester_course_and_tag() {
+        let directory = tempdir().unwrap();
+        let db = directory.path().join("index.sqlite");
+
+        upsert_note(
+            &db,
+            "studium/bsc/wise-2026/course/notiz.md",
+            "Vektoren",
+            "Ein Vektorraum ist eine Menge.",
+            &["definition".to_string(), "klausur".to_string()],
+            "bsc",
+            "wise-2026",
+            "course",
+            "2026-12-01T10:00:00+01:00",
+        )
+        .unwrap();
+
+        upsert_note(
+            &db,
+            "persoenlich/alltag/ideen.md",
+            "Ideen",
+            "Ein Vektorraum als Metapher.",
+            &["alltag".to_string()],
+            "",
+            "",
+            "",
+            "2026-12-02T10:00:00+01:00",
+        )
+        .unwrap();
+
+        let hits = search(
+            &db,
+            "Vektorraum",
+            10,
+            &SearchFilters {
+                program: Some("bsc".to_string()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].program, "bsc");
+        assert_eq!(hits[0].tags, vec!["definition", "klausur"]);
+
+        let hits = search(
+            &db,
+            "",
+            10,
+            &SearchFilters {
+                tag: Some("alltag".to_string()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].title, "Ideen");
+
+        let tags = list_tags(&db).unwrap();
+        assert!(tags.contains(&"definition".to_string()));
+        assert!(tags.contains(&"alltag".to_string()));
     }
 
     #[test]
@@ -397,14 +686,13 @@ mod tests {
         let directory = tempdir().unwrap();
         let db = directory.path().join("index.sqlite");
 
-        upsert_note(&db, "a/01/notiz.md", "Erste", "Inhalt").unwrap();
-        upsert_note(
+        insert_note(&db, "a/01/notiz.md", "Erste", "Inhalt");
+        insert_note(
             &db,
             "a/02/notiz.md",
             "Zweite",
             "Siehe [Erste](../01/notiz.md) und [Extern](https://example.org).",
-        )
-        .unwrap();
+        );
 
         let refs = backlinks(&db, "a/01/notiz.md").unwrap();
         assert_eq!(refs.len(), 1);
