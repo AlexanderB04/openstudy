@@ -6,6 +6,7 @@ import { CardsPage } from "./components/CardsPage";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { CourseDialog, NotebookDialog } from "./components/CourseDialogs";
 import { CreateDialog } from "./components/CreateDialog";
+import { MoveNoteDialog } from "./components/MoveNoteDialog";
 import { NotesLanding } from "./components/NotesLanding";
 import { OrderDialog } from "./components/OrderDialog";
 import { PlaceholderView } from "./components/PlaceholderView";
@@ -108,6 +109,7 @@ export default function App() {
   } | null>(null);
   const [editCourse, setEditCourse] = useState<CourseNode | null>(null);
   const [editNotebook, setEditNotebook] = useState<NotebookNode | null>(null);
+  const [moveOpen, setMoveOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{
     path: string;
     title: string;
@@ -294,6 +296,12 @@ export default function App() {
     setEditCourse(null);
   }
 
+  async function handleMoveNote(targetDir: string) {
+    if (!workspace.note) return;
+    const moved = await workspace.moveNote(workspace.note.path, targetDir);
+    setSelectedPath(moved.path);
+  }
+
   async function handleUpdateNotebook(data: {
     title: string;
     color: string | null;
@@ -384,6 +392,7 @@ export default function App() {
                 programTitle={context?.program}
                 notebookTitle={context?.notebook}
                 onBack={handleBack}
+                onMove={() => setMoveOpen(true)}
                 onSave={workspace.saveNote}
                 onOpenNote={openNote}
               />
@@ -459,6 +468,15 @@ export default function App() {
 
         <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto">{renderContent()}</main>
       </div>
+
+      {moveOpen && workspace.note && workspace.info && (
+        <MoveNoteDialog
+          note={workspace.note}
+          info={workspace.info}
+          onClose={() => setMoveOpen(false)}
+          onMove={handleMoveNote}
+        />
+      )}
 
       {searchOpen && (
         <SearchDialog

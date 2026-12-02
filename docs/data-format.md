@@ -360,6 +360,15 @@ Im Markdown steht ein relativer Link:
 
 Das hält die Dateien außerhalb von OpenStudy lesbar. Gibt es keine Notiz mit dem Titel, bleibt der Wikilink als Text erhalten.
 
+## Notizen verschieben
+
+Eine Notiz lässt sich über die Schaltfläche **Verschieben** im Notizkopf einem anderen Kurs oder Notizbuch zuordnen.
+
+- **Vorlesungsnotiz:** Der gesamte Vorlesungsordner wandert mit PDF, `annotationen.json`, Bildern und Karten. `program`, `semester`, `course` und `lecture` werden angepasst; der Slug bleibt stabil.
+- **Persönliche Notiz:** Die Markdown-Datei wandert in das Zielnotizbuch, `notebook` wird aktualisiert. Verlinkte Bilder werden nach `bilder/` des Zielnotizbuchs kopiert.
+- **Links:** Alle relativen Markdown-Links auf die verschobene Notiz werden neu berechnet; Links innerhalb der Notiz werden an den neuen Ort angepasst. Externe Links bleiben unverändert.
+- **Index:** Der Suchindex wird nach dem Verschieben neu aufgebaut.
+
 ## Papierkorb und Sicherungen
 
 ```

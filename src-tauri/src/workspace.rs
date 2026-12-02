@@ -1281,6 +1281,353 @@ impl Workspace {
         })
     }
 
+    /// Moves a lecture note to another course or a personal note to another
+    /// notebook and rewrites all internal Markdown links.
+    pub fn move_note(&self, relative_path: &str, target_dir: &str) -> Result<Note, String> {
+        let note = self.read_note(relative_path)?;
+
+        if note.meta.area == "persoenlich" {
+            self.move_personal_note(note, target_dir)
+        } else {
+            self.move_lecture_note(note, target_dir)
+        }
+    }
+
+    fn move_lecture_note(&self, note: Note, target_dir: &str) -> Result<Note, String> {
+        let source = self.abs(&note.path)?;
+        let source_dir = source
+            .parent()
+            .ok_or_else(|| "Vorlesungsordner nicht gefunden.".to_string())?;
+        let lecture_root = source_dir
+            .parent()
+            .ok_or_else(|| "Vorlesungsordner nicht gefunden.".to_string())?;
+        if lecture_root.file_name().and_then(|value| value.to_str()) != Some("vorlesungen") {
+            return Err("Die Notiz liegt nicht in einem Kurs.".to_string());
+        }
+
+        let target = self.abs(target_dir)?;
+        if !target.starts_with(self.root.join("studium"))
+            || !target.is_dir()
+            || !target.join("kurs.md").is_file()
+        {
+            return Err("Der Zielkurs wurde nicht gefunden.".to_string());
+        }
+        if !source.starts_with(self.root.join("studium")) {
+            return Err("Die Notiz liegt nicht im Studienbereich.".to_string());
+        }
+        if lecture_root
+            .parent()
+            .map(|value| value == target)
+            .unwrap_or(false)
+        {
+            return Err("Die Notiz liegt bereits in diesem Kurs.".to_string());
+        }
+
+        let target_root = target.join("vorlesungen");
+        fs::create_dir_all(&target_root)
+            .map_err(|error| format!("Vorlesungsordner konnte nicht angelegt werden: {error}"))?;
+        let number = next_lecture_number(&target_root);
+        let destination = unique_dir(&target_root, &dir_name(source_dir));
+
+        fs::rename(source_dir, &destination)
+            .map_err(|error| format!("Notiz konnte nicht verschoben werden: {error}"))?;
+
+        let semester_path = target
+            .parent()
+            .ok_or_else(|| "Semesterordner nicht gefunden.".to_string())?;
+        let semester_meta: Option<SemesterMeta> = read_meta(&semester_path.join("semester.md"));
+        let semester_slug = semester_meta
+            .as_ref()
+            .map(|meta| meta.slug.clone())
+            .unwrap_or_default();
+        let program_slug = semester_meta
+            .as_ref()
+            .map(|meta| meta.program.clone())
+            .unwrap_or_default();
+        let course_meta: Option<CourseMeta> = read_meta(&target.join("kurs.md"));
+        let course_slug = course_meta
+            .as_ref()
+            .map(|meta| meta.slug.clone())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| dir_name(&target));
+
+        let mut meta = note.meta;
+        meta.area = "studium".to_string();
+        meta.notebook = None;
+        meta.program = program_slug;
+        meta.semester = semester_slug;
+        meta.course = course_slug;
+        meta.lecture = Some(number);
+        meta.order = number as i64;
+        meta.updated = now_iso();
+
+        let new_path = destination.join("notiz.md");
+        let yaml = yaml_for(&meta)?;
+        self.backup(&new_path)?;
+        write_atomic(&new_path, &frontmatter::join(&yaml, &note.body))?;
+
+        let new_relative = self.relative(&new_path);
+        let old_deck = lecture_root
+            .parent()
+            .ok_or_else(|| "Alter Kursordner nicht gefunden.".to_string())?;
+        self.move_note_cards(&note.path, &new_relative, old_deck, &target)?;
+        self.rewrite_links_after_move(&note.path, &new_relative, &note.body)?;
+        self.rebuild_index()?;
+
+        self.read_note(&new_relative)
+    }
+
+    fn move_personal_note(&self, note: Note, target_dir: &str) -> Result<Note, String> {
+        let source = self.abs(&note.path)?;
+        let target = self.abs(target_dir)?;
+        if !target.is_dir() || !target.join("notizbuch.md").is_file() {
+            return Err("Das Zielnotizbuch wurde nicht gefunden.".to_string());
+        }
+        if source
+            .parent()
+            .map(|value| value == target)
+            .unwrap_or(false)
+        {
+            return Err("Die Notiz liegt bereits in diesem Notizbuch.".to_string());
+        }
+
+        let (_, notebook_slug) = self.personal_notebook(target_dir)?;
+        let stem = source
+            .file_stem()
+            .map(|value| value.to_string_lossy().to_string())
+            .unwrap_or_else(|| "notiz".to_string());
+        let new_path = unique_file(&target, &stem, "md");
+        let new_relative = self.relative(&new_path);
+
+        let body = self.copy_personal_images(&note.body, &note.path, &new_relative)?;
+
+        fs::rename(&source, &new_path)
+            .map_err(|error| format!("Notiz konnte nicht verschoben werden: {error}"))?;
+
+        let mut meta = note.meta;
+        meta.area = "persoenlich".to_string();
+        meta.notebook = Some(notebook_slug);
+        meta.program = String::new();
+        meta.course = String::new();
+        meta.semester = String::new();
+        meta.lecture = None;
+        meta.order = 0;
+        meta.updated = now_iso();
+        meta.slug = new_path
+            .file_stem()
+            .map(|value| value.to_string_lossy().to_string())
+            .unwrap_or(meta.slug);
+
+        let yaml = yaml_for(&meta)?;
+        self.backup(&new_path)?;
+        write_atomic(&new_path, &frontmatter::join(&yaml, &body))?;
+
+        let old_deck = source
+            .parent()
+            .ok_or_else(|| "Altes Notizbuch nicht gefunden.".to_string())?;
+        self.move_note_cards(&note.path, &new_relative, old_deck, &target)?;
+        self.rewrite_links_after_move(&note.path, &new_relative, &body)?;
+        self.rebuild_index()?;
+
+        self.read_note(&new_relative)
+    }
+
+    fn move_note_cards(
+        &self,
+        old_note: &str,
+        new_note: &str,
+        old_deck: &Path,
+        new_deck: &Path,
+    ) -> Result<(), String> {
+        let mut source = self.read_deck_file(old_deck);
+        let mut moved = Vec::new();
+        source.cards.retain(|card| {
+            if card.source_note == old_note {
+                moved.push(card.clone());
+                false
+            } else {
+                true
+            }
+        });
+
+        if moved.is_empty() {
+            return Ok(());
+        }
+
+        for mut card in moved {
+            card.source_note = new_note.to_string();
+            if old_deck == new_deck {
+                source.cards.push(card);
+            } else {
+                let mut target = self.read_deck_file(new_deck);
+                target.cards.push(card);
+                self.write_deck_file(new_deck, &target)?;
+            }
+        }
+
+        self.write_deck_file(old_deck, &source)?;
+        Ok(())
+    }
+
+    fn copy_personal_images(
+        &self,
+        body: &str,
+        old_note: &str,
+        new_note: &str,
+    ) -> Result<String, String> {
+        let new_path = self.abs(new_note)?;
+        let image_root = new_path
+            .parent()
+            .ok_or_else(|| "Zielordner nicht gefunden.".to_string())?
+            .join("bilder");
+        let mut error: Option<String> = None;
+
+        let updated = map_link_destinations(body, |src| {
+            if error.is_some() {
+                return None;
+            }
+            let base = src.split('#').next().unwrap_or(src);
+            if base.contains("://") || base.starts_with("data:") || base.starts_with('/') {
+                return None;
+            }
+            let extension = Path::new(base)
+                .extension()
+                .and_then(|value| value.to_str())
+                .unwrap_or_default()
+                .to_lowercase();
+            if !matches!(extension.as_str(), "png" | "jpg" | "jpeg" | "gif" | "webp") {
+                return None;
+            }
+
+            let source = match self.resolve_note_image(old_note, base) {
+                Ok(value) => value,
+                Err(_) => return None,
+            };
+            if !source.is_file() {
+                return None;
+            }
+            if let Err(cause) = fs::create_dir_all(&image_root) {
+                error = Some(format!(
+                    "Bilderordner konnte nicht angelegt werden: {cause}"
+                ));
+                return None;
+            }
+
+            let stem = source
+                .file_stem()
+                .map(|value| value.to_string_lossy().to_string())
+                .unwrap_or_else(|| "bild".to_string());
+            let target = unique_file(&image_root, &stem, &extension);
+            if let Err(cause) = fs::copy(&source, &target) {
+                error = Some(format!("Bild konnte nicht verschoben werden: {cause}"));
+                return None;
+            }
+
+            Some(format!(
+                "bilder/{}",
+                target
+                    .file_name()
+                    .map(|value| value.to_string_lossy().to_string())
+                    .unwrap_or_default()
+            ))
+        });
+
+        if let Some(cause) = error {
+            return Err(cause);
+        }
+        Ok(updated)
+    }
+
+    fn rewrite_links_after_move(
+        &self,
+        old_path: &str,
+        new_path: &str,
+        moved_body: &str,
+    ) -> Result<(), String> {
+        for file in self.note_files()? {
+            let relative = self.relative(&file);
+            let content = fs::read_to_string(&file)
+                .map_err(|error| format!("Notiz konnte nicht gelesen werden: {error}"))?;
+            let (yaml, body) = frontmatter::split(&content)?;
+            let is_moved = relative == new_path;
+            let source_old = if is_moved {
+                old_path
+            } else {
+                relative.as_str()
+            };
+            let source_new = if is_moved {
+                new_path
+            } else {
+                relative.as_str()
+            };
+            let input = if is_moved { moved_body } else { body.as_str() };
+
+            let updated = map_link_destinations(input, |href| {
+                let anchor = href.find('#').map(|index| &href[index..]).unwrap_or("");
+                let base = &href[..href.len() - anchor.len()];
+                let target = note_link_target(source_old, base)?;
+
+                if is_moved {
+                    Some(format!(
+                        "{}{}",
+                        relative_note_link(source_new, &target),
+                        anchor
+                    ))
+                } else if target == old_path {
+                    Some(format!(
+                        "{}{}",
+                        relative_note_link(source_new, new_path),
+                        anchor
+                    ))
+                } else {
+                    None
+                }
+            });
+
+            if updated != input {
+                self.backup(&file)?;
+                write_atomic(&file, &frontmatter::join(&yaml, &updated))?;
+            }
+        }
+
+        Ok(())
+    }
+
+    fn note_files(&self) -> Result<Vec<PathBuf>, String> {
+        let mut files = Vec::new();
+
+        for entry in walkdir::WalkDir::new(&self.root)
+            .into_iter()
+            .filter_entry(|entry| entry.file_name() != ".openstudy")
+        {
+            let entry =
+                entry.map_err(|error| format!("Notizen konnten nicht gelesen werden: {error}"))?;
+            if !entry.file_type().is_file()
+                || entry.path().extension().and_then(|value| value.to_str()) != Some("md")
+            {
+                continue;
+            }
+
+            let content = match fs::read_to_string(entry.path()) {
+                Ok(value) => value,
+                Err(_) => continue,
+            };
+            let (yaml, _) = match frontmatter::split(&content) {
+                Ok(value) => value,
+                Err(_) => continue,
+            };
+            let meta: NoteMeta = match serde_yaml_ng::from_str(&yaml) {
+                Ok(value) => value,
+                Err(_) => continue,
+            };
+            if meta.schema == "openstudy/note@1" {
+                files.push(entry.path().to_path_buf());
+            }
+        }
+
+        Ok(files)
+    }
+
     pub fn pdf_info(&self, note_path: &str) -> Result<Option<PdfInfo>, String> {
         let directory = self.note_directory(note_path)?;
         Ok(self.find_pdf(&directory))
@@ -2851,6 +3198,118 @@ fn now_iso_precise() -> String {
     Local::now().to_rfc3339_opts(SecondsFormat::Millis, false)
 }
 
+/// Resolves a relative Markdown link to a workspace note path.
+fn note_link_target(from_path: &str, href: &str) -> Option<String> {
+    if href.is_empty()
+        || href.starts_with('/')
+        || href.starts_with('#')
+        || href.contains("://")
+        || href.starts_with("mailto:")
+        || href.starts_with("data:")
+        || !href.ends_with(".md")
+    {
+        return None;
+    }
+
+    let mut parts: Vec<String> = Path::new(from_path)
+        .parent()?
+        .components()
+        .filter_map(|component| match component {
+            Component::Normal(value) => Some(value.to_string_lossy().to_string()),
+            _ => None,
+        })
+        .collect();
+
+    for component in Path::new(href).components() {
+        match component {
+            Component::Normal(value) => parts.push(value.to_string_lossy().to_string()),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                parts.pop()?;
+            }
+            _ => return None,
+        }
+    }
+
+    Some(parts.join("/"))
+}
+
+/// Builds a relative link from one note file to another.
+fn relative_note_link(from_file: &str, to_file: &str) -> String {
+    let from: Vec<&str> = from_file
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .collect();
+    let to: Vec<&str> = to_file.split('/').filter(|part| !part.is_empty()).collect();
+    if from.is_empty() || to.is_empty() {
+        return to_file.to_string();
+    }
+
+    let from_dir = &from[..from.len() - 1];
+    let to_dir = &to[..to.len() - 1];
+    let mut common = 0;
+    while common < from_dir.len() && common < to_dir.len() && from_dir[common] == to_dir[common] {
+        common += 1;
+    }
+
+    let mut parts: Vec<String> = vec!["..".to_string(); from_dir.len() - common];
+    parts.extend(to_dir[common..].iter().map(|part| part.to_string()));
+    parts.push(to[to.len() - 1].to_string());
+    parts.join("/")
+}
+
+/// Replaces the destination of every Markdown link for which the callback
+/// returns a value. Images and note links share the same syntax.
+fn map_link_destinations<F>(content: &str, mut replace: F) -> String
+where
+    F: FnMut(&str) -> Option<String>,
+{
+    let mut edits: Vec<(usize, usize, String)> = Vec::new();
+    let mut cursor = 0;
+
+    while let Some(found) = content[cursor..].find("](") {
+        let open = cursor + found + 2;
+        let Some(close_offset) = content[open..].find(')') else {
+            break;
+        };
+        let close = open + close_offset;
+        let destination = &content[open..close];
+        let trimmed = destination.trim_start();
+        let leading = destination.len() - trimmed.len();
+        let mut start = open + leading;
+
+        if content[start..close].starts_with('<') {
+            start += 1;
+            if let Some(end_offset) = content[start..close].find('>') {
+                let end = start + end_offset;
+                if end > start {
+                    if let Some(value) = replace(&content[start..end]) {
+                        edits.push((start, end, value));
+                    }
+                }
+            }
+        } else {
+            let end = content[start..close]
+                .find(char::is_whitespace)
+                .map(|value| start + value)
+                .unwrap_or(close);
+            if end > start {
+                if let Some(value) = replace(&content[start..end]) {
+                    edits.push((start, end, value));
+                }
+            }
+        }
+
+        cursor = close + 1;
+    }
+
+    let mut updated = content.to_string();
+    for (start, end, value) in edits.into_iter().rev() {
+        updated.replace_range(start..end, &value);
+    }
+    updated
+}
+
 fn yaml_for<T: Serialize>(value: &T) -> Result<String, String> {
     serde_yaml_ng::to_string(value)
         .map_err(|error| format!("Metadaten konnten nicht geschrieben werden: {error}"))
@@ -4146,6 +4605,158 @@ mod tests {
             .unwrap();
         let absolute = workspace.resolve_note_image(&note.path, &stored).unwrap();
         assert!(absolute.is_file());
+    }
+
+    #[test]
+    fn moves_lectures_and_rewrites_links() {
+        let (_directory, workspace) = setup();
+        let program = workspace
+            .create_program("Informatik", "bachelor", Some(2026), None)
+            .unwrap();
+        let semester = workspace
+            .create_semester(&program.dir, "wise", 2026, Some(1))
+            .unwrap();
+        let source_course = workspace
+            .create_course(&semester.dir, "Lineare Algebra", None)
+            .unwrap();
+        let target_course = workspace
+            .create_course(&semester.dir, "Analysis", None)
+            .unwrap();
+        let source = workspace
+            .create_lecture(&source_course.dir, "Vektoren")
+            .unwrap();
+        let target = workspace
+            .create_lecture(&target_course.dir, "Folgen")
+            .unwrap();
+
+        let source_link = relative_note_link(&source.path, &target.path);
+        workspace
+            .save_note(
+                &source.path,
+                "Vektoren",
+                &format!("Siehe [Folgen]({source_link})."),
+                Vec::new(),
+                None,
+            )
+            .unwrap();
+        let target_link = relative_note_link(&target.path, &source.path);
+        workspace
+            .save_note(
+                &target.path,
+                "Folgen",
+                &format!("Zurück zu [Vektoren]({target_link})."),
+                Vec::new(),
+                None,
+            )
+            .unwrap();
+
+        workspace
+            .create_card(
+                &source.path,
+                "Was ist eine Basis?",
+                "Linear unabhängig.",
+                "",
+            )
+            .unwrap();
+
+        let moved = workspace
+            .move_note(&source.path, &target_course.dir)
+            .unwrap();
+
+        assert!(
+            moved
+                .path
+                .starts_with(&format!("{}/vorlesungen/", target_course.dir))
+        );
+        assert_eq!(moved.meta.course, target_course.slug);
+        assert_eq!(moved.meta.lecture, Some(2));
+        assert_eq!(moved.meta.slug, source.meta.slug);
+
+        let expected = relative_note_link(&moved.path, &target.path);
+        assert!(moved.body.contains(&format!("]({expected})")));
+
+        let updated_target = workspace.read_note(&target.path).unwrap();
+        let expected_back = relative_note_link(&target.path, &moved.path);
+        assert!(updated_target.body.contains(&format!("]({expected_back})")));
+        assert!(!updated_target.body.contains(&source_link));
+
+        let info = workspace.scan().unwrap();
+        let courses = &info.programs[0].semesters[0].courses;
+        let analysis = courses
+            .iter()
+            .find(|course| course.slug == target_course.slug)
+            .unwrap();
+        assert_eq!(analysis.lectures.len(), 2);
+
+        let hits = index::search(
+            &workspace.index_db(),
+            "Folgen",
+            10,
+            &SearchFilters::default(),
+        )
+        .unwrap();
+        assert!(hits.iter().any(|hit| hit.path == moved.path));
+
+        let old_deck = workspace.read_deck(&source_course.dir).unwrap();
+        assert!(old_deck.cards.is_empty());
+        let new_deck = workspace.read_deck(&target_course.dir).unwrap();
+        assert_eq!(new_deck.cards.len(), 1);
+        assert_eq!(new_deck.cards[0].source_note, moved.path);
+    }
+
+    #[test]
+    fn moves_personal_notes_with_images_and_updates_metadata() {
+        let (_directory, workspace) = setup();
+        let source = workspace.create_notebook("Alltag").unwrap();
+        let target = workspace.create_notebook("Projekte").unwrap();
+        let note = workspace
+            .create_personal_note(&source.dir, "Skizzen")
+            .unwrap();
+
+        workspace
+            .save_note_image(&note.path, &[0x89, b'P', b'N', b'G'], "png")
+            .unwrap();
+        workspace
+            .save_note(
+                &note.path,
+                "Skizzen",
+                "![Bild](bilder/skizze.png)",
+                Vec::new(),
+                None,
+            )
+            .unwrap();
+        // Store the referenced image under the expected sibling path.
+        let image_dir = workspace
+            .root()
+            .join(&note.path)
+            .parent()
+            .unwrap()
+            .join("bilder");
+        std::fs::create_dir_all(&image_dir).unwrap();
+        std::fs::write(image_dir.join("skizze.png"), [0x89, b'P', b'N', b'G']).unwrap();
+
+        let moved = workspace.move_note(&note.path, &target.dir).unwrap();
+
+        assert!(moved.path.starts_with(&format!("{}/", target.dir)));
+        assert!(!moved.path.contains(&format!("{}/", source.dir)));
+        assert_eq!(moved.meta.notebook.as_deref(), Some(target.slug.as_str()));
+        assert_eq!(moved.meta.area, "persoenlich");
+        assert!(moved.body.contains("](bilder/"));
+
+        let image_name = moved
+            .body
+            .split("](bilder/")
+            .nth(1)
+            .unwrap()
+            .split(')')
+            .next()
+            .unwrap();
+        let copied = workspace
+            .root()
+            .join(&target.dir)
+            .join("bilder")
+            .join(image_name);
+        assert!(copied.is_file());
     }
 
     #[test]

@@ -4,6 +4,25 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [1.5.0] – 2026-12-02
+
+### Hinzugefügt
+
+- Notizen zwischen Kursen verschieben; PDFs, Bilder und Karten wandern mit
+- Notizen zwischen Notizbüchern verschieben; Bilder werden mitgenommen
+- Interne Links werden beim Verschieben automatisch angepasst
+- PDF-Kommentare erscheinen beim Export als eigener Anhang
+- Feste UI-Tests mit Playwright für Tabelle, Bild, Wikilink, Verschieben, Textauswahl und PDF-Export
+- 34 Rust-Tests inklusive Verschieben, Link-Update und Bildübernahme
+
+### Geändert
+
+- Release-Version 1.5.0, Sidebar und Dokumentation aktualisiert
+
+### Behoben
+
+- Ungespeicherte Änderungen werden vor dem Verschieben geschrieben
+
 ## [1.4.0] – 2026-12-02
 
 ### Hinzugefügt
@@ -141,7 +160,8 @@ Erste vollständige Version mit allen geplanten Phasen.
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/openstudy/openstudy/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/openstudy/openstudy/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/openstudy/openstudy/releases/tag/v1.5.0
 [1.4.0]: https://github.com/openstudy/openstudy/releases/tag/v1.4.0
 [1.3.0]: https://github.com/openstudy/openstudy/releases/tag/v1.3.0
 [1.2.0]: https://github.com/openstudy/openstudy/releases/tag/v1.2.0

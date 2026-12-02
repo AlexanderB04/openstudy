@@ -498,7 +498,16 @@
     "open": "Quelle öffnen"
   },
   "footer": {
-    "phase": "Version 1.4 · Schreiben & PDF",
+    "phase": "Version 1.5 · Feinschliff & Release",
     "madeFor": "Für Studierende und alle, die Notizen machen"
+  },
+  "move": {
+    "button": "Verschieben",
+    "title": "Notiz verschieben",
+    "descriptionStudy": "Wähle einen anderen Kurs. Links, PDFs und Bilder werden mitgenommen.",
+    "descriptionNotebook": "Wähle ein anderes Notizbuch. Links und Bilder werden mitgenommen.",
+    "empty": "Es gibt noch kein anderes Ziel.",
+    "hint": "Links auf diese Notiz werden automatisch angepasst. Der alte Ordner bleibt sauber zurück.",
+    "action": "Verschieben"
   }
 }

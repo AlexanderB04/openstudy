@@ -220,6 +220,16 @@ export function useWorkspace() {
     [refresh],
   );
 
+  const moveNote = useCallback(
+    async (notePath: string, targetDir: string) => {
+      const moved = await api.moveNote(notePath, targetDir);
+      setNote(moved);
+      await refresh();
+      return moved;
+    },
+    [refresh],
+  );
+
   const deleteEntry = useCallback(
     async (path: string) => {
       await api.deleteEntry(path);
@@ -276,6 +286,7 @@ export function useWorkspace() {
     createPersonalNote,
     createDailyNote,
     saveNote,
+    moveNote,
     deleteEntry,
     changeWorkspace,
     search,

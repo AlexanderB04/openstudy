@@ -226,6 +226,15 @@ pub fn save_note(
 }
 
 #[tauri::command]
+pub fn move_note(
+    state: State<'_, AppState>,
+    note_path: String,
+    target_dir: String,
+) -> Result<Note, String> {
+    state.workspace()?.move_note(&note_path, &target_dir)
+}
+
+#[tauri::command]
 pub fn delete_entry(state: State<'_, AppState>, path: String) -> Result<(), String> {
     state.workspace()?.delete_entry(&path)
 }

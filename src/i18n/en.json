@@ -498,7 +498,16 @@
     "open": "Open source"
   },
   "footer": {
-    "phase": "Version 1.4 · Writing & PDF",
+    "phase": "Version 1.5 · Polish & release",
     "madeFor": "For students and everyone who takes notes"
+  },
+  "move": {
+    "button": "Move",
+    "title": "Move note",
+    "descriptionStudy": "Choose another course. Links, PDFs and images move with the note.",
+    "descriptionNotebook": "Choose another notebook. Links and images move with the note.",
+    "empty": "There is no other destination yet.",
+    "hint": "Links to this note are updated automatically. The old folder is left clean.",
+    "action": "Move"
   }
 }

@@ -15,6 +15,7 @@ Jede Phase ist für sich benutzbar. Statt Monaten ohne Ergebnis gibt es nach jed
 | 1.2 | 5.6 | Bearbeiten & Löschen | fertig |
 | 1.3 | 6 | Daten & Ordnung | fertig |
 | 1.4 | 7 | Schreiben & PDF | fertig |
+| 1.5 | Release | Feinschliff & Release | fertig |
 
 ## Phase 0 – Fundament (0.1) · fertig
 
@@ -155,9 +156,21 @@ Jede Phase ist für sich benutzbar. Statt Monaten ohne Ergebnis gibt es nach jed
 - [x] Tests: Exportdateien schreiben, Bilder lesen und prüfen
 - [x] Fix: Speichervorgang überschreibt keine neu geöffnete Notiz
 
+## Feinschliff & Release (1.5) · fertig
+
+- [x] Notizen samt PDFs, Bildern und Karten zwischen Kursen verschieben
+- [x] Notizen zwischen Notizbüchern verschieben
+- [x] Interne Links beim Verschieben automatisch anpassen
+- [x] Ungespeicherte Änderungen vor dem Verschieben sichern
+- [x] PDF-Kommentare als Anhang exportieren
+- [x] Feste Playwright-UI-Tests (`pnpm test:ui`)
+- [x] 34 Rust-Tests inklusive Verschieben und Link-Update
+- [ ] macOS-Signierung mit Developer ID (Zertifikat fehlt)
+- [x] Release-Build 1.5.0
+
 ## Bekannte Nacharbeiten
 
-- E2E-Test mit Playwright für den vollständigen Notizfluss
+- E2E-Tests für Anlegen, Löschen und Suche ergänzen
 - Git-Aktionen innerhalb der App
 - Karten umhängen, pausieren und Verlaufsstatistik
 - Literatur mit Notizen verknüpfen und Zitationsformat einfügen

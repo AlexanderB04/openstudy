@@ -25,6 +25,7 @@ import {
   Code2,
   Columns3,
   FileText,
+  FolderInput,
   FolderOpen,
   Heading1,
   Heading2,
@@ -119,6 +120,7 @@ type NoteEditorProps = {
   courseTitle?: string;
   notebookTitle?: string;
   onBack: () => void;
+  onMove: () => void;
   onSave: (args: Parameters<typeof api.saveNote>[0]) => Promise<SaveOutcome>;
   onOpenNote: (path: string) => void;
 };
@@ -201,6 +203,7 @@ export function NoteEditor({
   courseTitle,
   notebookTitle,
   onBack,
+  onMove,
   onSave,
   onOpenNote,
 }: NoteEditorProps) {
@@ -376,6 +379,17 @@ export function NoteEditor({
       active = false;
     };
   }, [editor, note.path]);
+
+  async function handleMoveClick() {
+    if (!dirtyRef.current) {
+      onMove();
+      return;
+    }
+    await saveRef.current();
+    if (!dirtyRef.current) {
+      onMove();
+    }
+  }
 
   function serializeBody(markdown: string): string {
     let result = markdown;
@@ -847,6 +861,15 @@ export function NoteEditor({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleMoveClick()}
+            aria-label={t("move.button")}
+            title={t("move.button")}
+            className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-lg border border-line bg-surface text-muted transition-colors hover:border-accent/40 hover:text-ink"
+          >
+            <FolderInput size={13} />
+          </button>
           <div className="relative">
             <button
               type="button"

@@ -10,7 +10,7 @@ Ja. Notizen sind Markdown mit YAML-Frontmatter. Relative Links funktionieren. De
 
 ## Warum warnt macOS beim ersten Start?
 
-Der aktuelle Build ist nicht signiert oder notarisiert. Du kannst die App über **Systemeinstellungen → Datenschutz & Sicherheit → Öffnen** starten. Für eine breite Verteilung ist eine Signierung geplant.
+Der aktuelle Build ist ad-hoc signiert und nicht notarisiert. Du kannst die App per Rechtsklick → **Öffnen** oder über **Systemeinstellungen → Datenschutz & Sicherheit → Öffnen** starten. Die Schritte für eine Developer-ID-Signierung stehen in [docs/signing.md](signing.md).
 
 ## Werden Bilder in die Markdown-Datei eingebettet?
 
@@ -23,6 +23,18 @@ Ja. `[[Titel]]` und `[[Titel|Anzeige]]` werden beim Tippen und beim Öffnen aufg
 ## Wird der PDF-Export mit Markierungen gespeichert?
 
 Ja. **Skript → PDF exportieren** legt eine Kopie mit allen farbigen Markierungen und handschriftlichen Strichen an. Das Original bleibt unverändert. Kommentare zu Markierungen werden noch nicht in das PDF geschrieben.
+
+## Wie verschiebe ich eine Notiz in einen anderen Kurs?
+
+Notiz öffnen und im Kopf auf **Verschieben** klicken. Wähle den Zielkurs. PDF, Bilder, Karten und Annotationen wandern mit. Ungespeicherte Änderungen werden vorher gesichert.
+
+## Was passiert beim Verschieben mit Links?
+
+Relative Links auf die Notiz werden automatisch neu berechnet, ebenso Links innerhalb der Notiz. Der Suchindex wird neu aufgebaut. Externe Links bleiben unverändert.
+
+## Können persönliche Notizen in ein anderes Notizbuch?
+
+Ja. Verlinkte Bilder werden in den `bilder/`-Ordner des Zielnotizbuchs kopiert und die Pfade angepasst.
 
 ## Löschen – wo landen meine Dateien?
 

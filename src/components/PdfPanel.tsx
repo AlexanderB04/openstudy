@@ -1,6 +1,6 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { PDFDocument, rgb } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import {
   ChevronLeft,
   ChevronRight,
@@ -82,6 +82,53 @@ type PdfPanelProps = {
 
 function colorValue(id: string): string {
   return COLORS.find((color) => color.id === id)?.value ?? COLORS[0].value;
+}
+
+function pdfText(value: string): string {
+  return value
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/[^\x09\x0A\x0D\x20-\x7E\u00A0-\u00FF]/g, "?");
+}
+
+function wrapPdfText(
+  text: string,
+  font: { widthOfTextAtSize: (text: string, size: number) => number },
+  size: number,
+  maxWidth: number,
+): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let current = "";
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+      current = candidate;
+      continue;
+    }
+    if (current) lines.push(current);
+    if (font.widthOfTextAtSize(word, size) <= maxWidth) {
+      current = word;
+      continue;
+    }
+
+    let chunk = "";
+    for (const character of word) {
+      const next = chunk + character;
+      if (font.widthOfTextAtSize(next, size) > maxWidth && chunk) {
+        lines.push(chunk);
+        chunk = character;
+      } else {
+        chunk = next;
+      }
+    }
+    current = chunk;
+  }
+
+  if (current) lines.push(current);
+  return lines;
 }
 
 function clamp(value: number): number {
@@ -611,6 +658,80 @@ export function PdfPanel({ notePath, onClose }: PdfPanelProps) {
             color: rgb(red, green, blue),
             opacity: 0.95,
           });
+        }
+      }
+
+      const comments =
+        annotationsRef.current?.highlights.filter(
+          (highlight) => highlight.comment?.trim() && highlight.comment.trim().length > 0,
+        ) ?? [];
+
+      if (comments.length > 0) {
+        const body = await document.embedFont(StandardFonts.Helvetica);
+        const heading = await document.embedFont(StandardFonts.HelveticaBold);
+        const byPage = new Map<number, Highlight[]>();
+
+        for (const item of comments) {
+          const list = byPage.get(item.page) ?? [];
+          list.push(item);
+          byPage.set(item.page, list);
+        }
+
+        for (const [pageNumber, items] of byPage) {
+          let page = document.addPage([595.28, 841.89]);
+          let y = 790;
+
+          page.drawText(pdfText(`Kommentare zu Seite ${pageNumber}`), {
+            x: 50,
+            y,
+            size: 14,
+            font: heading,
+            color: rgb(0.13, 0.13, 0.12),
+          });
+          y -= 28;
+
+          for (const item of items) {
+            const quote = pdfText(
+              item.text.trim()
+                ? `"${item.text.trim().slice(0, 160)}"`
+                : "Markierung",
+            );
+            const quoteLines = wrapPdfText(quote, body, 9.5, 495);
+            const commentLines = wrapPdfText(
+              pdfText(item.comment.trim()),
+              body,
+              9.5,
+              495,
+            );
+
+            if (y - (quoteLines.length + commentLines.length + 2) * 14 < 60) {
+              page = document.addPage([595.28, 841.89]);
+              y = 790;
+            }
+
+            for (const line of quoteLines) {
+              page.drawText(line, {
+                x: 50,
+                y,
+                size: 9.5,
+                font: heading,
+                color: rgb(0.28, 0.28, 0.26),
+              });
+              y -= 14;
+            }
+            y -= 2;
+            for (const line of commentLines) {
+              page.drawText(line, {
+                x: 50,
+                y,
+                size: 9.5,
+                font: body,
+                color: rgb(0.13, 0.13, 0.12),
+              });
+              y -= 14;
+            }
+            y -= 14;
+          }
         }
       }
 

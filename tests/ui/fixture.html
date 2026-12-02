@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <title>OpenStudy UI Test</title>
+    <script>
+      (function () {
+        const now = new Date().toISOString();
+        const notePath =
+          "studium/b-sc-informatik/wise-2026-27/lineare-algebra/vorlesungen/01-vektoren/notiz.md";
+        const otherPath =
+          "studium/b-sc-informatik/wise-2026-27/analysis-i/vorlesungen/01-folgen/notiz.md";
+
+        const note = {
+          path: notePath,
+          meta: {
+            schema: "openstudy/note@1",
+            title: "Vektoren und Räume",
+            slug: "01-vektoren",
+            area: "studium",
+            notebook: null,
+            program: "b-sc-informatik",
+            course: "lineare-algebra",
+            semester: "wise-2026-27",
+            lecture: 1,
+            order: 1,
+            tags: ["definition"],
+            created: now,
+            updated: now,
+          },
+          body: [
+            "# Vektoren",
+            "",
+            "Siehe [[Folgen und Grenzwerte]].",
+            "",
+            "| Begriff | Bedeutung |",
+            "| --- | --- |",
+            "| Basis | linear unabhängig |",
+            "| Dimension | Anzahl der Basisvektoren |",
+            "",
+            "![Skizze](bilder/skizze.png)",
+            "",
+          ].join("\n"),
+        };
+
+        const other = {
+          path: otherPath,
+          meta: {
+            ...note.meta,
+            title: "Folgen und Grenzwerte",
+            slug: "01-folgen",
+            course: "analysis-i",
+            lecture: 1,
+            order: 1,
+            tags: [],
+          },
+          body: "# Folgen\n",
+        };
+
+        const info = {
+          path: "/Users/demo/Documents/OpenStudy",
+          noteCount: 2,
+          programs: [
+            {
+              dir: "studium/b-sc-informatik",
+              title: "B.Sc. Informatik",
+              slug: "b-sc-informatik",
+              degree: "bachelor",
+              start: 2026,
+              color: "#206A4F",
+              order: 0,
+              semesters: [
+                {
+                  dir: "studium/b-sc-informatik/wise-2026-27",
+                  title: "WiSe 2026/27",
+                  slug: "wise-2026-27",
+                  program: "b-sc-informatik",
+                  term: "wise",
+                  year: 2026,
+                  number: 1,
+                  order: 0,
+                  courses: [
+                    {
+                      dir: "studium/b-sc-informatik/wise-2026-27/lineare-algebra",
+                      title: "Lineare Algebra I",
+                      slug: "lineare-algebra",
+                      lecturer: "Prof. Test",
+                      credits: 6,
+                      color: "#206A4F",
+                      order: 0,
+                      lectures: [
+                        {
+                          dir: "studium/b-sc-informatik/wise-2026-27/lineare-algebra/vorlesungen/01-vektoren",
+                          title: "Vektoren und Räume",
+                          slug: "01-vektoren",
+                          notePath,
+                          order: 1,
+                          updated: now,
+                        },
+                      ],
+                    },
+                    {
+                      dir: "studium/b-sc-informatik/wise-2026-27/analysis-i",
+                      title: "Analysis I",
+                      slug: "analysis-i",
+                      lecturer: null,
+                      credits: null,
+                      color: null,
+                      order: 1,
+                      lectures: [
+                        {
+                          dir: "studium/b-sc-informatik/wise-2026-27/analysis-i/vorlesungen/01-folgen",
+                          title: "Folgen und Grenzwerte",
+                          slug: "01-folgen",
+                          notePath: otherPath,
+                          order: 1,
+                          updated: now,
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          notebooks: [
+            {
+              dir: "persoenlich/alltag",
+              title: "Alltag",
+              slug: "alltag",
+              color: "#206A4F",
+              order: 0,
+              notes: [],
+            },
+          ],
+        };
+
+        window.__saved = null;
+        window.__movedTo = null;
+        window.__annotations = null;
+        window.__pdfBytes = null;
+        window.__pdfTarget = null;
+
+        window.__TAURI_INTERNALS__ = {
+          convertFileSrc: () => "/tests/ui/sample.pdf",
+          invoke: async (cmd, args) => {
+            if (cmd === "app_info") {
+              return { name: "OpenStudy", version: "1.5.0", os: "macos", arch: "aarch64" };
+            }
+            if (cmd === "workspace_info") return info;
+            if (cmd === "read_note") {
+              if (args.path === otherPath) return other;
+              if (args.path !== notePath) {
+                return { ...note, path: args.path };
+              }
+              return note;
+            }
+            if (cmd === "save_note") {
+              window.__saved = args;
+              return {
+                conflict: false,
+                note: {
+                  ...note,
+                  path: args.path,
+                  meta: { ...note.meta, title: args.title, tags: args.tags, updated: now },
+                  body: args.body,
+                },
+              };
+            }
+            if (cmd === "move_note") {
+              window.__movedTo = args.targetDir;
+              const path = `${args.targetDir}/vorlesungen/01-vektoren/notiz.md`;
+              return {
+                ...note,
+                path,
+                meta: {
+                  ...note.meta,
+                  course: "analysis-i",
+                  lecture: 2,
+                  order: 2,
+                  updated: now,
+                },
+              };
+            }
+            if (cmd === "list_tags") return ["definition"];
+            if (cmd === "search_notes") return [];
+            if (cmd === "backlinks") return [];
+            if (cmd === "read_note_image" || cmd === "read_image_data_url") {
+              return "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+            }
+            if (cmd === "save_note_image") return "bilder/neu.webp";
+            if (cmd === "pdf_info") {
+              return {
+                exists: true,
+                name: "sample.pdf",
+                relativePath: "studium/b-sc-informatik/wise-2026-27/lineare-algebra/skript.pdf",
+                absolutePath: "/demo/sample.pdf",
+                pageCount: 1,
+                size: 985,
+              };
+            }
+            if (cmd === "read_annotations") {
+              return {
+                schema: "openstudy/annotations@1",
+                file: "skript.pdf",
+                pageCount: 1,
+                highlights: [
+                  {
+                    id: "highlight-1",
+                    page: 1,
+                    color: "green",
+                    rects: [{ x: 0.1, y: 0.12, w: 0.25, h: 0.04 }],
+                    text: "Ein Vektorraum",
+                    comment: "Wichtig für die Klausur.",
+                    created: now,
+                    updated: now,
+                  },
+                ],
+                ink: [
+                  {
+                    id: "ink-1",
+                    page: 1,
+                    color: "blue",
+                    width: 3,
+                    points: [
+                      { x: 0.2, y: 0.3 },
+                      { x: 0.3, y: 0.32 },
+                      { x: 0.4, y: 0.3 },
+                    ],
+                  },
+                ],
+              };
+            }
+            if (cmd === "save_annotations") {
+              window.__annotations = args;
+              return null;
+            }
+            if (cmd === "plugin:dialog|save") return "/tmp/openstudy-ui-export.pdf";
+            if (cmd === "plugin:dialog|open") return null;
+            if (cmd === "save_export_bytes") {
+              window.__pdfTarget = args.target;
+              window.__pdfBytes = args.bytes;
+              return null;
+            }
+            if (cmd.startsWith("plugin:event|")) return 1;
+            if (cmd.startsWith("plugin:opener|")) return null;
+            throw new Error("Unsupported command in UI fixture: " + cmd);
+          },
+        };
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -2,14 +2,14 @@
 
 **Notizen für Studium und Alltag – lokal, offen, als Markdown.**
 
-[![Status](https://img.shields.io/badge/status-1.4-206a4f)](docs/roadmap.md)
+[![Status](https://img.shields.io/badge/status-1.5-206a4f)](docs/roadmap.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-206a4f)](LICENSE)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24c8db)](https://tauri.app)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev)
 
 OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesungsnotizen, persönliche Notizbücher, annotierte Skripte, Karteikarten und Aufgaben. Ohne Konto, ohne Cloud-Zwang. Alle Inhalte liegen als offene Markdown-Dateien auf der eigenen Festplatte und bleiben auch ohne OpenStudy lesbar.
 
-> **Status: 1.4.** Notizen unterstützen Tabellen, Bilder und Wikilinks; PDFs lassen sich per Textauswahl markieren und mit Markierungen exportieren. Dazu Papierkorb, Sicherungen, gefilterte Suche, mehrere Studiengänge, Karteikarten mit FSRS, Aufgaben und Literaturverwaltung. Details in der [Roadmap](docs/roadmap.md).
+> **Status: 1.5.** Notizen lassen sich samt PDFs, Bildern und Karten zwischen Kursen oder Notizbüchern verschieben; interne Links werden angepasst. PDF-Exporte enthalten Markierungen, Handschrift und Kommentare. Dazu feste UI-Tests, Papierkorb, Sicherungen, gefilterte Suche, Karteikarten mit FSRS, Aufgaben und Literaturverwaltung. Details in der [Roadmap](docs/roadmap.md).
 
 ![OpenStudy – Startseite mit Studium und persönlichen Notizbüchern](docs/assets/openstudy-home.png)
 
@@ -33,6 +33,10 @@ OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesu
 | --- | --- |
 | ![Notiz mit Tabelle, eingebettetem Bild und internen Links](docs/assets/openstudy-writing.png) | ![Ausgewählter Text mit Markieren-Schaltfläche im PDF](docs/assets/openstudy-pdf-selection.png) |
 
+| Notiz verschieben |
+| --- |
+| ![Dialog zum Verschieben einer Notiz in einen anderen Kurs](docs/assets/openstudy-move.png) |
+
 ## Warum OpenStudy?
 
 - **Zwei Welten, ein Werkzeug.** Studium mit Semester › Kurs › Vorlesung, persönliche Notizen mit Notizbüchern – getrennt organisiert, gemeinsam durchsucht.
@@ -48,12 +52,13 @@ OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesu
 | Phase | Funktion | Status |
 | --- | --- | --- |
 | 0 | Fundament: Tauri, React, drei Themes, Deutsch/Englisch, CI | **fertig** |
+| 0.3 | Persönliche Notizen (Phase 1.5): Notizbücher, Journal, Migration, gemeinsame Suche | **fertig** |
 | 1 | Notizen: Semester › Kurs › Vorlesung, WYSIWYG, Formeln, Links, Suche, Papierkorb | **fertig** |
 | 1.1 | Studiengänge: mehrere Programme, WiSe/SoSe, Fachsemester, Sortierung | **fertig** |
 | 1.2 | Studiengänge und Semester bearbeiten und löschen | **fertig** |
 | 1.3 | Daten & Ordnung: Papierkorb, Sicherungen, Suchfilter, Kurse sortieren | **fertig** |
 | 1.4 | Schreiben & PDF: Tabellen, Bilder, Wikilinks, Textauswahl, PDF-Export | **fertig** |
-| 1.5 | Persönliche Notizen: Notizbücher, Journal, Migration, gemeinsame Suche | **fertig** |
+| 1.5 | Feinschliff & Release: Notizen verschieben, Kommentar-Export, UI-Tests | **fertig** |
 | 2 | Skripte: PDF-Import, Reader, Textmarker, Kommentare, Handschrift | **fertig** |
 | 3 | Lernen: Karteikarten aus Notizen, FSRS, Statistik | **fertig** |
 | 4 | Teilen: Markdown-, PDF- und Paket-Export, Import, Finder | **fertig** |
@@ -86,6 +91,7 @@ pnpm install
 pnpm tauri dev      # App im Entwicklungsmodus starten
 pnpm check          # TypeScript prüfen
 pnpm build          # Frontend bauen
+pnpm test:ui        # UI-Tests (benötigt Google Chrome)
 ```
 
 Der Rust-Teil lässt sich separat prüfen:
@@ -108,7 +114,7 @@ OpenStudy/
 │   ├── i18n/             de.json, en.json
 │   └── lib/              Theme, Sprache, App-Infos
 ├── src-tauri/            Rust-Kern und Tauri-Konfiguration
-├── tests/                End-to-End-Tests (folgt)
+├── tests/ui/             Playwright-Tests mit Tauri-Mock
 └── .github/              Issues, PR-Vorlage, CI
 ```
 
@@ -138,7 +144,7 @@ OpenStudy/
 
 Bestehende Semester aus der alten flachen Struktur werden beim Start automatisch nach `studium/` verschoben.
 
-Das vollständige Format inklusive Frontmatter, Notizbüchern und Annotationen steht in [docs/data-format.md](docs/data-format.md). Sicherungen und Wiederherstellung: [docs/backup.md](docs/backup.md). Häufige Fragen: [docs/faq.md](docs/faq.md).
+Das vollständige Format inklusive Frontmatter, Notizbüchern und Annotationen steht in [docs/data-format.md](docs/data-format.md). Sicherungen und Wiederherstellung: [docs/backup.md](docs/backup.md). Signierung: [docs/signing.md](docs/signing.md). Häufige Fragen: [docs/faq.md](docs/faq.md).
 
 ## Mitmachen
 
@@ -154,4 +160,4 @@ OpenStudy steht unter der [GNU General Public License v3.0 oder später](LICENSE
 
 ## English summary
 
-OpenStudy is a local-first desktop app for notes in studies and everyday life: lecture notes, personal notebooks, annotated PDF scripts, flashcards, tasks and bibliography in one place. Notes are stored as plain Markdown files that stay readable without the app. Built with Tauri 2, React 19 and TypeScript, bilingual (German/English), licensed under GPL-3.0-or-later. Version 1.3 adds a restorable trash, visible backups, full workspace backups and filtered search – see the [roadmap](docs/roadmap.md).
+OpenStudy is a local-first desktop app for notes in studies and everyday life: lecture notes, personal notebooks, annotated PDF scripts, flashcards, tasks and bibliography in one place. Notes are stored as plain Markdown files that stay readable without the app. Built with Tauri 2, React 19 and TypeScript, bilingual (German/English), licensed under GPL-3.0-or-later. Version 1.5 adds note moving with automatic link updates, PDF comment exports and a fixed Playwright UI suite – see the [roadmap](docs/roadmap.md).

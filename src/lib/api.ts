@@ -360,6 +360,9 @@ export const api = {
     expectedUpdated: string | null;
   }) => invoke<SaveOutcome>("save_note", args),
 
+  moveNote: (notePath: string, targetDir: string) =>
+    invoke<Note>("move_note", { notePath, targetDir }),
+
   deleteEntry: (path: string) => invoke<void>("delete_entry", { path }),
 
   listTrash: () => invoke<TrashItem[]>("list_trash"),
