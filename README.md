@@ -103,7 +103,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
 ```
 
-Mehr dazu in [CONTRIBUTING.md](CONTRIBUTING.md).
+Mehr dazu in [CONTRIBUTING.md](CONTRIBUTING.md). Extern blockierte Punkte (Signierung, Mobile-SDK, Windows/Linux-Builds) stehen in [docs/blocked.md](docs/blocked.md).
 
 ## Projektstruktur
 
