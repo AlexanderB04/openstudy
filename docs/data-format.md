@@ -390,6 +390,21 @@ BibTeX-Dateien werden beim Import gelesen; vorhandene Schlüssel werden nicht do
 
 Kurznotizen landen im Notizbuch `persoenlich/schnellerfassung/` in der Datei `schnellerfassung.md` und werden als normale Markdown-Notiz gespeichert.
 
+
+## Sync-Zustand
+
+Nach einem WebDAV-Abgleich speichert `.openstudy/sync-state.json` den zuletzt abgeglichenen Hash:
+
+```json
+{
+  "schema": "openstudy/sync-state@1",
+  "lastSyncedHash": "…",
+  "lastSyncAt": "2026-12-24T10:00:00+01:00"
+}
+```
+
+Der Zustand ist rein lokal. Der Vergleich mit den Hashes des aktuellen Snapshots und des Remote-Pakets erkennt lokale und entfernte Änderungen sowie Konflikte. Die Remote-Datei selbst ist ein optional mit AES-256-CBC verschlüsseltes ZIP-Backup des Datenordners.
+
 ## Index
 
 `.openstudy/index.sqlite` ist wegwerfbar. Tabellen (geplant):

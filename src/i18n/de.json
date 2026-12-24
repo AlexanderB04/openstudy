@@ -234,6 +234,31 @@
       "endpoint": "Lokale Adresse",
       "model": "Modellname",
       "hint": "Nur localhost/127.0.0.1 werden akzeptiert; Notizen verlassen deinen Rechner nicht. Jede KI-Aktion wird einzeln ausgelöst und ist ohne KI vollständig nutzbar."
+    },
+    "sync": {
+      "title": "Verschlüsselter WebDAV-Sync",
+      "description": "Sichere deinen Datenordner als verschlüsseltes Paket auf einem WebDAV-Server (z. B. Nextcloud, OwnCloud oder selbst gehostet). Konflikte werden erkannt, bevor etwas überschrieben wird.",
+      "url": "WebDAV-Datei-URL",
+      "username": "Benutzername (optional)",
+      "password": "Passwort (optional)",
+      "passphrase": "Verschlüsselungs-Passphrase",
+      "passphrasePlaceholder": "Passphrase – wird nicht gespeichert",
+      "privacy": "Passwort und Passphrase bleiben nur in diesem Fenster und werden nicht gespeichert. Die Passphrase ist nötig, um das Paket zu ver- und entschlüsseln – ohne sie lässt sich ein Upload nicht wiederherstellen.",
+      "check": "Status prüfen",
+      "upload": "Hochladen (verschlüsselt)",
+      "download": "Herunterladen",
+      "confirmOverwrite": "Lokal und Remote wurden beide geändert. Beim Hochladen wird das Remote-Paket überschrieben. Fortfahren?",
+      "remoteMissing": "Noch kein Sync-Paket auf dem Server – der erste Upload legt es an.",
+      "hashLine": "Lokal {{local}} · Remote {{remote}}",
+      "localChanged": "Lokal geändert",
+      "localSame": "Lokal aktuell",
+      "remoteChanged": "Remote geändert",
+      "remoteSame": "Remote aktuell",
+      "conflict": "Konflikt: Lokal und Remote wurden seit dem letzten Abgleich unterschiedlich geändert. Wähle bewusst: Hochladen (Remote überschreiben) oder Herunterladen (in einen neuen Ordner wiederherstellen).",
+      "lastSync": "Letzter Abgleich: {{at}}",
+      "uploaded": "Verschlüsselt hochgeladen und Abgleich gespeichert.",
+      "downloaded": "Heruntergeladen und wiederhergestellt nach {{path}} – dieser Ordner ist jetzt geöffnet.",
+      "chooseTarget": "Neuen leeren Zielordner für die Wiederherstellung wählen"
     }
   },
   "create": {
@@ -375,7 +400,8 @@
       "table": "Tabelle einfügen",
       "image": "Bild einfügen",
       "undo": "Rückgängig",
-      "redo": "Wiederholen"
+      "redo": "Wiederholen",
+      "scan": "Foto/Scan einlesen (OCR)"
     },
     "backlinks": "Verlinkt von",
     "table": {
@@ -385,7 +411,9 @@
       "deleteRow": "Zeile löschen",
       "deleteColumn": "Spalte löschen",
       "deleteTable": "Tabelle löschen"
-    }
+    },
+    "scanFilter": "Bilder / Scans",
+    "scanEmpty": "Auf dem Bild wurde kein Text erkannt."
   },
   "link": {
     "title": "Notiz verlinken",
@@ -632,7 +660,7 @@
     "open": "Quelle öffnen"
   },
   "footer": {
-    "phase": "Version 2.2 · Lokale KI (optional)",
+    "phase": "Version 2.3 · OCR & verschlüsselter Sync",
     "madeFor": "Für Studierende und alle, die Notizen machen"
   },
   "move": {

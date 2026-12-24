@@ -919,6 +919,61 @@ pub fn ai_suggest_cards(
 }
 
 #[tauri::command]
+pub fn ocr_image(source: String) -> Result<String, String> {
+    crate::ocr::recognize_text(&source)
+}
+
+#[tauri::command]
+pub fn sync_status(
+    state: State<'_, AppState>,
+    url: String,
+    username: Option<String>,
+    password: Option<String>,
+    passphrase: Option<String>,
+) -> Result<SyncStatus, String> {
+    state.workspace()?.sync_status(
+        &url,
+        username.as_deref().unwrap_or(""),
+        password.as_deref().unwrap_or(""),
+        passphrase.as_deref().unwrap_or(""),
+    )
+}
+
+#[tauri::command]
+pub fn sync_upload(
+    state: State<'_, AppState>,
+    url: String,
+    username: Option<String>,
+    password: Option<String>,
+    passphrase: Option<String>,
+) -> Result<SyncStatus, String> {
+    state.workspace()?.sync_upload(
+        &url,
+        username.as_deref().unwrap_or(""),
+        password.as_deref().unwrap_or(""),
+        passphrase.as_deref().unwrap_or(""),
+    )
+}
+
+#[tauri::command]
+pub fn sync_download(
+    state: State<'_, AppState>,
+    url: String,
+    username: Option<String>,
+    password: Option<String>,
+    passphrase: Option<String>,
+    target: String,
+) -> Result<String, String> {
+    state.workspace()?.sync_download(
+        &url,
+        username.as_deref().unwrap_or(""),
+        password.as_deref().unwrap_or(""),
+        passphrase.as_deref().unwrap_or(""),
+        &target,
+    )
+}
+
+#[tauri::command]
 pub fn rebuild_index(state: State<'_, AppState>) -> Result<usize, String> {
     state.workspace()?.rebuild_index()
 }

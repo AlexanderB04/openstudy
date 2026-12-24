@@ -3,9 +3,11 @@ mod commands;
 mod config;
 mod frontmatter;
 mod index;
+mod ocr;
 mod model;
 mod slug;
 mod state;
+mod sync;
 mod templates;
 mod watcher;
 mod workspace;
@@ -136,6 +138,10 @@ pub fn run() {
             commands::git_pull,
             commands::git_push,
             commands::ai_suggest_cards,
+            commands::ocr_image,
+            commands::sync_status,
+            commands::sync_upload,
+            commands::sync_download,
             commands::rebuild_index,
         ])
         .run(tauri::generate_context!())

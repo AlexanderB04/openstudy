@@ -4711,6 +4711,211 @@ impl Workspace {
         crate::ai::suggest_cards(endpoint, model, &note.body, count)
     }
 
+    fn sync_state_path(&self) -> PathBuf {
+        self.root.join(".openstudy/sync-state.json")
+    }
+
+    fn read_sync_state(&self) -> SyncState {
+        let path = self.sync_state_path();
+        let state = fs::read_to_string(&path)
+            .ok()
+            .and_then(|raw| serde_json::from_str::<SyncState>(&raw).ok())
+            .unwrap_or(SyncState {
+                schema: "openstudy/sync-state@1".to_string(),
+                last_synced_hash: String::new(),
+                last_sync_at: String::new(),
+            });
+        state
+    }
+
+    fn write_sync_state(&self, state: &SyncState) -> Result<(), String> {
+        let path = self.sync_state_path();
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)
+                .map_err(|error| format!("Sync-Ordner konnte nicht angelegt werden: {error}"))?;
+        }
+        write_atomic(
+            &path,
+            &format!(
+                "{}\n",
+                serde_json::to_string_pretty(state).unwrap_or_default()
+            ),
+        )
+    }
+
+    fn build_local_snapshot(&self, directory: &Path) -> Result<(PathBuf, String), String> {
+        fs::create_dir_all(directory)
+            .map_err(|error| format!("Temporärer Sync-Ordner konnte nicht angelegt werden: {error}"))?;
+        let zip_path = directory.join("workspace.zip");
+        self.export_workspace(&zip_path.to_string_lossy())?;
+        let bytes = fs::read(&zip_path)
+            .map_err(|error| format!("Sync-Paket konnte nicht gelesen werden: {error}"))?;
+        Ok((zip_path, crate::sync::fnv1a_hex(&bytes)))
+    }
+
+    fn download_remote_snapshot(
+        &self,
+        url: &str,
+        username: &str,
+        password: &str,
+        passphrase: &str,
+        directory: &Path,
+    ) -> Result<Option<(PathBuf, String)>, String> {
+        fs::create_dir_all(directory)
+            .map_err(|error| format!("Temporärer Sync-Ordner konnte nicht angelegt werden: {error}"))?;
+        let payload = directory.join("remote.osync");
+        let exists = crate::sync::remote_get(url, username, password, &payload)?;
+        if !exists {
+            return Ok(None);
+        }
+        let zip_path = directory.join("remote.zip");
+        crate::sync::decrypt_file(
+            &payload.to_string_lossy(),
+            &zip_path.to_string_lossy(),
+            passphrase,
+        )?;
+        let bytes = fs::read(&zip_path)
+            .map_err(|error| format!("Remote-Paket konnte nicht gelesen werden: {error}"))?;
+        Ok(Some((zip_path, crate::sync::fnv1a_hex(&bytes))))
+    }
+
+    pub fn sync_status(
+        &self,
+        url: &str,
+        username: &str,
+        password: &str,
+        passphrase: &str,
+    ) -> Result<SyncStatus, String> {
+        let url = crate::sync::validate_url(url)?;
+        let directory = self
+            .root
+            .join(".openstudy")
+            .join(format!("tmp-sync-{}", Uuid::new_v4()));
+        let result = (|| -> Result<SyncStatus, String> {
+            let (_zip_path, local_hash) = self.build_local_snapshot(&directory)?;
+            let state = self.read_sync_state();
+            let last = state.last_synced_hash.clone();
+            let remote = self.download_remote_snapshot(
+                &url,
+                username,
+                password,
+                passphrase,
+                &directory,
+            )?;
+            let (remote_exists, remote_hash) = match remote {
+                Some((_, hash)) => (true, hash),
+                None => (false, String::new()),
+            };
+            let local_changed = last.is_empty() || local_hash != last;
+            let remote_changed = remote_exists && (last.is_empty() || remote_hash != last);
+            let conflict = remote_exists
+                && local_changed
+                && remote_changed
+                && local_hash != remote_hash;
+            Ok(SyncStatus {
+                local_hash,
+                remote_hash,
+                last_synced_hash: last,
+                local_changed,
+                remote_changed,
+                conflict,
+                remote_exists,
+                last_sync_at: state.last_sync_at,
+            })
+        })();
+        let _ = fs::remove_dir_all(&directory);
+        result
+    }
+
+    pub fn sync_upload(
+        &self,
+        url: &str,
+        username: &str,
+        password: &str,
+        passphrase: &str,
+    ) -> Result<SyncStatus, String> {
+        let url = crate::sync::validate_url(url)?;
+        let directory = self
+            .root
+            .join(".openstudy")
+            .join(format!("tmp-sync-{}", Uuid::new_v4()));
+        let result = (|| -> Result<SyncStatus, String> {
+            let (zip_path, local_hash) = self.build_local_snapshot(&directory)?;
+            let payload = directory.join("payload.osync");
+            crate::sync::encrypt_file(
+                &zip_path.to_string_lossy(),
+                &payload.to_string_lossy(),
+                passphrase,
+            )?;
+            crate::sync::remote_put(&url, username, password, &payload)?;
+            let now = now_iso();
+            let state = SyncState {
+                schema: "openstudy/sync-state@1".to_string(),
+                last_synced_hash: local_hash.clone(),
+                last_sync_at: now.clone(),
+            };
+            self.write_sync_state(&state)?;
+            Ok(SyncStatus {
+                local_hash: local_hash.clone(),
+                remote_hash: local_hash,
+                last_synced_hash: state.last_synced_hash,
+                local_changed: false,
+                remote_changed: false,
+                conflict: false,
+                remote_exists: true,
+                last_sync_at: now,
+            })
+        })();
+        let _ = fs::remove_dir_all(&directory);
+        result
+    }
+
+    pub fn sync_download(
+        &self,
+        url: &str,
+        username: &str,
+        password: &str,
+        passphrase: &str,
+        target: &str,
+    ) -> Result<String, String> {
+        let url = crate::sync::validate_url(url)?;
+        let directory = self
+            .root
+            .join(".openstudy")
+            .join(format!("tmp-sync-{}", Uuid::new_v4()));
+        let result = (|| -> Result<String, String> {
+            let remote = self.download_remote_snapshot(
+                &url,
+                username,
+                password,
+                passphrase,
+                &directory,
+            )?;
+            let Some((zip_path, remote_hash)) = remote else {
+                return Err("Auf dem WebDAV-Server wurde noch kein Sync-Paket gefunden.".to_string());
+            };
+            let restored = self.restore_workspace(&zip_path.to_string_lossy(), target)?;
+            let now = now_iso();
+            let state = SyncState {
+                schema: "openstudy/sync-state@1".to_string(),
+                last_synced_hash: remote_hash,
+                last_sync_at: now,
+            };
+            let _ = self.write_sync_state(&state);
+            let restored_state_path = Path::new(&restored).join(".openstudy/sync-state.json");
+            if let Some(parent) = restored_state_path.parent() {
+                let _ = fs::create_dir_all(parent);
+                let _ = fs::write(
+                    &restored_state_path,
+                    format!("{}\n", serde_json::to_string_pretty(&state).unwrap_or_default()),
+                );
+            }
+            Ok(restored)
+        })();
+        let _ = fs::remove_dir_all(&directory);
+        result
+    }
+
     pub fn git_status(&self) -> Result<GitStatus, String> {
         let is_repo = self.run_git(&["rev-parse", "--is-inside-work-tree"])
             .map(|output| output.status.success())
@@ -7489,6 +7694,156 @@ mod tests {
         assert_eq!(pushed.behind, 0);
         let pulled = workspace.git_pull().unwrap();
         assert_eq!(pulled.ahead, 0);
+    }
+
+    #[test]
+    fn supports_encrypted_webdav_sync_with_conflict_detection() {
+        use std::net::TcpListener;
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::{Arc, Mutex};
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let stored: Arc<Mutex<Option<Vec<u8>>>> = Arc::new(Mutex::new(None));
+        let stop = Arc::new(AtomicBool::new(false));
+        let stored_server = Arc::clone(&stored);
+        let stop_server = Arc::clone(&stop);
+
+        let handle = std::thread::spawn(move || {
+            fn respond(stream: &mut std::net::TcpStream, status: &str, body: &[u8]) {
+                use std::io::Write;
+                let header = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = stream.write_all(header.as_bytes());
+                let _ = stream.write_all(body);
+            }
+            while !stop_server.load(Ordering::Relaxed) {
+                match listener.accept() {
+                    Ok((mut stream, _)) => {
+                        use std::io::{Read, Write};
+                        let _ = stream.set_read_timeout(Some(std::time::Duration::from_millis(500)));
+                        let mut buffer = Vec::new();
+                        let mut chunk = [0u8; 4096];
+                        let mut header_end = None;
+                        loop {
+                            match stream.read(&mut chunk) {
+                                Ok(0) => break,
+                                Ok(count) => {
+                                    buffer.extend_from_slice(&chunk[..count]);
+                                    if header_end.is_none() {
+                                        if let Some(position) = buffer
+                                            .windows(4)
+                                            .position(|window| window == b"\r\n\r\n")
+                                        {
+                                            header_end = Some(position + 4);
+                                        }
+                                    }
+                                    if let Some(end) = header_end {
+                                        let header_text = String::from_utf8_lossy(&buffer[..end]).to_lowercase();
+                                        let length = header_text
+                                            .lines()
+                                            .find_map(|line| line.strip_prefix("content-length:"))
+                                            .and_then(|value| value.trim().parse::<usize>().ok())
+                                            .unwrap_or(0);
+                                        if buffer.len() >= end + length {
+                                            break;
+                                        }
+                                    }
+                                }
+                                Err(_) => break,
+                            }
+                        }
+                        let Some(end) = header_end else { continue };
+                        let header_text = String::from_utf8_lossy(&buffer[..end]).to_string();
+                        let method = header_text
+                            .lines()
+                            .next()
+                            .and_then(|line| line.split_whitespace().next())
+                            .unwrap_or("")
+                            .to_string();
+                        let body = buffer.get(end..).unwrap_or(&[]).to_vec();
+                        if method == "PUT" {
+                            *stored_server.lock().unwrap() = Some(body);
+                            respond(&mut stream, "201 Created", b"");
+                        } else if method == "GET" {
+                            let data = stored_server.lock().unwrap().clone();
+                            match data {
+                                Some(data) => respond(&mut stream, "200 OK", &data),
+                                None => respond(&mut stream, "404 Not Found", b""),
+                            }
+                        } else {
+                            respond(&mut stream, "405 Method Not Allowed", b"");
+                        }
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                        std::thread::sleep(std::time::Duration::from_millis(5));
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+        let url = format!("http://{address}/openstudy.osync");
+        let passphrase = "geheime-passphrase";
+
+        let (_directory, workspace) = setup();
+        workspace.quick_capture("Geheime Nachricht für den Sync").unwrap();
+        let initial = workspace.sync_status(&url, "", "", passphrase).unwrap();
+        assert!(!initial.remote_exists);
+        assert!(initial.local_changed);
+        assert!(!initial.conflict);
+
+        let uploaded = workspace.sync_upload(&url, "", "", passphrase).unwrap();
+        assert!(uploaded.remote_exists);
+        assert!(!uploaded.local_changed);
+        assert!(!uploaded.conflict);
+        assert!(uploaded.last_sync_at.ends_with('Z') || !uploaded.last_sync_at.is_empty());
+        let remote_bytes = stored.lock().unwrap().clone().unwrap();
+        assert!(!remote_bytes.windows(16).any(|window| window == b"Geheime Nachricht"));
+
+        let after = workspace.sync_status(&url, "", "", passphrase).unwrap();
+        assert!(!after.local_changed);
+        assert!(!after.remote_changed);
+        assert!(!after.conflict);
+        assert!(workspace.sync_status(&url, "", "", "falsche-passphrase").is_err());
+
+        // A second workspace with its own data detects a conflict.
+        let second_dir = tempfile::tempdir().unwrap();
+        let second = Workspace::open(second_dir.path().to_path_buf()).unwrap();
+        second.quick_capture("Andere lokale Notiz").unwrap();
+        let conflict = second.sync_status(&url, "", "", passphrase).unwrap();
+        assert!(conflict.remote_exists);
+        assert!(conflict.local_changed);
+        assert!(conflict.remote_changed);
+        assert!(conflict.conflict);
+
+        let target_dir = tempfile::tempdir().unwrap();
+        let target = target_dir.path().join("restored");
+        let restored_path = second
+            .sync_download(
+                &url,
+                "",
+                "",
+                passphrase,
+                target.to_str().unwrap(),
+            )
+            .unwrap();
+        let restored = Workspace::open(PathBuf::from(&restored_path)).unwrap();
+        let info = restored.scan().unwrap();
+        let note = info
+            .notebooks
+            .iter()
+            .flat_map(|notebook| notebook.notes.iter())
+            .find(|note| note.title == "Schnellerfassung")
+            .expect("restored note");
+        let content = restored.read_note(&note.path).unwrap();
+        assert!(content.body.contains("Geheime Nachricht für den Sync"));
+        assert!(Path::new(&restored_path).join(".openstudy/sync-state.json").is_file());
+
+        stop.store(true, Ordering::Relaxed);
+        handle.join().unwrap();
     }
 }
 

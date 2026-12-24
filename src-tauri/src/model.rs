@@ -738,3 +738,27 @@ pub struct GitStatus {
     pub behind: u32,
     pub last_commit: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncState {
+    #[serde(default)]
+    pub schema: String,
+    #[serde(default)]
+    pub last_synced_hash: String,
+    #[serde(default)]
+    pub last_sync_at: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncStatus {
+    pub local_hash: String,
+    pub remote_hash: String,
+    pub last_synced_hash: String,
+    pub local_changed: bool,
+    pub remote_changed: bool,
+    pub conflict: bool,
+    pub remote_exists: bool,
+    pub last_sync_at: String,
+}

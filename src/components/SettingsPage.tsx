@@ -1,9 +1,9 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { Archive, ArchiveRestore, FolderOpen, GitBranch, Loader2, Sparkles, Trash2, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, Cloud, FolderOpen, GitBranch, Loader2, RefreshCw, Sparkles, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { platformLabel, type AppInfo } from "../lib/appInfo";
-import { api, type GitStatus, type WorkspaceInfo } from "../lib/api";
+import { api, type GitStatus, type SyncStatus, type WorkspaceInfo } from "../lib/api";
 import { loadAiConfig, saveAiConfig } from "../lib/aiConfig";
 import type { Language } from "../lib/i18n";
 import type { Theme } from "../lib/theme";
@@ -51,6 +51,93 @@ export function SettingsPage({
   const [gitError, setGitError] = useState<string | null>(null);
   const [gitMessage, setGitMessage] = useState<string | null>(null);
   const [aiConfig, setAiConfig] = useState(loadAiConfig);
+  const [syncUrl, setSyncUrl] = useState(() => {
+    try { return window.localStorage.getItem("openstudy.sync.url") ?? ""; } catch { return ""; }
+  });
+  const [syncUser, setSyncUser] = useState(() => {
+    try { return window.localStorage.getItem("openstudy.sync.user") ?? ""; } catch { return ""; }
+  });
+  const [syncPassword, setSyncPassword] = useState("");
+  const [syncPassphrase, setSyncPassphrase] = useState("");
+  const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("openstudy.sync.url", syncUrl);
+      window.localStorage.setItem("openstudy.sync.user", syncUser);
+    } catch {
+      // Ignore storage failures; URL/user stay in memory.
+    }
+  }, [syncUrl, syncUser]);
+
+  async function checkSync() {
+    if (!syncUrl.trim() || syncBusy) return;
+    setSyncBusy(true);
+    setSyncError(null);
+    setSyncMessage(null);
+    try {
+      const status = await api.syncStatus(syncUrl.trim(), syncUser.trim(), syncPassword, syncPassphrase);
+      setSyncStatus(status);
+    } catch (cause) {
+      setSyncError(String(cause));
+    } finally {
+      setSyncBusy(false);
+    }
+  }
+
+  async function uploadSync() {
+    if (!syncUrl.trim() || !syncPassphrase || syncBusy) return;
+    if (
+      syncStatus?.conflict &&
+      !window.confirm(t("settings.sync.confirmOverwrite"))
+    ) {
+      return;
+    }
+    setSyncBusy(true);
+    setSyncError(null);
+    setSyncMessage(null);
+    try {
+      const status = await api.syncUpload(syncUrl.trim(), syncUser.trim(), syncPassword, syncPassphrase);
+      setSyncStatus(status);
+      setSyncMessage(t("settings.sync.uploaded"));
+    } catch (cause) {
+      setSyncError(String(cause));
+    } finally {
+      setSyncBusy(false);
+    }
+  }
+
+  async function downloadSync() {
+    if (!syncUrl.trim() || !syncPassphrase || syncBusy) return;
+    setSyncError(null);
+    setSyncMessage(null);
+    try {
+      const target = await open({
+        directory: true,
+        multiple: false,
+        title: t("settings.sync.chooseTarget"),
+      });
+      if (typeof target !== "string") return;
+      setSyncBusy(true);
+      const restored = await api.syncDownload(
+        syncUrl.trim(),
+        syncUser.trim(),
+        syncPassword,
+        syncPassphrase,
+        target,
+      );
+      await onWorkspaceChange(restored);
+      setSyncStatus(null);
+      setSyncMessage(t("settings.sync.downloaded", { path: restored }));
+    } catch (cause) {
+      setSyncError(String(cause));
+    } finally {
+      setSyncBusy(false);
+    }
+  }
 
   function updateAiConfig(patch: Partial<ReturnType<typeof loadAiConfig>>) {
     setAiConfig((current) => {
@@ -380,6 +467,136 @@ export function SettingsPage({
               {gitError && (
                 <p className="mt-3 whitespace-pre-wrap rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[11.5px] text-warn">
                   {gitError}
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-line bg-surface p-5">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+              <Cloud size={16} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[14px] font-semibold">{t("settings.sync.title")}</h2>
+              <p className="mt-0.5 max-w-lg text-[12.5px] leading-relaxed text-muted">
+                {t("settings.sync.description")}
+              </p>
+
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                <label className="block sm:col-span-2">
+                  <span className="mb-1 block text-[11.5px] font-medium">{t("settings.sync.url")}</span>
+                  <input
+                    value={syncUrl}
+                    onChange={(event) => setSyncUrl(event.target.value)}
+                    placeholder="https://cloud.example/remote.php/dav/files/name/openstudy.osync"
+                    className="w-full rounded-lg border border-line bg-elevated px-3 py-1.5 font-mono text-[11.5px] outline-none focus:border-accent"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-medium">{t("settings.sync.username")}</span>
+                  <input
+                    value={syncUser}
+                    onChange={(event) => setSyncUser(event.target.value)}
+                    autoComplete="off"
+                    className="w-full rounded-lg border border-line bg-elevated px-3 py-1.5 text-[12px] outline-none focus:border-accent"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-medium">{t("settings.sync.password")}</span>
+                  <input
+                    type="password"
+                    value={syncPassword}
+                    onChange={(event) => setSyncPassword(event.target.value)}
+                    autoComplete="new-password"
+                    className="w-full rounded-lg border border-line bg-elevated px-3 py-1.5 text-[12px] outline-none focus:border-accent"
+                  />
+                </label>
+                <label className="block sm:col-span-2">
+                  <span className="mb-1 block text-[11.5px] font-medium">{t("settings.sync.passphrase")}</span>
+                  <input
+                    type="password"
+                    value={syncPassphrase}
+                    onChange={(event) => setSyncPassphrase(event.target.value)}
+                    autoComplete="new-password"
+                    placeholder={t("settings.sync.passphrasePlaceholder")}
+                    className="w-full rounded-lg border border-line bg-elevated px-3 py-1.5 text-[12px] outline-none focus:border-accent"
+                  />
+                </label>
+              </div>
+              <p className="mt-2 text-[10.5px] leading-relaxed text-muted">{t("settings.sync.privacy")}</p>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={syncBusy || !syncUrl.trim()}
+                  onClick={() => void checkSync()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-[12px] font-medium disabled:opacity-40"
+                >
+                  {syncBusy ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+                  {t("settings.sync.check")}
+                </button>
+                <button
+                  type="button"
+                  disabled={syncBusy || !syncUrl.trim() || !syncPassphrase}
+                  onClick={() => void uploadSync()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[12px] font-medium text-accent-ink disabled:opacity-40"
+                >
+                  <Upload size={13} />
+                  {t("settings.sync.upload")}
+                </button>
+                <button
+                  type="button"
+                  disabled={syncBusy || !syncUrl.trim() || !syncPassphrase}
+                  onClick={() => void downloadSync()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-[12px] font-medium disabled:opacity-40"
+                >
+                  <Cloud size={13} />
+                  {t("settings.sync.download")}
+                </button>
+              </div>
+
+              {syncStatus && (
+                <div className="mt-3 space-y-1.5 rounded-xl border border-line bg-elevated px-3 py-2.5 text-[11.5px]">
+                  {!syncStatus.remoteExists ? (
+                    <p className="text-muted">{t("settings.sync.remoteMissing")}</p>
+                  ) : (
+                    <p className="text-muted">
+                      {t("settings.sync.hashLine", {
+                        local: syncStatus.localHash.slice(0, 8),
+                        remote: syncStatus.remoteHash.slice(0, 8),
+                      })}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${syncStatus.localChanged ? "bg-accent-soft text-accent" : "border border-line text-muted"}`}>
+                      {syncStatus.localChanged ? t("settings.sync.localChanged") : t("settings.sync.localSame")}
+                    </span>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${syncStatus.remoteChanged ? "bg-accent-soft text-accent" : "border border-line text-muted"}`}>
+                      {syncStatus.remoteChanged ? t("settings.sync.remoteChanged") : t("settings.sync.remoteSame")}
+                    </span>
+                  </div>
+                  {syncStatus.conflict && (
+                    <p className="rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-2 text-[11px] text-warn">
+                      {t("settings.sync.conflict")}
+                    </p>
+                  )}
+                  {syncStatus.lastSyncAt && (
+                    <p className="text-[10.5px] text-muted">
+                      {t("settings.sync.lastSync", { at: syncStatus.lastSyncAt })}
+                    </p>
+                  )}
+                </div>
+              )}
+              {syncMessage && (
+                <p className="mt-3 rounded-lg border border-accent/30 bg-accent-soft px-3 py-2 text-[11.5px]">
+                  {syncMessage}
+                </p>
+              )}
+              {syncError && (
+                <p className="mt-3 whitespace-pre-wrap rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[11.5px] text-warn">
+                  {syncError}
                 </p>
               )}
             </div>

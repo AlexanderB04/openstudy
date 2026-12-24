@@ -234,6 +234,31 @@
       "endpoint": "Local address",
       "model": "Model name",
       "hint": "Only localhost/127.0.0.1 are accepted; notes never leave your machine. Every AI action is triggered individually and all features work without AI."
+    },
+    "sync": {
+      "title": "Encrypted WebDAV sync",
+      "description": "Back up your data folder as an encrypted package on a WebDAV server (e.g. Nextcloud, OwnCloud or self-hosted). Conflicts are detected before anything is overwritten.",
+      "url": "WebDAV file URL",
+      "username": "Username (optional)",
+      "password": "Password (optional)",
+      "passphrase": "Encryption passphrase",
+      "passphrasePlaceholder": "Passphrase – not stored",
+      "privacy": "Password and passphrase stay in this window only and are not saved. The passphrase is required to encrypt and decrypt the package – without it an upload cannot be restored.",
+      "check": "Check status",
+      "upload": "Upload (encrypted)",
+      "download": "Download",
+      "confirmOverwrite": "Both local and remote changed. Uploading will overwrite the remote package. Continue?",
+      "remoteMissing": "No sync package on the server yet – the first upload creates it.",
+      "hashLine": "Local {{local}} · remote {{remote}}",
+      "localChanged": "Local changes",
+      "localSame": "Local up to date",
+      "remoteChanged": "Remote changes",
+      "remoteSame": "Remote up to date",
+      "conflict": "Conflict: local and remote changed differently since the last sync. Choose deliberately: upload (overwrite remote) or download (restore into a new folder).",
+      "lastSync": "Last sync: {{at}}",
+      "uploaded": "Uploaded encrypted and sync state saved.",
+      "downloaded": "Downloaded and restored to {{path}} – this folder is now open.",
+      "chooseTarget": "Choose a new empty target folder for restoring"
     }
   },
   "create": {
@@ -375,7 +400,8 @@
       "table": "Insert table",
       "image": "Insert image",
       "undo": "Undo",
-      "redo": "Redo"
+      "redo": "Redo",
+      "scan": "Read photo/scan (OCR)"
     },
     "backlinks": "Linked from",
     "table": {
@@ -385,7 +411,9 @@
       "deleteRow": "Delete row",
       "deleteColumn": "Delete column",
       "deleteTable": "Delete table"
-    }
+    },
+    "scanFilter": "Images / scans",
+    "scanEmpty": "No text was recognised in the image."
   },
   "link": {
     "title": "Link a note",
@@ -632,7 +660,7 @@
     "open": "Open source"
   },
   "footer": {
-    "phase": "Version 2.2 · Local AI (optional)",
+    "phase": "Version 2.3 · OCR & encrypted sync",
     "madeFor": "For students and everyone who takes notes"
   },
   "move": {

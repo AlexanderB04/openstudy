@@ -357,6 +357,17 @@ export type GradeSummary = {
   count: number;
 };
 
+export type SyncStatus = {
+  localHash: string;
+  remoteHash: string;
+  lastSyncedHash: string;
+  localChanged: boolean;
+  remoteChanged: boolean;
+  conflict: boolean;
+  remoteExists: boolean;
+  lastSyncAt: string;
+};
+
 export type GitStatus = {
   isRepo: boolean;
   branch: string;
@@ -894,6 +905,39 @@ export const api = {
   gitPull: () => invoke<GitStatus>("git_pull"),
 
   gitPush: () => invoke<GitStatus>("git_push"),
+
+  ocrImage: (source: string) => invoke<string>("ocr_image", { source }),
+
+  syncStatus: (
+    url: string,
+    username: string,
+    password: string,
+    passphrase: string,
+  ) =>
+    invoke<SyncStatus>("sync_status", { url, username, password, passphrase }),
+
+  syncUpload: (
+    url: string,
+    username: string,
+    password: string,
+    passphrase: string,
+  ) =>
+    invoke<SyncStatus>("sync_upload", { url, username, password, passphrase }),
+
+  syncDownload: (
+    url: string,
+    username: string,
+    password: string,
+    passphrase: string,
+    target: string,
+  ) =>
+    invoke<string>("sync_download", {
+      url,
+      username,
+      password,
+      passphrase,
+      target,
+    }),
 
   aiSuggestCards: (notePath: string, endpoint: string, model: string, count = 5) =>
     invoke<CardSuggestion[]>("ai_suggest_cards", {

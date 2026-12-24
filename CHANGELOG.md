@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [2.3.0] – 2026-12-24
+
+### Hinzugefügt
+
+- Foto-/OCR-Import im Notiz-Editor: Bild wählen, Text über Apple Vision (macOS) erkennen und als Absätze in die Notiz einfügen
+- Verschlüsselter WebDAV-Snapshot-Sync (Nextcloud/ownCloud/self-hosted): AES-256-CBC mit PBKDF2 über OpenSSL, Upload/Download per HTTPS-fähigem curl
+- Sync-Status mit Hash-Vergleich, Erkennung lokaler und entfernter Änderungen sowie Konflikt-Warnung vor dem Überschreiben
+- Passwörter und Passphrase bleiben nur im Fenster; Zielordner-Wiederherstellung über den bestehenden Backup-Restore
+
 ## [2.2.0] – 2026-12-24
 
 ### Hinzugefügt
@@ -231,7 +240,8 @@ Erste vollständige Version mit allen geplanten Phasen.
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v2.3.0
 [2.2.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v2.2.0
 [2.1.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v2.1.0
 [2.0.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v2.0.0

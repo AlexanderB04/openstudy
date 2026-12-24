@@ -66,6 +66,8 @@ Ein Datei-Watcher meldet Änderungen von außen (Obsidian, VS Code, Git). Betrof
 | `settings` | Datenordner, Themes, Sprache, Backup-Intervall |
 | `git` | Status, Initialisieren, Remote, Commit, Pull, Push (in der App) |
 | `ai` | Optionale lokale Kartenvorschläge über Ollama-kompatible localhost-Dienste |
+| `sync` | Verschlüsselter WebDAV-Snapshot-Sync mit Konflikterkennung |
+| `ocr` | Foto-/Scan-Texterkennung (macOS Vision) |
 
 ## Datenfluss beim Speichern
 
@@ -85,6 +87,8 @@ Ein Datei-Watcher meldet Änderungen von außen (Obsidian, VS Code, Git). Betrof
 - PDFs werden über pdf.js im WebView gerendert, nicht über externe Programme.
 - Keine Telemetrie, keine Netzwerkaufrufe im Standardbetrieb.
 - Optionale lokale KI (`src-tauri/src/ai.rs`) spricht ausschließlich per HTTP mit `localhost`/`127.0.0.1` und ist standardmäßig deaktiviert; jede Aktion wird einzeln ausgelöst.
+- Optionaler WebDAV-Sync (`src-tauri/src/sync.rs`) überträgt ausschließlich ein verschlüsseltes Snapshot-Paket (AES-256-CBC, PBKDF2); Zugangsdaten und Passphrase werden nicht gespeichert.
+- Foto-/OCR-Import (`src-tauri/src/ocr.rs`) nutzt auf macOS Apple Vision; das Bild bleibt lokal.
 - Eine CSP wird spätestens zu Phase 1 aktiviert (aktuell noch `null` aus dem Tauri-Template).
 
 ## Performance

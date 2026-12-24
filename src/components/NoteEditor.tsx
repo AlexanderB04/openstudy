@@ -41,6 +41,7 @@ import {
   Quote,
   Redo2,
   Rows3,
+  ScanText,
   Share2,
   Sigma,
   Strikethrough,
@@ -213,6 +214,7 @@ export function NoteEditor({
   const [tags, setTags] = useState(note.meta.tags.join(", "));
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [error, setError] = useState<string | null>(null);
+  const [scanBusy, setScanBusy] = useState(false);
   const [stats, setStats] = useState(() => ({
     words: countWords(note.body),
     characters: note.body.length,
@@ -680,6 +682,40 @@ export function NoteEditor({
       .run();
   }
 
+  async function scanImage() {
+    if (scanBusy) return;
+    try {
+      const selected = await open({
+        multiple: false,
+        filters: [
+          {
+            name: t("editor.scanFilter"),
+            extensions: ["png", "jpg", "jpeg", "heic", "webp", "tiff"],
+          },
+        ],
+      });
+      if (typeof selected !== "string") return;
+      setScanBusy(true);
+      setError(null);
+      const text = await api.ocrImage(selected);
+      if (!text.trim()) {
+        setError(t("editor.scanEmpty"));
+        return;
+      }
+      const content = text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .join("\n\n");
+      editor?.chain().focus().insertContent(content).run();
+      setError(null);
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setScanBusy(false);
+    }
+  }
+
   async function insertImage() {
     try {
       const selected = await open({
@@ -1118,6 +1154,16 @@ export function NoteEditor({
           onClick={() => void insertImage()}
         >
           <ImagePlus size={15} />
+        </ToolbarButton>
+        <ToolbarButton
+          label={t("editor.toolbar.scan")}
+          onClick={() => void scanImage()}
+        >
+          {scanBusy ? (
+            <Loader2 size={15} className="animate-spin" />
+          ) : (
+            <ScanText size={15} />
+          )}
         </ToolbarButton>
 
         <span className="mx-1 h-4 w-px bg-line" />
