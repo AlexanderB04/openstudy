@@ -2,6 +2,8 @@
 
 **Notizen für Schule, Studium und Alltag – lokal, offen, als Markdown.**
 
+[![Release](https://img.shields.io/badge/Release-v2.3.0-206a4f)](https://github.com/AlexanderB04/openstudy/releases/tag/v2.3.0)
+
 [![Status](https://img.shields.io/badge/status-2.3-206a4f)](docs/roadmap.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-206a4f)](LICENSE)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24c8db)](https://tauri.app)
