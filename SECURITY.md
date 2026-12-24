@@ -6,12 +6,12 @@ OpenStudy befindet sich in der Entwicklung. Sicherheitsupdates gibt es für die 
 
 | Version | Unterstützt |
 | --- | --- |
-| 0.1.x | ja |
+| 1.5.x | ja |
 | älter | nein |
 
 ## Eine Schwachstelle melden
 
-Bitte erstelle **kein** öffentliches Issue, wenn du eine Sicherheitslücke vermutest. Das Projekt wird derzeit lokal entwickelt; sobald das Repository auf GitHub veröffentlicht ist, wird dort Private Vulnerability Reporting aktiviert. Bis dahin wende dich vertraulich an die Maintainer:innen.
+Bitte erstelle **kein** öffentliches Issue, wenn du eine Sicherheitslücke vermutest. Nutze stattdessen das GitHub-Feature **Private Vulnerability Reporting** im Repository (Security → Report a vulnerability). Meldungen werden vertraulich behandelt.
 
 Eine gute Meldung enthält:
 

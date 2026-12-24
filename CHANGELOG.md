@@ -160,13 +160,13 @@ Erste vollständige Version mit allen geplanten Phasen.
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/openstudy/openstudy/compare/v1.5.0...HEAD
-[1.5.0]: https://github.com/openstudy/openstudy/releases/tag/v1.5.0
-[1.4.0]: https://github.com/openstudy/openstudy/releases/tag/v1.4.0
-[1.3.0]: https://github.com/openstudy/openstudy/releases/tag/v1.3.0
-[1.2.0]: https://github.com/openstudy/openstudy/releases/tag/v1.2.0
-[1.1.0]: https://github.com/openstudy/openstudy/releases/tag/v1.1.0
-[1.0.0]: https://github.com/openstudy/openstudy/releases/tag/v1.0.0
-[0.3.0]: https://github.com/openstudy/openstudy/releases/tag/v0.3.0
-[0.2.0]: https://github.com/openstudy/openstudy/releases/tag/v0.2.0
-[0.1.0]: https://github.com/openstudy/openstudy/releases/tag/v0.1.0
+[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.5.0
+[1.4.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.4.0
+[1.3.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.3.0
+[1.2.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.2.0
+[1.1.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.1.0
+[1.0.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.0.0
+[0.3.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v0.3.0
+[0.2.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v0.2.0
+[0.1.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v0.1.0

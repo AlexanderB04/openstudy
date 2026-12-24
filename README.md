@@ -9,6 +9,8 @@
 
 OpenStudy bündelt Notizen für das Studium und den Alltag an einem Ort: Vorlesungsnotizen, persönliche Notizbücher, annotierte Skripte, Karteikarten und Aufgaben. Ohne Konto, ohne Cloud-Zwang. Alle Inhalte liegen als offene Markdown-Dateien auf der eigenen Festplatte und bleiben auch ohne OpenStudy lesbar.
 
+> **Hinweis:** Dieses Repository ist das lokale Desktop-Projekt von Alexander Belz (Tauri/React). Das ebenfalls auf GitHub zu findende `OpenStudy-dev/OpenStudy` ist ein davon unabhängiges, selbstgehostetes Web-Dashboard.
+
 > **Status: 1.5.** Notizen lassen sich samt PDFs, Bildern und Karten zwischen Kursen oder Notizbüchern verschieben; interne Links werden angepasst. PDF-Exporte enthalten Markierungen, Handschrift und Kommentare. Dazu feste UI-Tests, Papierkorb, Sicherungen, gefilterte Suche, Karteikarten mit FSRS, Aufgaben und Literaturverwaltung. Details in der [Roadmap](docs/roadmap.md).
 
 ![OpenStudy – Startseite mit Studium und persönlichen Notizbüchern](docs/assets/openstudy-home.png)

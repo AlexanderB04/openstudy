@@ -62,4 +62,4 @@ Markdown, PDF und ein OpenStudy-Paket (ZIP). Der Notiz-Export als PDF ist textba
 
 ## Wo melde ich Fehler?
 
-Sobald das Repository auf GitHub veröffentlicht ist, über Issues. Sicherheitslücken bitte nicht öffentlich, siehe [SECURITY.md](../SECURITY.md).
+Über die GitHub-Issues des Repositories. Sicherheitslücken bitte nicht öffentlich melden, siehe [SECURITY.md](../SECURITY.md).

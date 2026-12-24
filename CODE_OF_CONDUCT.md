@@ -36,7 +36,7 @@ Mögliche Maßnahmen reichen von einer Verwarnung über eine vorübergehende Spe
 
 ## Meldung
 
-Vorfälle können vertraulich an die Maintainer:innen gemeldet werden – sobald das Repository auf GitHub öffentlich ist, über die dort hinterlegte Kontaktmöglichkeit. Alle Meldungen werden zeitnah und fair geprüft. Die Privatsphäre und Sicherheit der meldenden Person hat Vorrang.
+Vorfälle können vertraulich über die im GitHub-Repository hinterlegte Kontaktmöglichkeit an die Maintainer:innen gemeldet werden. Alle Meldungen werden zeitnah und fair geprüft. Die Privatsphäre und Sicherheit der meldenden Person hat Vorrang.
 
 ## Attribution
 
