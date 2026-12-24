@@ -4,6 +4,16 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [1.9.0] – 2026-12-24
+
+### Hinzugefügt
+
+- Lernziele (`## Lernziele` mit Ankreuzpunkten) und Abdeckungsansicht pro Fach/Kurs (abgedeckt, gemeistert, fällig)
+- Aufgaben mit Priorität, Tags und optionaler Notiz-Verknüpfung (rückwärtskompatibles Format in `aufgaben.md`)
+- Quiz aus Notiz: Lückentext- und Kurzantwortfragen aus Überschriften und fett markierten Begriffen mit Selbsteinschätzung
+- Formelvorschläge aus `$$ … $$`-Blöcken und Vokabel-Import aus CSV/TSV als getippte, umkehrbare Karten
+- Seite „Fortschritt“ mit Lernzielen, Quiz und Vokabel-Import
+
 ## [1.8.0] – 2026-12-24
 
 ### Hinzugefügt
@@ -189,7 +199,8 @@ Erste vollständige Version mit allen geplanten Phasen.
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.9.0
 [1.8.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.8.0
 [1.7.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.7.0
 [1.6.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.6.0

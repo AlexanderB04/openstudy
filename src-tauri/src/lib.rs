@@ -115,6 +115,9 @@ pub fn run() {
             commands::study_plan,
             commands::export_ics,
             commands::import_ics,
+            commands::course_progress,
+            commands::generate_quiz,
+            commands::import_vocab_csv,
             commands::rebuild_index,
         ])
         .run(tauri::generate_context!())

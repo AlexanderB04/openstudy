@@ -278,8 +278,35 @@ export type TaskItem = {
   title: string;
   done: boolean;
   due: string | null;
+  priority: string;
+  tags: string[];
+  link: string | null;
   context: string;
   area: string;
+};
+
+export type LearningObjective = {
+  text: string;
+  notePath: string;
+  noteTitle: string;
+  cardCount: number;
+  masteredCount: number;
+  dueCount: number;
+};
+
+export type CourseProgress = {
+  total: number;
+  covered: number;
+  mastered: number;
+  objectives: LearningObjective[];
+};
+
+export type QuizQuestion = {
+  id: string;
+  kind: string;
+  prompt: string;
+  answer: string;
+  hint: string | null;
 };
 
 export type AppEvent = {
@@ -671,8 +698,22 @@ export const api = {
   toggleTask: (filePath: string, line: number, done: boolean) =>
     invoke<void>("toggle_task", { filePath, line, done }),
 
-  addTask: (deckDir: string, title: string, due: string | null) =>
-    invoke<TaskItem>("add_task", { deckDir, title, due }),
+  addTask: (
+    deckDir: string,
+    title: string,
+    due: string | null,
+    priority?: string,
+    tags?: string[],
+    link?: string | null,
+  ) =>
+    invoke<TaskItem>("add_task", {
+      deckDir,
+      title,
+      due,
+      priority: priority ?? null,
+      tags: tags ?? [],
+      link: link ?? null,
+    }),
 
   listBibliography: () =>
     invoke<BibliographyEntry[]>("list_bibliography"),
@@ -731,4 +772,13 @@ export const api = {
   exportIcs: (target: string) => invoke<string>("export_ics", { target }),
 
   importIcs: (source: string) => invoke<number>("import_ics", { source }),
+
+  courseProgress: (courseDir: string) =>
+    invoke<CourseProgress>("course_progress", { courseDir }),
+
+  generateQuiz: (notePath: string) =>
+    invoke<QuizQuestion[]>("generate_quiz", { notePath }),
+
+  importVocabCsv: (deckDir: string, source: string) =>
+    invoke<number>("import_vocab_csv", { deckDir, source }),
 };

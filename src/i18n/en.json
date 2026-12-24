@@ -32,7 +32,8 @@
     "settings": "Settings",
     "school": "School",
     "today": "Today",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "progress": "Progress"
   },
   "search": {
     "placeholder": "Search notes …",
@@ -559,7 +560,20 @@
     "titlePlaceholder": "Submit exercise sheet 3",
     "dueLabel": "Due on (optional)",
     "target": "Belongs to",
-    "create": "Create task"
+    "create": "Create task",
+    "priorityLabel": "Priority",
+    "priorityNormal": "Normal",
+    "priorityHigh": "High",
+    "priorityLow": "Low",
+    "tagsLabel": "Tags (comma separated)",
+    "tagsPlaceholder": "e.g. maths, exam",
+    "linkLabel": "Linked note (optional)",
+    "linkPlaceholder": "e.g. Geometry",
+    "priority": {
+      "normal": "Normal",
+      "hoch": "High",
+      "niedrig": "Low"
+    }
   },
   "literature": {
     "title": "Literature",
@@ -584,7 +598,7 @@
     "open": "Open source"
   },
   "footer": {
-    "phase": "Version 1.8 · Today & Calendar",
+    "phase": "Version 1.9 · Objectives & Quiz",
     "madeFor": "For students and everyone who takes notes"
   },
   "move": {
@@ -675,5 +689,40 @@
       "abgabe": "Submission",
       "sonstiges": "Other"
     }
+  },
+  "progress": {
+    "title": "Progress",
+    "subtitle": "Learning objectives, flashcard coverage and your progress per subject or course – derived from your own notes.",
+    "objectivesTitle": "Learning objectives & coverage",
+    "course": "Subject / course",
+    "noDecks": "Create a subject or course with notes first.",
+    "emptyTitle": "No learning objectives yet",
+    "emptyBody": "Add a section “## Lernziele” (or “## Learning objectives”) with checkboxes to a note, e.g. “- [ ] Apply Pythagoras\\u2019 theorem”. OpenStudy shows how well they are covered here.",
+    "total": "Objectives",
+    "covered": "Covered by cards",
+    "mastered": "Mastered (stability ≥ 7 days)",
+    "cards": "{{count}} cards · {{due}} due",
+    "noCards": "No card yet",
+    "openNote": "Open note"
+  },
+  "quiz": {
+    "title": "Quiz from note",
+    "subtitle": "Automatically generated short test from headings, bold terms and formulas – no AI, just your own material.",
+    "start": "Start quiz",
+    "empty": "This note has no headings or bold terms yet that could become questions.",
+    "summaryTitle": "Quiz finished: {{title}}",
+    "summary": "{{known}} of {{total}} known.",
+    "progress": "Question {{index}} of {{count}}",
+    "answerPlaceholder": "Answer in your own words (optional) …",
+    "showAnswer": "Show answer",
+    "known": "Known",
+    "unsure": "Unsure",
+    "unknown": "Not known"
+  },
+  "vocab": {
+    "title": "Import vocabulary",
+    "subtitle": "CSV/TSV with one line per word: word;meaning;example sentence (example optional). Each word becomes a typed, reversed card.",
+    "import": "Choose vocabulary file …",
+    "imported": "{{value}} vocabulary items imported."
   }
 }

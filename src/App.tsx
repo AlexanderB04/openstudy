@@ -11,6 +11,7 @@ import { MoveNoteDialog } from "./components/MoveNoteDialog";
 import { NotesLanding } from "./components/NotesLanding";
 import { OrderDialog } from "./components/OrderDialog";
 import { PlaceholderView } from "./components/PlaceholderView";
+import { ProgressPage } from "./components/ProgressPage";
 import { RoadmapPage } from "./components/RoadmapPage";
 import { SearchDialog } from "./components/SearchDialog";
 import { SettingsPage } from "./components/SettingsPage";
@@ -368,6 +369,14 @@ export default function App() {
 
       case "calendar":
         return <CalendarPage />;
+
+      case "progress":
+        return (
+          <ProgressPage
+            notes={collectNoteTargets(workspace.info)}
+            onOpenNote={openNote}
+          />
+        );
 
       case "home":
         return (

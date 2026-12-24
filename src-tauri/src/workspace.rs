@@ -2271,6 +2271,82 @@ impl Workspace {
         Ok(updated)
     }
 
+    pub fn import_vocab_csv(&self, deck_dir: &str, source: &str) -> Result<usize, String> {
+        let deck = self.deck_path(deck_dir)?;
+        let raw = fs::read_to_string(source)
+            .map_err(|error| format!("Vokabeldatei konnte nicht gelesen werden: {error}"))?;
+        let mut file = self.read_deck_file(&deck);
+        let existing: std::collections::HashSet<String> = file
+            .cards
+            .iter()
+            .map(|card| card.front.trim().to_lowercase())
+            .collect();
+        let now = now_iso();
+        let mut added = 0usize;
+
+        for line in raw.lines() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let delimiter = if line.contains(';') {
+                ';'
+            } else if line.contains('\t') {
+                '\t'
+            } else {
+                ','
+            };
+            let fields: Vec<String> = line
+                .split(delimiter)
+                .map(|field| field.trim().trim_matches('"').to_string())
+                .collect();
+            if fields.len() < 2 {
+                continue;
+            }
+            let front = fields[0].trim().to_string();
+            let meaning = fields[1].trim().to_string();
+            if front.is_empty() || meaning.is_empty() || front.eq_ignore_ascii_case("wort") || front.eq_ignore_ascii_case("word") {
+                continue;
+            }
+            if existing.contains(&front.to_lowercase()) {
+                continue;
+            }
+            let example = fields.get(2).map(|value| value.trim()).unwrap_or("");
+            let back = if example.is_empty() {
+                meaning
+            } else {
+                format!("{meaning}\nBeispiel: {example}")
+            };
+            file.cards.push(Flashcard {
+                id: Uuid::new_v4().to_string(),
+                kind: "basic".to_string(),
+                front,
+                back,
+                cloze: String::new(),
+                image: None,
+                masks: Vec::new(),
+                reversed: true,
+                typed: true,
+                suspended: false,
+                tags: vec!["vokabel".to_string()],
+                source_note: String::new(),
+                source_text: String::new(),
+                created: now.clone(),
+                updated: now.clone(),
+                reviews: 0,
+                last_review: None,
+                fsrs: serde_json::json!({}),
+                history: Vec::new(),
+            });
+            added += 1;
+        }
+
+        if added > 0 {
+            self.write_deck_file(&deck, &file)?;
+        }
+        Ok(added)
+    }
+
     pub fn card_stats(&self, scope: Option<&str>) -> Result<CardStats, String> {
         let decks: Vec<PathBuf> = if let Some(scope) = scope.filter(|value| !value.trim().is_empty()) {
             vec![self.deck_path(scope)?]
@@ -2532,6 +2608,46 @@ impl Workspace {
                     back: truncate_text(back, 320),
                 });
             }
+        }
+
+        // Display formulas in $$ ... $$ blocks with the preceding heading as prompt.
+        let mut line_index = 0usize;
+        while line_index < lines.len() {
+            if lines[line_index].trim() == "$$" {
+                let mut formula_lines = Vec::new();
+                let mut cursor = line_index + 1;
+                while cursor < lines.len() && lines[cursor].trim() != "$$" {
+                    if !lines[cursor].trim().is_empty() {
+                        formula_lines.push(lines[cursor].trim().to_string());
+                    }
+                    cursor += 1;
+                }
+                if cursor < lines.len() {
+                    let mut heading = String::new();
+                    for previous in (0..line_index).rev() {
+                        let line = lines[previous].trim();
+                        if line.starts_with('#') {
+                            heading = line.trim_start_matches('#').trim().to_string();
+                            break;
+                        }
+                    }
+                    let back = formula_lines.join(" ");
+                    let front = if heading.is_empty() {
+                        "Formel".to_string()
+                    } else {
+                        format!("Formel: {heading}")
+                    };
+                    if !back.is_empty() && seen.insert(front.clone()) {
+                        suggestions.push(CardSuggestion {
+                            front,
+                            back: truncate_text(back, 320),
+                        });
+                    }
+                    line_index = cursor + 1;
+                    continue;
+                }
+            }
+            line_index += 1;
         }
 
         // Do not propose cards that already exist in the deck.
@@ -3048,12 +3164,33 @@ impl Workspace {
         title: &str,
         due: Option<String>,
     ) -> Result<TaskItem, String> {
+        self.add_task_full(deck_dir, title, due, None, Vec::new(), None)
+    }
+
+    pub fn add_task_full(
+        &self,
+        deck_dir: &str,
+        title: &str,
+        due: Option<String>,
+        priority: Option<String>,
+        tags: Vec<String>,
+        link: Option<String>,
+    ) -> Result<TaskItem, String> {
         let title = title.trim();
         if title.is_empty() {
             return Err("Bitte einen Titel für die Aufgabe angeben.".to_string());
         }
 
         let deck = self.deck_path(deck_dir)?;
+        let priority = normalize_priority(priority.as_deref().unwrap_or("normal"));
+        let tags: Vec<String> = tags
+            .into_iter()
+            .map(|tag| tag.trim().trim_start_matches('#').to_string())
+            .filter(|tag| !tag.is_empty())
+            .collect();
+        let link = link
+            .map(|value| value.trim().trim_matches(|c| c == '[' || c == ']').to_string())
+            .filter(|value| !value.is_empty());
         let path = deck.join("aufgaben.md");
 
         if !path.is_file() {
@@ -3068,10 +3205,19 @@ impl Workspace {
         }
 
         let due = due.filter(|value| !value.trim().is_empty());
-        let line = match &due {
-            Some(value) => format!("- [ ] {title} · {value}"),
-            None => format!("- [ ] {title}"),
-        };
+        let mut line = format!("- [ ] {title}");
+        if let Some(value) = &due {
+            line.push_str(&format!(" · {value}"));
+        }
+        if priority != "normal" {
+            line.push_str(&format!(" · !{priority}"));
+        }
+        for tag in &tags {
+            line.push_str(&format!(" · #{tag}"));
+        }
+        if let Some(link) = &link {
+            line.push_str(&format!(" · [[{link}]]"));
+        }
         content.push_str(&line);
         content.push('\n');
 
@@ -3080,6 +3226,14 @@ impl Workspace {
 
         let relative = self.relative(&path);
         let line_index = content.lines().count().saturating_sub(1);
+        let relative_deck = self.relative(&deck);
+        let area = if relative_deck.starts_with("studium/") {
+            "studium"
+        } else if relative_deck.starts_with("schule/") {
+            "schule"
+        } else {
+            "persoenlich"
+        };
 
         Ok(TaskItem {
             id: format!("{relative}::{line_index}"),
@@ -3088,12 +3242,11 @@ impl Workspace {
             title: title.to_string(),
             done: false,
             due,
+            priority,
+            tags,
+            link,
             context: self.entry_title(&deck),
-            area: if self.relative(&deck).starts_with("studium/") {
-                "studium".to_string()
-            } else {
-                "persoenlich".to_string()
-            },
+            area: area.to_string(),
         })
     }
 
@@ -3126,8 +3279,8 @@ impl Workspace {
                 continue;
             };
 
-            let (title, due) = split_task_due(rest.trim());
-            if title.is_empty() {
+            let parsed = parse_task_line(rest.trim());
+            if parsed.title.is_empty() {
                 continue;
             }
 
@@ -3135,9 +3288,12 @@ impl Workspace {
                 id: format!("{relative}::{line_index}"),
                 file: relative.clone(),
                 line: line_index,
-                title,
+                title: parsed.title,
                 done,
-                due,
+                due: parsed.due,
+                priority: parsed.priority,
+                tags: parsed.tags,
+                link: parsed.link,
                 context: context.to_string(),
                 area: area.to_string(),
             });
@@ -3967,6 +4123,89 @@ impl Workspace {
         Ok(added)
     }
 
+    pub fn course_progress(&self, course_dir: &str) -> Result<CourseProgress, String> {
+        let deck = self.deck_path(course_dir)?;
+        let cards = self.read_deck_file(&deck).cards;
+        let now = chrono::Utc::now();
+        let mut objectives = Vec::new();
+        let lecture_root = deck.join("vorlesungen");
+
+        if lecture_root.is_dir() {
+            for lecture_path in subdirs(&lecture_root)? {
+                let note_file = lecture_path.join("notiz.md");
+                if !note_file.is_file() {
+                    continue;
+                }
+                let relative = self.relative(&note_file);
+                let content = fs::read_to_string(&note_file).unwrap_or_default();
+                let (_yaml, body) = frontmatter::split(&content).unwrap_or_default();
+                let note_title = read_meta::<NoteMeta>(&note_file)
+                    .map(|meta| meta.title)
+                    .unwrap_or_else(|| dir_name(&lecture_path));
+
+                let objective_texts = parse_learning_objectives(&body);
+                let single = objective_texts.len() == 1;
+                let note_cards: Vec<&Flashcard> = cards
+                    .iter()
+                    .filter(|card| card.source_note == relative)
+                    .collect();
+                for text in objective_texts {
+                    let related: Vec<&Flashcard> = if single {
+                        note_cards.clone()
+                    } else {
+                        note_cards
+                            .iter()
+                            .copied()
+                            .filter(|card| objective_matches_card(&text, card))
+                            .collect()
+                    };
+                    let card_count = related.len() as u32;
+                    let mastered_count = related
+                        .iter()
+                        .filter(|card| {
+                            card.fsrs
+                                .get("stability")
+                                .and_then(|value| value.as_f64())
+                                .unwrap_or(0.0)
+                                >= 7.0
+                        })
+                        .count() as u32;
+                    let due_count = related
+                        .iter()
+                        .filter(|card| !card.suspended && card_is_due(card, now))
+                        .count() as u32;
+                    objectives.push(LearningObjective {
+                        text,
+                        note_path: relative.clone(),
+                        note_title: note_title.clone(),
+                        card_count,
+                        mastered_count,
+                        due_count,
+                    });
+                }
+            }
+        }
+
+        let total = objectives.len() as u32;
+        let covered = objectives.iter().filter(|entry| entry.card_count > 0).count() as u32;
+        let mastered = objectives
+            .iter()
+            .filter(|entry| entry.mastered_count > 0)
+            .count() as u32;
+
+        Ok(CourseProgress {
+            total,
+            covered,
+            mastered,
+            objectives,
+        })
+    }
+
+    pub fn generate_quiz(&self, note_path: &str) -> Result<Vec<QuizQuestion>, String> {
+        let note = self.read_note(note_path)?;
+        Ok(build_quiz(&note.body))
+    }
+
     fn entry_kind(&self, path: &Path) -> &'static str {
         if path.is_file() {
             return "note";
@@ -4782,6 +5021,191 @@ fn clean_bibtex(value: &str) -> String {
         .join(" ")
         .trim()
         .to_string()
+}
+
+fn objective_matches_card(objective: &str, card: &Flashcard) -> bool {
+    let lower = objective.to_lowercase();
+    if !card.source_text.trim().is_empty() && card.source_text.to_lowercase().contains(&lower) {
+        return true;
+    }
+    let haystack = format!("{} {} {}", card.front, card.back, card.cloze).to_lowercase();
+    lower
+        .split(|character: char| !character.is_alphanumeric())
+        .filter(|word| word.chars().count() >= 5)
+        .any(|word| haystack.contains(word))
+}
+
+fn parse_learning_objectives(body: &str) -> Vec<String> {
+    let mut objectives = Vec::new();
+    let mut in_section = false;
+    for line in body.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('#') {
+            let heading = trimmed.trim_start_matches('#').trim().to_lowercase();
+            in_section = heading == "lernziele" || heading == "learning objectives";
+            continue;
+        }
+        if !in_section {
+            continue;
+        }
+        let item = trimmed
+            .strip_prefix("- [ ] ")
+            .or_else(|| trimmed.strip_prefix("- [x] "))
+            .or_else(|| trimmed.strip_prefix("- [X] "))
+            .or_else(|| trimmed.strip_prefix("* [ ] "));
+        if let Some(text) = item {
+            let text = text.trim();
+            if !text.is_empty() {
+                objectives.push(text.to_string());
+            }
+        }
+    }
+    objectives
+}
+
+fn build_quiz(body: &str) -> Vec<QuizQuestion> {
+    let lines: Vec<&str> = body.lines().collect();
+    let mut questions = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+
+    for raw in &lines {
+        let line = raw.trim();
+        if line.starts_with('#') || line.is_empty() || line.contains("---") {
+            continue;
+        }
+        let mut rest = line;
+        while let Some(start) = rest.find("**") {
+            let after = &rest[start + 2..];
+            let Some(end) = after.find("**") else {
+                break;
+            };
+            let term = after[..end].trim();
+            if term.chars().count() >= 2
+                && term.chars().count() <= 80
+                && !term.contains(':')
+                && seen.insert(term.to_lowercase())
+            {
+                let prompt = line
+                    .replace(&format!("**{term}**"), "_____")
+                    .replace("**", "")
+                    .replace('`', "")
+                    .trim()
+                    .to_string();
+                if prompt.contains("_____") {
+                    questions.push(QuizQuestion {
+                        id: format!("q{}", questions.len() + 1),
+                        kind: "cloze".to_string(),
+                        prompt,
+                        answer: term.to_string(),
+                        hint: None,
+                    });
+                }
+            }
+            rest = &after[end + 2..];
+        }
+    }
+
+    let mut index = 0usize;
+    while index < lines.len() {
+        let line = lines[index].trim();
+        if line.starts_with("## ") || line.starts_with("### ") {
+            let heading = line.trim_start_matches('#').trim().to_string();
+            let lower = heading.to_lowercase();
+            let mut collected = String::new();
+            let mut cursor = index + 1;
+            while cursor < lines.len() && !lines[cursor].trim_start().starts_with('#') {
+                let text = clean_markdown(lines[cursor]);
+                if !text.is_empty() {
+                    if !collected.is_empty() {
+                        collected.push(' ');
+                    }
+                    collected.push_str(&text);
+                }
+                if collected.chars().count() > 320 {
+                    break;
+                }
+                cursor += 1;
+            }
+            if !heading.is_empty()
+                && lower != "lernziele"
+                && lower != "learning objectives"
+                && !collected.is_empty()
+                && seen.insert(format!("heading:{}", heading.to_lowercase()))
+            {
+                questions.push(QuizQuestion {
+                    id: format!("q{}", questions.len() + 1),
+                    kind: "short".to_string(),
+                    prompt: format!("Erkläre: {heading}"),
+                    answer: truncate_text(collected, 320),
+                    hint: None,
+                });
+            }
+        }
+        index += 1;
+    }
+
+    questions.truncate(24);
+    questions
+}
+
+struct ParsedTask {
+    title: String,
+    due: Option<String>,
+    priority: String,
+    tags: Vec<String>,
+    link: Option<String>,
+}
+
+fn normalize_priority(value: &str) -> String {
+    match value.trim().trim_start_matches('!').to_lowercase().as_str() {
+        "hoch" | "high" => "hoch".to_string(),
+        "niedrig" | "low" => "niedrig".to_string(),
+        _ => "normal".to_string(),
+    }
+}
+
+fn is_iso_date(value: &str) -> bool {
+    value.len() == 10
+        && value.chars().enumerate().all(|(index, character)| {
+            if index == 4 || index == 7 {
+                character == '-'
+            } else {
+                character.is_ascii_digit()
+            }
+        })
+}
+
+fn parse_task_line(value: &str) -> ParsedTask {
+    let mut segments = value.split('·').map(|segment| segment.trim());
+    let title = segments.next().unwrap_or("").trim().to_string();
+    let mut due = None;
+    let mut priority = "normal".to_string();
+    let mut tags = Vec::new();
+    let mut link = None;
+    for segment in segments {
+        if segment.is_empty() {
+            continue;
+        }
+        if is_iso_date(segment) && due.is_none() {
+            due = Some(segment.to_string());
+        } else if let Some(tag) = segment.strip_prefix('#') {
+            let tag = tag.trim();
+            if !tag.is_empty() {
+                tags.push(tag.to_string());
+            }
+        } else if let Some(candidate) = segment.strip_prefix('!') {
+            priority = normalize_priority(candidate);
+        } else if segment.starts_with("[[") && segment.ends_with("]]") && segment.len() > 4 {
+            link = Some(segment[2..segment.len() - 2].trim().to_string());
+        }
+    }
+    ParsedTask {
+        title,
+        due,
+        priority,
+        tags,
+        link,
+    }
 }
 
 fn split_task_due(value: &str) -> (String, Option<String>) {
@@ -6152,6 +6576,93 @@ mod tests {
         other.delete_event(&other.list_events().unwrap()[0].id).unwrap();
         assert!(other.list_events().unwrap().is_empty());
         assert!(other.delete_event("missing").is_err());
+    }
+    #[test]
+    fn supports_task_metadata_learning_objectives_quiz_and_vocab() {
+        let (directory, workspace) = setup();
+        let program = workspace
+            .create_program("Test", "bachelor", Some(2026), None)
+            .unwrap();
+        let semester = workspace
+            .create_semester(&program.dir, "wise", 2026, Some(1))
+            .unwrap();
+        let course = workspace
+            .create_course(&semester.dir, "Mathematik", None)
+            .unwrap();
+        let note = workspace.create_lecture(&course.dir, "Geometrie").unwrap();
+        workspace
+            .save_note(
+                &note.path,
+                "Geometrie",
+                "## Lernziele\n\n- [ ] Satz des Pythagoras anwenden\n- [ ] Sinus und Kosinus berechnen\n\n## Satz des Pythagoras\n\nDer **Satz des Pythagoras** lautet a² + b² = c².\n\n## Formel\n\n$$\nA = \\pi r^2\n$$\n",
+                Vec::new(),
+                None,
+            )
+            .unwrap();
+
+        workspace
+            .add_task_full(
+                &course.dir,
+                "Übungsblatt 3",
+                Some("2026-12-10".to_string()),
+                Some("hoch".to_string()),
+                vec!["mathe".to_string(), "#klausur".to_string()],
+                Some("Geometrie".to_string()),
+            )
+            .unwrap();
+        let tasks = workspace.list_tasks().unwrap();
+        let task = tasks.iter().find(|task| task.title == "Übungsblatt 3").unwrap();
+        assert_eq!(task.due.as_deref(), Some("2026-12-10"));
+        assert_eq!(task.priority, "hoch");
+        assert_eq!(task.tags, vec!["mathe", "klausur"]);
+        assert_eq!(task.link.as_deref(), Some("Geometrie"));
+        let raw_task = std::fs::read_to_string(workspace.root().join(&course.dir).join("aufgaben.md")).unwrap();
+        assert!(raw_task.contains("!hoch"));
+        assert!(raw_task.contains("#mathe"));
+        assert!(raw_task.contains("[[Geometrie]]"));
+
+        let card = workspace
+            .create_card(&note.path, "Satz des Pythagoras", "a² + b² = c²", "")
+            .unwrap();
+        let progress = workspace.course_progress(&course.dir).unwrap();
+        assert_eq!(progress.total, 2);
+        assert_eq!(progress.covered, 1);
+        assert_eq!(progress.mastered, 0);
+        assert_eq!(progress.objectives[0].card_count, 1);
+        assert_eq!(progress.objectives[1].card_count, 0);
+
+        let strong: serde_json::Value = serde_json::from_str(
+            r#"{"due":"2099-12-01T08:00:00Z","stability":12.0,"difficulty":4.0,"rating":4}"#,
+        )
+        .unwrap();
+        workspace
+            .review_card(&course.dir, &card.id, strong, "2026-12-01T10:00:00+01:00")
+            .unwrap();
+        let progress = workspace.course_progress(&course.dir).unwrap();
+        assert_eq!(progress.mastered, 1);
+
+        let suggestions = workspace.suggest_cards(&note.path).unwrap();
+        assert!(suggestions.iter().any(|item| item.front == "Formel: Formel" && item.back.contains("pi")));
+
+        let quiz = workspace.generate_quiz(&note.path).unwrap();
+        assert!(quiz
+            .iter()
+            .any(|item| item.kind == "cloze" && item.answer == "Satz des Pythagoras" && item.prompt.contains("_____")));
+        assert!(quiz
+            .iter()
+            .any(|item| item.kind == "short" && item.prompt == "Erkläre: Satz des Pythagoras"));
+        assert!(!quiz.iter().any(|item| item.prompt.contains("Lernziele")));
+
+        let csv_path = directory.path().join("vokabeln.csv");
+        std::fs::write(&csv_path, "der Baum;tree;The tree is green\nHaus;house\n").unwrap();
+        let added = workspace.import_vocab_csv(&course.dir, csv_path.to_str().unwrap()).unwrap();
+        assert_eq!(added, 2);
+        let deck = workspace.read_deck(&course.dir).unwrap();
+        let vocab = deck.cards.iter().find(|card| card.front == "der Baum").unwrap();
+        assert!(vocab.typed && vocab.reversed);
+        assert!(vocab.back.contains("Baum") || vocab.back.contains("tree"));
+        assert!(vocab.tags.contains(&"vokabel".to_string()));
+        assert_eq!(workspace.import_vocab_csv(&course.dir, csv_path.to_str().unwrap()).unwrap(), 0);
     }
 }
 

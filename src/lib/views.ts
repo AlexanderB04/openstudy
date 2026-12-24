@@ -4,6 +4,7 @@ export type ContentView = (typeof CONTENT_VIEWS)[number];
 export type View =
   | "today"
   | "calendar"
+  | "progress"
   | "home"
   | "roadmap"
   | "settings"

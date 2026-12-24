@@ -486,8 +486,48 @@ pub struct TaskItem {
     pub title: String,
     pub done: bool,
     pub due: Option<String>,
+    #[serde(default = "default_priority")]
+    pub priority: String,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub link: Option<String>,
     pub context: String,
     pub area: String,
+}
+
+fn default_priority() -> String {
+    "normal".to_string()
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LearningObjective {
+    pub text: String,
+    pub note_path: String,
+    pub note_title: String,
+    pub card_count: u32,
+    pub mastered_count: u32,
+    pub due_count: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CourseProgress {
+    pub total: u32,
+    pub covered: u32,
+    pub mastered: u32,
+    pub objectives: Vec<LearningObjective>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuizQuestion {
+    pub id: String,
+    pub kind: String,
+    pub prompt: String,
+    pub answer: String,
+    pub hint: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -654,8 +654,13 @@ pub fn add_task(
     deck_dir: String,
     title: String,
     due: Option<String>,
+    priority: Option<String>,
+    tags: Option<Vec<String>>,
+    link: Option<String>,
 ) -> Result<TaskItem, String> {
-    state.workspace()?.add_task(&deck_dir, &title, due)
+    state
+        .workspace()?
+        .add_task_full(&deck_dir, &title, due, priority, tags.unwrap_or_default(), link)
 }
 
 #[tauri::command]
@@ -684,6 +689,31 @@ pub fn delete_bibliography_entry(state: State<'_, AppState>, id: String) -> Resu
 #[tauri::command]
 pub fn import_bibtex(state: State<'_, AppState>, source: String) -> Result<usize, String> {
     state.workspace()?.import_bibtex(&source)
+}
+
+#[tauri::command]
+pub fn course_progress(
+    state: State<'_, AppState>,
+    course_dir: String,
+) -> Result<CourseProgress, String> {
+    state.workspace()?.course_progress(&course_dir)
+}
+
+#[tauri::command]
+pub fn generate_quiz(
+    state: State<'_, AppState>,
+    note_path: String,
+) -> Result<Vec<QuizQuestion>, String> {
+    state.workspace()?.generate_quiz(&note_path)
+}
+
+#[tauri::command]
+pub fn import_vocab_csv(
+    state: State<'_, AppState>,
+    deck_dir: String,
+    source: String,
+) -> Result<usize, String> {
+    state.workspace()?.import_vocab_csv(&deck_dir, &source)
 }
 
 #[tauri::command]

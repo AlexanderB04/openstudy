@@ -33,6 +33,9 @@ function TaskDialog({
   const { t } = useTranslation();
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
+  const [priority, setPriority] = useState("normal");
+  const [tags, setTags] = useState("");
+  const [link, setLink] = useState("");
   const [deckDir, setDeckDir] = useState(decks[0]?.dir ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +47,17 @@ function TaskDialog({
     setBusy(true);
     setError(null);
     try {
-      await api.addTask(deckDir, title.trim(), due || null);
+      await api.addTask(
+        deckDir,
+        title.trim(),
+        due || null,
+        priority,
+        tags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean),
+        link.trim() || null,
+      );
       onCreated();
       onClose();
     } catch (cause) {
@@ -104,6 +117,46 @@ function TaskDialog({
             </select>
           </label>
         </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block">
+            <span className="mb-1.5 block text-[12px] font-medium">
+              {t("tasks.priorityLabel")}
+            </span>
+            <select
+              value={priority}
+              onChange={(event) => setPriority(event.target.value)}
+              className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-[12.5px] outline-none focus:border-accent"
+            >
+              <option value="normal">{t("tasks.priorityNormal")}</option>
+              <option value="hoch">{t("tasks.priorityHigh")}</option>
+              <option value="niedrig">{t("tasks.priorityLow")}</option>
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-[12px] font-medium">
+              {t("tasks.tagsLabel")}
+            </span>
+            <input
+              value={tags}
+              onChange={(event) => setTags(event.target.value)}
+              placeholder={t("tasks.tagsPlaceholder")}
+              className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-[12.5px] outline-none focus:border-accent"
+            />
+          </label>
+        </div>
+
+        <label className="block">
+          <span className="mb-1.5 block text-[12px] font-medium">
+            {t("tasks.linkLabel")}
+          </span>
+          <input
+            value={link}
+            onChange={(event) => setLink(event.target.value)}
+            placeholder={t("tasks.linkPlaceholder")}
+            className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-[12.5px] outline-none focus:border-accent"
+          />
+        </label>
 
         {error && (
           <p className="rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[12px] text-warn">
@@ -269,11 +322,39 @@ export function TasksPage() {
                     >
                       {task.title}
                     </span>
-                    <span className="mt-0.5 block text-[10.5px] text-muted">
-                      {task.context} ·{" "}
-                      {task.area === "studium"
-                        ? t("nav.study")
-                        : t("nav.personal")}
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-muted">
+                      <span>
+                        {task.context} ·{" "}
+                        {task.area === "studium"
+                          ? t("nav.study")
+                          : task.area === "schule"
+                            ? t("nav.school")
+                            : t("nav.personal")}
+                      </span>
+                      {task.priority && task.priority !== "normal" && (
+                        <span
+                          className={`rounded-full border px-1.5 py-px text-[9.5px] font-medium ${
+                            task.priority === "hoch"
+                              ? "border-warn/40 text-warn"
+                              : "border-line text-muted"
+                          }`}
+                        >
+                          {t(`tasks.priority.${task.priority}`)}
+                        </span>
+                      )}
+                      {task.tags?.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-full bg-accent-soft px-1.5 py-px text-[9.5px] text-accent"
+                        >
+                          #{tag}
+                        </span>
+                      ))}
+                      {task.link && (
+                        <span className="rounded-full border border-line px-1.5 py-px text-[9.5px]">
+                          [[{task.link}]]
+                        </span>
+                      )}
                     </span>
                   </span>
 

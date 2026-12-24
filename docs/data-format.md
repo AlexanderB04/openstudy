@@ -196,6 +196,19 @@ Regeln:
 - `tags` sind eine Liste kleingeschriebener Begriffe.
 - Der Markdown-Text enthält keine HTML-Blöcke; Formeln als `$…$`/`$$…$$`, Code als Fenced Blocks.
 
+## Lernziele
+
+Notizen können einen Abschnitt `## Lernziele` (oder `## Learning objectives`) mit Ankreuzpunkten enthalten:
+
+```markdown
+## Lernziele
+
+- [ ] Satz des Pythagoras anwenden
+- [ ] Sinus und Kosinus berechnen
+```
+
+Jede Karte aus derselben Notiz gilt als Abdeckung eines Lernziels, wenn ihr Front-, Rück- oder Quelltext ein Schlüsselwort des Lernziels enthält; hat eine Notiz genau ein Lernziel, deckt jede Karte der Notiz es ab. Als gemeistert gilt ein Lernziel, wenn eine zugehörige Karte eine FSRS-Stabilität von mindestens 7 Tagen erreicht hat.
+
 ## Annotationen
 
 `annotationen.json` liegt neben der PDF und beschreibt nur Markierungen – nie die PDF selbst.
@@ -269,8 +282,11 @@ Regeln:
 # Aufgaben
 
 - [ ] Übungsblatt 3 abgeben · 2026-12-04
+- [ ] Übungsblatt 4 · 2026-12-11 · !hoch · #mathe · [[Vektoren und Räume]]
 - [x] Vorlesung 2 nachbereiten
 ```
+
+Optionale Segmente nach dem Titel werden mit ` · ` getrennt: Datum (`JJJJ-MM-TT`), Priorität (`!hoch`, `!niedrig`), Tags (`#tag`) und Notizlink (`[[Titel]]`). Ältere Zeilen mit nur Titel und Datum bleiben gültig.
 
 Termine werden als ISO-Datum hinter dem Mittelpunkt erkannt. Das Format bleibt bewusst menschlich lesbar.
 

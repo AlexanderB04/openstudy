@@ -16,6 +16,7 @@ import {
   School,
   Search,
   Sun,
+  Target,
   Settings,
   Trash2,
 } from "lucide-react";
@@ -60,6 +61,7 @@ const NAV_ITEMS: { view: View; icon: typeof NotebookPen; labelKey: string }[] =
   [
     { view: "today", icon: Sun, labelKey: "nav.today" },
     { view: "calendar", icon: CalendarDays, labelKey: "nav.calendar" },
+    { view: "progress", icon: Target, labelKey: "nav.progress" },
     { view: "notes", icon: NotebookPen, labelKey: "nav.notes" },
     { view: "scripts", icon: FileText, labelKey: "nav.scripts" },
     { view: "cards", icon: Layers, labelKey: "nav.cards" },

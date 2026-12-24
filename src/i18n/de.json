@@ -32,7 +32,8 @@
     "settings": "Einstellungen",
     "school": "Schule",
     "today": "Heute",
-    "calendar": "Kalender"
+    "calendar": "Kalender",
+    "progress": "Fortschritt"
   },
   "search": {
     "placeholder": "Notizen durchsuchen …",
@@ -559,7 +560,20 @@
     "titlePlaceholder": "Übungsblatt 3 abgeben",
     "dueLabel": "Fällig am (optional)",
     "target": "Gehört zu",
-    "create": "Aufgabe anlegen"
+    "create": "Aufgabe anlegen",
+    "priorityLabel": "Priorität",
+    "priorityNormal": "Normal",
+    "priorityHigh": "Hoch",
+    "priorityLow": "Niedrig",
+    "tagsLabel": "Tags (Komma-getrennt)",
+    "tagsPlaceholder": "z. B. mathe, klausur",
+    "linkLabel": "Verknüpfte Notiz (optional)",
+    "linkPlaceholder": "z. B. Geometrie",
+    "priority": {
+      "normal": "Normal",
+      "hoch": "Hoch",
+      "niedrig": "Niedrig"
+    }
   },
   "literature": {
     "title": "Literatur",
@@ -584,7 +598,7 @@
     "open": "Quelle öffnen"
   },
   "footer": {
-    "phase": "Version 1.8 · Heute & Kalender",
+    "phase": "Version 1.9 · Lernziele & Quiz",
     "madeFor": "Für Studierende und alle, die Notizen machen"
   },
   "move": {
@@ -675,5 +689,40 @@
       "abgabe": "Abgabe",
       "sonstiges": "Sonstiges"
     }
+  },
+  "progress": {
+    "title": "Fortschritt",
+    "subtitle": "Lernziele, Abdeckung durch Karteikarten und dein Lernstand pro Fach oder Kurs – nachvollziehbar aus deinen eigenen Notizen.",
+    "objectivesTitle": "Lernziele & Abdeckung",
+    "course": "Fach / Kurs",
+    "noDecks": "Lege zuerst ein Fach oder einen Kurs mit Notizen an.",
+    "emptyTitle": "Noch keine Lernziele",
+    "emptyBody": "Schreibe in eine Notiz einen Abschnitt „## Lernziele“ mit Ankreuzpunkten, z. B. „- [ ] Satz des Pythagoras anwenden“. OpenStudy zeigt hier, wie gut du sie abgedeckt hast.",
+    "total": "Lernziele",
+    "covered": "Mit Karten abgedeckt",
+    "mastered": "Gemeistert (Stabilität ≥ 7 Tage)",
+    "cards": "{{count}} Karten · {{due}} fällig",
+    "noCards": "Noch keine Karte",
+    "openNote": "Notiz öffnen"
+  },
+  "quiz": {
+    "title": "Quiz aus Notiz",
+    "subtitle": "Automatisch erzeugter Kurztest aus Überschriften, fett markierten Begriffen und Formeln – ohne KI, nur mit deinem eigenen Stoff.",
+    "start": "Quiz starten",
+    "empty": "Diese Notiz enthält noch keine Überschriften oder fett markierten Begriffe, aus denen Fragen entstehen können.",
+    "summaryTitle": "Quiz beendet: {{title}}",
+    "summary": "{{known}} von {{total}} gewusst.",
+    "progress": "Frage {{index}} von {{count}}",
+    "answerPlaceholder": "Antwort in eigenen Worten (optional) …",
+    "showAnswer": "Antwort zeigen",
+    "known": "Gewusst",
+    "unsure": "Unsicher",
+    "unknown": "Nicht gewusst"
+  },
+  "vocab": {
+    "title": "Vokabeln importieren",
+    "subtitle": "CSV/TSV mit einer Zeile pro Vokabel: wort;bedeutung;beispielsatz (Beispiel optional). Jede Vokabel wird als getippte Karte mit Umkehrung angelegt.",
+    "import": "Vokabeldatei wählen …",
+    "imported": "{{value}} Vokabeln importiert."
   }
 }
