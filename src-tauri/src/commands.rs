@@ -687,6 +687,70 @@ pub fn import_bibtex(state: State<'_, AppState>, source: String) -> Result<usize
 }
 
 #[tauri::command]
+pub fn list_events(state: State<'_, AppState>) -> Result<Vec<AppEvent>, String> {
+    state.workspace()?.list_events()
+}
+
+#[tauri::command]
+pub fn add_event(
+    state: State<'_, AppState>,
+    title: String,
+    date: String,
+    kind: Option<String>,
+    course: Option<String>,
+) -> Result<AppEvent, String> {
+    state.workspace()?.add_event(
+        &title,
+        &date,
+        kind.as_deref().unwrap_or("sonstiges"),
+        course.as_deref().unwrap_or(""),
+    )
+}
+
+#[tauri::command]
+pub fn update_event(
+    state: State<'_, AppState>,
+    id: String,
+    title: String,
+    date: String,
+    kind: Option<String>,
+    course: Option<String>,
+) -> Result<AppEvent, String> {
+    state.workspace()?.update_event(
+        &id,
+        &title,
+        &date,
+        kind.as_deref().unwrap_or("sonstiges"),
+        course.as_deref().unwrap_or(""),
+    )
+}
+
+#[tauri::command]
+pub fn delete_event(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    state.workspace()?.delete_event(&id)
+}
+
+#[tauri::command]
+pub fn today_overview(state: State<'_, AppState>) -> Result<TodayOverview, String> {
+    state.workspace()?.today_overview()
+}
+
+#[tauri::command]
+pub fn study_plan(state: State<'_, AppState>, event_id: String) -> Result<StudyPlan, String> {
+    state.workspace()?.study_plan(&event_id)
+}
+
+#[tauri::command]
+pub fn export_ics(state: State<'_, AppState>, target: String) -> Result<String, String> {
+    state.workspace()?.export_ics(&target)
+}
+
+#[tauri::command]
+pub fn import_ics(state: State<'_, AppState>, source: String) -> Result<usize, String> {
+    state.workspace()?.import_ics(&source)
+}
+
+#[tauri::command]
 pub fn rebuild_index(state: State<'_, AppState>) -> Result<usize, String> {
     state.workspace()?.rebuild_index()
 }

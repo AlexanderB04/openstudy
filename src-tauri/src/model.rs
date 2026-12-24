@@ -554,3 +554,60 @@ pub struct BackupIndex {
     #[serde(default)]
     pub entries: Vec<BackupEntry>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppEvent {
+    pub id: String,
+    pub title: String,
+    pub date: String,
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default)]
+    pub course: String,
+    #[serde(default)]
+    pub created: String,
+    #[serde(default)]
+    pub updated: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EventsFile {
+    #[serde(default)]
+    pub schema: String,
+    #[serde(default)]
+    pub events: Vec<AppEvent>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecentNote {
+    pub path: String,
+    pub title: String,
+    pub updated: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TodayOverview {
+    pub due_cards: usize,
+    pub due_minutes: usize,
+    pub tasks_today: usize,
+    pub tasks_overdue: usize,
+    pub upcoming_events: Vec<AppEvent>,
+    pub recent_notes: Vec<RecentNote>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudyPlan {
+    pub event_id: String,
+    pub title: String,
+    pub date: String,
+    pub days_left: i64,
+    pub total_cards: u32,
+    pub due_cards: u32,
+    pub cards_per_day: u32,
+    pub minutes_per_day: u32,
+}

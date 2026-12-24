@@ -107,6 +107,14 @@ pub fn run() {
             commands::add_bibliography_entry,
             commands::delete_bibliography_entry,
             commands::import_bibtex,
+            commands::list_events,
+            commands::add_event,
+            commands::update_event,
+            commands::delete_event,
+            commands::today_overview,
+            commands::study_plan,
+            commands::export_ics,
+            commands::import_ics,
             commands::rebuild_index,
         ])
         .run(tauri::generate_context!())

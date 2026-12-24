@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [1.8.0] – 2026-12-24
+
+### Hinzugefügt
+
+- „Heute“-Dashboard als Startansicht: fällige Karten mit Zeitbedarf, offene/überfällige Aufgaben, nächste Termine, zuletzt bearbeitete Notizen
+- Termine und Klausuren (`termine.json`, `openstudy/events@1`) mit Monatskalender
+- Lernplaner: berechnet aus Klausurdatum und Kartenstand das tägliche Lernpensum
+- ICS-Export und -Import für Apple/Google Kalender
+
 ## [1.7.0] – 2026-12-24
 
 ### Hinzugefügt
@@ -180,7 +189,8 @@ Erste vollständige Version mit allen geplanten Phasen.
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.8.0
 [1.7.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.7.0
 [1.6.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.6.0
 [1.5.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.5.0

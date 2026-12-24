@@ -30,7 +30,9 @@
     "literature": "Literature",
     "roadmap": "Roadmap",
     "settings": "Settings",
-    "school": "School"
+    "school": "School",
+    "today": "Today",
+    "calendar": "Calendar"
   },
   "search": {
     "placeholder": "Search notes …",
@@ -582,7 +584,7 @@
     "open": "Open source"
   },
   "footer": {
-    "phase": "Version 1.7 · Flashcards 2.0",
+    "phase": "Version 1.8 · Today & Calendar",
     "madeFor": "For students and everyone who takes notes"
   },
   "move": {
@@ -621,5 +623,57 @@
     "finishedTitle": "Exam finished",
     "summary": "{{correct}} of {{total}} correct ({{percent}} %) in {{minutes}} minutes.",
     "wrongCards": "Answered incorrectly ({{value}})"
+  },
+  "today": {
+    "title": "What is on today.",
+    "subtitle": "Your calm overview of due cards, tasks and upcoming dates – everything stays local on your device.",
+    "refresh": "Refresh",
+    "cardsLabel": "Cards due",
+    "dueCardsHint": "about {{minutes}} min of study time",
+    "nothingDue": "Nothing due – well done.",
+    "tasksLabel": "Open tasks",
+    "tasksHint": "{{today}} due today",
+    "tasksHintOverdue": "{{today}} today · {{overdue}} overdue",
+    "nextEventLabel": "Next date",
+    "noEvents": "No dates added yet.",
+    "startLearning": "Start learning",
+    "studyPlans": "Study plans until the exam",
+    "daysLeft": "{{value}} days left",
+    "planLine": "{{cards}} cards per day · about {{minutes}} min",
+    "planNoCards": "No cards for this subject yet – create cards from your notes.",
+    "planTotal": "{{value}} cards",
+    "planDue": "{{value}} due",
+    "upcoming": "Upcoming dates",
+    "noEventsHint": "Add exams and deadlines in the calendar.",
+    "recentNotes": "Recently edited",
+    "noNotesHint": "Your notes will appear here as soon as you write them.",
+    "footer": "Everything stored locally – no accounts, no telemetry."
+  },
+  "calendar": {
+    "title": "Calendar",
+    "subtitle": "Exams, tests, submissions and other dates – with study plan preview and ICS export for Apple or Google Calendar.",
+    "importIcs": "Import ICS",
+    "exportIcs": "Export ICS",
+    "added": "Date saved.",
+    "exported": "Calendar exported to {{path}}",
+    "imported": "{{value}} dates imported.",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "addTitle": "Add date",
+    "eventTitle": "Title",
+    "eventPlaceholder": "e.g. maths exam",
+    "date": "Date",
+    "kindLabel": "Type",
+    "courseOptional": "Subject / course (optional)",
+    "coursePlaceholder": "e.g. mathematics",
+    "add": "Add date",
+    "upcoming": "Upcoming dates",
+    "empty": "No dates yet.",
+    "kind": {
+      "klausur": "Exam",
+      "test": "Test",
+      "abgabe": "Submission",
+      "sonstiges": "Other"
+    }
   }
 }

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { useTranslation } from "react-i18next";
 import { BibliographyPage } from "./components/BibliographyPage";
+import { CalendarPage } from "./components/CalendarPage";
 import { CardsPage } from "./components/CardsPage";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { CourseDialog, NotebookDialog } from "./components/CourseDialogs";
@@ -19,6 +20,7 @@ import {
   SemesterDialog,
 } from "./components/StudyDialogs";
 import { TasksPage } from "./components/TasksPage";
+import { TodayPage } from "./components/TodayPage";
 import { TopBar } from "./components/TopBar";
 import { Welcome } from "./components/Welcome";
 import { useWorkspace } from "./hooks/useWorkspace";
@@ -94,7 +96,7 @@ export default function App() {
   const { t } = useTranslation();
   const workspace = useWorkspace();
 
-  const [view, setView] = useState<View>("home");
+  const [view, setView] = useState<View>("today");
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [language, setLanguageState] = useState<Language>(getInitialLanguage);
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -361,6 +363,12 @@ export default function App() {
 
   function renderContent() {
     switch (view) {
+      case "today":
+        return <TodayPage onNavigate={setView} onOpenNote={openNote} />;
+
+      case "calendar":
+        return <CalendarPage />;
+
       case "home":
         return (
           <Welcome

@@ -15,6 +15,7 @@ import {
   Plus,
   School,
   Search,
+  Sun,
   Settings,
   Trash2,
 } from "lucide-react";
@@ -57,6 +58,8 @@ type SidebarProps = {
 
 const NAV_ITEMS: { view: View; icon: typeof NotebookPen; labelKey: string }[] =
   [
+    { view: "today", icon: Sun, labelKey: "nav.today" },
+    { view: "calendar", icon: CalendarDays, labelKey: "nav.calendar" },
     { view: "notes", icon: NotebookPen, labelKey: "nav.notes" },
     { view: "scripts", icon: FileText, labelKey: "nav.scripts" },
     { view: "cards", icon: Layers, labelKey: "nav.cards" },

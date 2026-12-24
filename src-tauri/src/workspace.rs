@@ -3611,6 +3611,362 @@ impl Workspace {
         write_atomic(&path, &format!("{raw}\n"))
     }
 
+    fn events_path(&self) -> PathBuf {
+        self.root.join("termine.json")
+    }
+
+    fn read_events_file(&self) -> EventsFile {
+        let path = self.events_path();
+        let Ok(raw) = fs::read_to_string(&path) else {
+            return EventsFile {
+                schema: "openstudy/events@1".to_string(),
+                events: Vec::new(),
+            };
+        };
+        let mut file: EventsFile = serde_json::from_str(&raw).unwrap_or(EventsFile {
+            schema: "openstudy/events@1".to_string(),
+            events: Vec::new(),
+        });
+        if file.schema.is_empty() {
+            file.schema = "openstudy/events@1".to_string();
+        }
+        file
+    }
+
+    fn write_events_file(&self, file: &EventsFile) -> Result<(), String> {
+        let path = self.events_path();
+        let raw = serde_json::to_string_pretty(file)
+            .map_err(|error| format!("Termine konnten nicht geschrieben werden: {error}"))?;
+        self.backup(&path)?;
+        write_atomic(&path, &format!("{raw}\n"))
+    }
+
+    fn validate_event_date(date: &str) -> Result<String, String> {
+        let date = date.trim();
+        chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
+            .map_err(|_| "Bitte ein gültiges Datum (JJJJ-MM-TT) angeben.".to_string())?;
+        Ok(date.to_string())
+    }
+
+    fn normalize_event_kind(kind: &str) -> String {
+        match kind.trim() {
+            "klausur" => "klausur",
+            "test" => "test",
+            "abgabe" => "abgabe",
+            _ => "sonstiges",
+        }
+        .to_string()
+    }
+
+    pub fn list_events(&self) -> Result<Vec<AppEvent>, String> {
+        let mut events = self.read_events_file().events;
+        events.sort_by(|left, right| {
+            left.date
+                .cmp(&right.date)
+                .then_with(|| left.title.to_lowercase().cmp(&right.title.to_lowercase()))
+        });
+        Ok(events)
+    }
+
+    pub fn add_event(
+        &self,
+        title: &str,
+        date: &str,
+        kind: &str,
+        course: &str,
+    ) -> Result<AppEvent, String> {
+        let title = title.trim();
+        if title.is_empty() {
+            return Err("Bitte einen Titel für den Termin angeben.".to_string());
+        }
+        let date = Self::validate_event_date(date)?;
+        let mut file = self.read_events_file();
+        let now = now_iso();
+        let event = AppEvent {
+            id: Uuid::new_v4().to_string(),
+            title: title.to_string(),
+            date,
+            kind: Self::normalize_event_kind(kind),
+            course: course.trim().to_string(),
+            created: now.clone(),
+            updated: now,
+        };
+        file.events.push(event.clone());
+        self.write_events_file(&file)?;
+        Ok(event)
+    }
+
+    pub fn update_event(
+        &self,
+        id: &str,
+        title: &str,
+        date: &str,
+        kind: &str,
+        course: &str,
+    ) -> Result<AppEvent, String> {
+        let title = title.trim();
+        if title.is_empty() {
+            return Err("Bitte einen Titel für den Termin angeben.".to_string());
+        }
+        let date = Self::validate_event_date(date)?;
+        let mut file = self.read_events_file();
+        let event = file
+            .events
+            .iter_mut()
+            .find(|event| event.id == id)
+            .ok_or_else(|| "Der Termin wurde nicht gefunden.".to_string())?;
+        event.title = title.to_string();
+        event.date = date;
+        event.kind = Self::normalize_event_kind(kind);
+        event.course = course.trim().to_string();
+        event.updated = now_iso();
+        let updated = event.clone();
+        self.write_events_file(&file)?;
+        Ok(updated)
+    }
+
+    pub fn delete_event(&self, id: &str) -> Result<(), String> {
+        let mut file = self.read_events_file();
+        let before = file.events.len();
+        file.events.retain(|event| event.id != id);
+        if file.events.len() == before {
+            return Err("Der Termin wurde nicht gefunden.".to_string());
+        }
+        self.write_events_file(&file)
+    }
+
+    pub fn today_overview(&self) -> Result<TodayOverview, String> {
+        let decks = self.list_decks()?;
+        let due_cards: usize = decks.iter().map(|deck| deck.due).sum();
+        let today = Local::now().date_naive().format("%Y-%m-%d").to_string();
+        let tasks = self.list_tasks()?;
+        let tasks_today = tasks
+            .iter()
+            .filter(|task| !task.done && task.due.as_deref() == Some(today.as_str()))
+            .count();
+        let tasks_overdue = tasks
+            .iter()
+            .filter(|task| {
+                !task.done
+                    && task
+                        .due
+                        .as_deref()
+                        .map(|due| due < today.as_str())
+                        .unwrap_or(false)
+            })
+            .count();
+
+        let upcoming_events: Vec<AppEvent> = self
+            .list_events()?
+            .into_iter()
+            .filter(|event| event.date.as_str() >= today.as_str())
+            .take(5)
+            .collect();
+
+        let info = self.scan()?;
+        let mut recent: Vec<RecentNote> = Vec::new();
+        for program in info.programs.iter().chain(info.school.iter()) {
+            for semester in &program.semesters {
+                for course in &semester.courses {
+                    for lecture in &course.lectures {
+                        recent.push(RecentNote {
+                            path: lecture.note_path.clone(),
+                            title: lecture.title.clone(),
+                            updated: lecture.updated.clone(),
+                        });
+                    }
+                }
+            }
+        }
+        for notebook in &info.notebooks {
+            for note in &notebook.notes {
+                recent.push(RecentNote {
+                    path: note.path.clone(),
+                    title: note.title.clone(),
+                    updated: note.updated.clone(),
+                });
+            }
+        }
+        recent.sort_by(|left, right| right.updated.cmp(&left.updated));
+        recent.truncate(5);
+
+        Ok(TodayOverview {
+            due_cards,
+            due_minutes: ((due_cards as f64) * 1.5).ceil() as usize,
+            tasks_today,
+            tasks_overdue,
+            upcoming_events,
+            recent_notes: recent,
+        })
+    }
+
+    pub fn study_plan(&self, event_id: &str) -> Result<StudyPlan, String> {
+        let event = self
+            .read_events_file()
+            .events
+            .into_iter()
+            .find(|event| event.id == event_id)
+            .ok_or_else(|| "Der Termin wurde nicht gefunden.".to_string())?;
+        let today = Local::now().date_naive();
+        let target = chrono::NaiveDate::parse_from_str(&event.date, "%Y-%m-%d")
+            .map_err(|_| "Der Termin hat kein gültiges Datum.".to_string())?;
+        let days_left = (target - today).num_days().max(0) + 1;
+
+        let decks = self.list_decks()?;
+        let scoped: Vec<&DeckSummary> = if !event.course.trim().is_empty() {
+            let filtered: Vec<&DeckSummary> = decks
+                .iter()
+                .filter(|deck| deck.dir == event.course.trim())
+                .collect();
+            if filtered.is_empty() {
+                decks.iter().collect()
+            } else {
+                filtered
+            }
+        } else {
+            decks.iter().collect()
+        };
+
+        let mut total_cards = 0u32;
+        let mut due_cards = 0u32;
+        for deck in scoped {
+            let file = self.read_deck_file(&self.abs(&deck.dir)?);
+            for card in file.cards {
+                if card.suspended {
+                    continue;
+                }
+                total_cards += 1;
+                if card_is_due(&card, chrono::Utc::now()) {
+                    due_cards += 1;
+                }
+            }
+        }
+        let days = days_left.max(1) as u32;
+        let cards_per_day = if total_cards == 0 {
+            0
+        } else {
+            ((total_cards + days - 1) / days).max(1)
+        };
+        let minutes_per_day = ((cards_per_day as f64) * 1.5).ceil() as u32;
+
+        Ok(StudyPlan {
+            event_id: event.id,
+            title: event.title,
+            date: event.date,
+            days_left,
+            total_cards,
+            due_cards,
+            cards_per_day,
+            minutes_per_day,
+        })
+    }
+
+    pub fn export_ics(&self, target: &str) -> Result<String, String> {
+        let events = self.list_events()?;
+        let mut lines = vec![
+            "BEGIN:VCALENDAR".to_string(),
+            "VERSION:2.0".to_string(),
+            "PRODID:-//OpenStudy//OpenStudy//DE".to_string(),
+            "CALSCALE:GREGORIAN".to_string(),
+        ];
+        for event in events {
+            let Ok(date) = chrono::NaiveDate::parse_from_str(&event.date, "%Y-%m-%d") else {
+                continue;
+            };
+            let next = date + chrono::Duration::days(1);
+            lines.push("BEGIN:VEVENT".to_string());
+            lines.push(format!("UID:{}@openstudy", event.id));
+            lines.push(format!("DTSTART;VALUE=DATE:{}", date.format("%Y%m%d")));
+            lines.push(format!("DTEND;VALUE=DATE:{}", next.format("%Y%m%d")));
+            lines.push(format!("SUMMARY:{}", ics_escape(&event.title)));
+            let description = if event.course.trim().is_empty() {
+                event.kind.clone()
+            } else {
+                format!("{} · {}", event.kind, event.course)
+            };
+            lines.push(format!("DESCRIPTION:{}", ics_escape(&description)));
+            lines.push("END:VEVENT".to_string());
+        }
+        lines.push("END:VCALENDAR".to_string());
+        let content = lines.join("\r\n") + "\r\n";
+
+        let target_path = PathBuf::from(target);
+        if let Some(parent) = target_path.parent() {
+            fs::create_dir_all(parent)
+                .map_err(|error| format!("Zielordner konnte nicht angelegt werden: {error}"))?;
+        }
+        fs::write(&target_path, content)
+            .map_err(|error| format!("Kalender konnte nicht geschrieben werden: {error}"))?;
+        Ok(target.to_string())
+    }
+
+    pub fn import_ics(&self, source: &str) -> Result<usize, String> {
+        let raw = fs::read_to_string(source)
+            .map_err(|error| format!("Kalender konnte nicht gelesen werden: {error}"))?;
+        let unfolded = raw.replace("\r\n ", "").replace("\n ", "").replace("\r\n\t", "");
+        let mut events = self.read_events_file();
+        let mut added = 0usize;
+
+        let mut in_event = false;
+        let mut summary = String::new();
+        let mut date = String::new();
+        let mut description = String::new();
+        for line in unfolded.lines() {
+            let line = line.trim_end_matches('\r');
+            if line == "BEGIN:VEVENT" {
+                in_event = true;
+                summary.clear();
+                date.clear();
+                description.clear();
+                continue;
+            }
+            if line == "END:VEVENT" {
+                in_event = false;
+                if !summary.trim().is_empty() && !date.is_empty() {
+                    let exists = events.events.iter().any(|event| {
+                        event.title.eq_ignore_ascii_case(summary.trim()) && event.date == date
+                    });
+                    if !exists {
+                        let now = now_iso();
+                        let kind = Self::normalize_event_kind(description.trim());
+                        events.events.push(AppEvent {
+                            id: Uuid::new_v4().to_string(),
+                            title: summary.trim().to_string(),
+                            date: date.clone(),
+                            kind,
+                            course: String::new(),
+                            created: now.clone(),
+                            updated: now,
+                        });
+                        added += 1;
+                    }
+                }
+                continue;
+            }
+            if !in_event {
+                continue;
+            }
+            if let Some(value) = line.strip_prefix("SUMMARY:") {
+                summary = value.replace("\\,", ",").replace("\\;", ";").replace("\\n", " ");
+            } else if let Some(value) = line
+                .strip_prefix("DTSTART;VALUE=DATE:")
+                .or_else(|| line.strip_prefix("DTSTART:"))
+            {
+                let digits: String = value.chars().filter(|character| character.is_ascii_digit()).take(8).collect();
+                if digits.len() == 8 {
+                    date = format!("{}-{}-{}", &digits[0..4], &digits[4..6], &digits[6..8]);
+                }
+            } else if let Some(value) = line.strip_prefix("DESCRIPTION:") {
+                description = value.replace("\\,", ",").replace("\\;", ";");
+            }
+        }
+
+        if added > 0 {
+            self.write_events_file(&events)?;
+        }
+        Ok(added)
+    }
+
     fn entry_kind(&self, path: &Path) -> &'static str {
         if path.is_file() {
             return "note";
@@ -5719,4 +6075,90 @@ mod tests {
         assert_eq!(deck.total, 3);
         assert_eq!(deck.due, 2);
     }
+    #[test]
+    fn manages_events_dashboard_study_plan_and_ics() {
+        let (directory, workspace) = setup();
+        let program = workspace
+            .create_program("Test", "bachelor", Some(2026), None)
+            .unwrap();
+        let semester = workspace
+            .create_semester(&program.dir, "wise", 2026, Some(1))
+            .unwrap();
+        let course = workspace
+            .create_course(&semester.dir, "Mathematik", None)
+            .unwrap();
+        let note = workspace.create_lecture(&course.dir, "Analysis").unwrap();
+        workspace
+            .create_card(&note.path, "Ableitung von x²?", "2x", "")
+            .unwrap();
+        let today = chrono::Local::now().date_naive();
+        workspace
+            .add_task(&course.dir, "Heute fällig", Some(today.format("%Y-%m-%d").to_string()))
+            .unwrap();
+        workspace
+            .add_task(
+                &course.dir,
+                "Überfällig",
+                Some((today - chrono::Duration::days(2)).format("%Y-%m-%d").to_string()),
+            )
+            .unwrap();
+
+        let exam_date = (today + chrono::Duration::days(5)).format("%Y-%m-%d").to_string();
+        let event = workspace
+            .add_event("Mathe Klausur", &exam_date, "klausur", &course.dir)
+            .unwrap();
+        assert_eq!(event.kind, "klausur");
+        assert!(workspace.add_event("", &exam_date, "test", "").is_err());
+        assert!(workspace.add_event("Falsches Datum", "2026-13-40", "test", "").is_err());
+
+        let events = workspace.list_events().unwrap();
+        assert_eq!(events.len(), 1);
+        let updated = workspace
+            .update_event(&event.id, "Mathe Klausur 2", &exam_date, "test", &course.dir)
+            .unwrap();
+        assert_eq!(updated.title, "Mathe Klausur 2");
+        assert_eq!(updated.kind, "test");
+
+        let overview = workspace.today_overview().unwrap();
+        assert_eq!(overview.due_cards, 1);
+        assert_eq!(overview.due_minutes, 2);
+        assert_eq!(overview.tasks_today, 1);
+        assert_eq!(overview.tasks_overdue, 1);
+        assert_eq!(overview.upcoming_events.len(), 1);
+        assert!(overview.recent_notes.iter().any(|entry| entry.title == "Analysis"));
+
+        let plan = workspace.study_plan(&event.id).unwrap();
+        assert_eq!(plan.days_left, 6);
+        assert_eq!(plan.total_cards, 1);
+        assert_eq!(plan.due_cards, 1);
+        assert_eq!(plan.cards_per_day, 1);
+        assert_eq!(plan.minutes_per_day, 2);
+
+        let ics_path = directory.path().join("kalender.ics");
+        workspace.export_ics(ics_path.to_str().unwrap()).unwrap();
+        let raw = std::fs::read_to_string(&ics_path).unwrap();
+        assert!(raw.contains("BEGIN:VCALENDAR"));
+        assert!(raw.contains("BEGIN:VEVENT"));
+        assert!(raw.contains("SUMMARY:Mathe Klausur 2"));
+        assert!(raw.contains("DTSTART;VALUE=DATE:"));
+
+        let other_dir = tempfile::tempdir().unwrap();
+        let other = Workspace::open(other_dir.path().to_path_buf()).unwrap();
+        let added = other.import_ics(ics_path.to_str().unwrap()).unwrap();
+        assert_eq!(added, 1);
+        assert_eq!(other.list_events().unwrap()[0].title, "Mathe Klausur 2");
+        assert_eq!(other.import_ics(ics_path.to_str().unwrap()).unwrap(), 0);
+
+        other.delete_event(&other.list_events().unwrap()[0].id).unwrap();
+        assert!(other.list_events().unwrap().is_empty());
+        assert!(other.delete_event("missing").is_err());
+    }
+}
+
+fn ics_escape(value: &str) -> String {
+    value
+        .replace('\\', "\\\\")
+        .replace(';', "\\;")
+        .replace(',', "\\,")
+        .replace('\n', "\\n")
 }

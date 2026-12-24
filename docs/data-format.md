@@ -296,6 +296,30 @@ Termine werden als ISO-Datum hinter dem Mittelpunkt erkannt. Das Format bleibt b
 
 BibTeX-Dateien werden beim Import gelesen; vorhandene Schlüssel werden nicht doppelt angelegt.
 
+
+## Termine
+
+`termine.json` im Wurzelordner speichert Klausuren, Tests, Abgaben und sonstige Termine:
+
+```json
+{
+  "schema": "openstudy/events@1",
+  "events": [
+    {
+      "id": "…",
+      "title": "Mathe-Klausur",
+      "date": "2026-12-15",
+      "kind": "klausur",
+      "course": "schule/gymnasium/hj1-2026-27/mathematik"
+    }
+  ]
+}
+```
+
+- `kind`: `klausur`, `test`, `abgabe` oder `sonstiges`.
+- `course` ist optional und verweist auf einen Kartenstapel (Fach/Kurs) für den Lernplaner.
+- Export und Import als `.ics` sind möglich; der Export enthält ganztägige Termine.
+
 ## Index
 
 `.openstudy/index.sqlite` ist wegwerfbar. Tabellen (geplant):

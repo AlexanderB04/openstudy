@@ -30,7 +30,9 @@
     "literature": "Literatur",
     "roadmap": "Roadmap",
     "settings": "Einstellungen",
-    "school": "Schule"
+    "school": "Schule",
+    "today": "Heute",
+    "calendar": "Kalender"
   },
   "search": {
     "placeholder": "Notizen durchsuchen …",
@@ -582,7 +584,7 @@
     "open": "Quelle öffnen"
   },
   "footer": {
-    "phase": "Version 1.7 · Karteikarten 2.0",
+    "phase": "Version 1.8 · Heute & Kalender",
     "madeFor": "Für Studierende und alle, die Notizen machen"
   },
   "move": {
@@ -621,5 +623,57 @@
     "finishedTitle": "Prüfung beendet",
     "summary": "{{correct}} von {{total}} richtig ({{percent}} %) in {{minutes}} Minuten.",
     "wrongCards": "Falsch beantwortet ({{value}})"
+  },
+  "today": {
+    "title": "Was heute ansteht.",
+    "subtitle": "Dein ruhiger Überblick über fällige Karten, Aufgaben und die nächsten Termine – alles lokal auf deinem Gerät.",
+    "refresh": "Aktualisieren",
+    "cardsLabel": "Karten fällig",
+    "dueCardsHint": "ca. {{minutes}} Min. Lernzeit",
+    "nothingDue": "Nichts fällig – gut gemacht.",
+    "tasksLabel": "Aufgaben offen",
+    "tasksHint": "{{today}} heute fällig",
+    "tasksHintOverdue": "{{today}} heute · {{overdue}} überfällig",
+    "nextEventLabel": "Nächster Termin",
+    "noEvents": "Keine Termine eingetragen.",
+    "startLearning": "Jetzt lernen",
+    "studyPlans": "Lernpläne bis zur Prüfung",
+    "daysLeft": "Noch {{value}} Tage",
+    "planLine": "{{cards}} Karten pro Tag · ca. {{minutes}} Min.",
+    "planNoCards": "Noch keine Karten für dieses Fach – lege Karten aus deinen Notizen an.",
+    "planTotal": "{{value}} Karten",
+    "planDue": "{{value}} fällig",
+    "upcoming": "Nächste Termine",
+    "noEventsHint": "Termine und Klausuren legst du im Kalender an.",
+    "recentNotes": "Zuletzt bearbeitet",
+    "noNotesHint": "Sobald du Notizen schreibst, erscheinen sie hier.",
+    "footer": "Alles lokal gespeichert – keine Konten, keine Telemetrie."
+  },
+  "calendar": {
+    "title": "Kalender",
+    "subtitle": "Klausuren, Tests, Abgaben und andere Termine – mit Lernplan-Vorschau und ICS-Export für Apple oder Google Kalender.",
+    "importIcs": "ICS importieren",
+    "exportIcs": "ICS exportieren",
+    "added": "Termin gespeichert.",
+    "exported": "Kalender exportiert nach {{path}}",
+    "imported": "{{value}} Termine importiert.",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "addTitle": "Termin hinzufügen",
+    "eventTitle": "Titel",
+    "eventPlaceholder": "z. B. Mathe-Klausur",
+    "date": "Datum",
+    "kindLabel": "Art",
+    "courseOptional": "Fach / Kurs (optional)",
+    "coursePlaceholder": "z. B. mathematik",
+    "add": "Termin anlegen",
+    "upcoming": "Nächste Termine",
+    "empty": "Noch keine Termine.",
+    "kind": {
+      "klausur": "Klausur",
+      "test": "Test",
+      "abgabe": "Abgabe",
+      "sonstiges": "Sonstiges"
+    }
   }
 }

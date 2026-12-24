@@ -282,6 +282,42 @@ export type TaskItem = {
   area: string;
 };
 
+export type AppEvent = {
+  id: string;
+  title: string;
+  date: string;
+  kind: string;
+  course: string;
+  created: string;
+  updated: string;
+};
+
+export type RecentNote = {
+  path: string;
+  title: string;
+  updated: string | null;
+};
+
+export type TodayOverview = {
+  dueCards: number;
+  dueMinutes: number;
+  tasksToday: number;
+  tasksOverdue: number;
+  upcomingEvents: AppEvent[];
+  recentNotes: RecentNote[];
+};
+
+export type StudyPlan = {
+  eventId: string;
+  title: string;
+  date: string;
+  daysLeft: number;
+  totalCards: number;
+  dueCards: number;
+  cardsPerDay: number;
+  minutesPerDay: number;
+};
+
 export type BibliographyEntry = {
   id: string;
   key: string;
@@ -659,4 +695,40 @@ export const api = {
 
   importBibtex: (source: string) =>
     invoke<number>("import_bibtex", { source }),
+
+  listEvents: () => invoke<AppEvent[]>("list_events"),
+
+  addEvent: (title: string, date: string, kind?: string, course?: string | null) =>
+    invoke<AppEvent>("add_event", {
+      title,
+      date,
+      kind: kind ?? "sonstiges",
+      course: course ?? null,
+    }),
+
+  updateEvent: (
+    id: string,
+    title: string,
+    date: string,
+    kind?: string,
+    course?: string | null,
+  ) =>
+    invoke<AppEvent>("update_event", {
+      id,
+      title,
+      date,
+      kind: kind ?? "sonstiges",
+      course: course ?? null,
+    }),
+
+  deleteEvent: (id: string) => invoke<void>("delete_event", { id }),
+
+  todayOverview: () => invoke<TodayOverview>("today_overview"),
+
+  studyPlan: (eventId: string) =>
+    invoke<StudyPlan>("study_plan", { eventId }),
+
+  exportIcs: (target: string) => invoke<string>("export_ics", { target }),
+
+  importIcs: (source: string) => invoke<number>("import_ics", { source }),
 };
