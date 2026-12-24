@@ -41,7 +41,9 @@ pub fn validate_url(url: &str) -> Result<String, String> {
 
 fn run_openssl(args: &[&str], secret: &str) -> Result<std::process::Output, String> {
     if !openssl_available() {
-        return Err("OpenSSL wurde nicht gefunden – Verschlüsselung ist nicht verfügbar.".to_string());
+        return Err(
+            "OpenSSL wurde nicht gefunden – Verschlüsselung ist nicht verfügbar.".to_string(),
+        );
     }
     let mut child = Command::new("openssl")
         .args(args)
@@ -111,7 +113,9 @@ pub fn decrypt_file(input: &str, output: &str, passphrase: &str) -> Result<(), S
     let output_result = run_openssl(&args, passphrase)?;
     if !output_result.status.success() {
         let _ = fs::remove_file(output);
-        return Err("Entschlüsselung fehlgeschlagen – Passphrase falsch oder Datei beschädigt.".to_string());
+        return Err(
+            "Entschlüsselung fehlgeschlagen – Passphrase falsch oder Datei beschädigt.".to_string(),
+        );
     }
     Ok(())
 }
@@ -158,12 +162,7 @@ fn run_curl(args: &[&str], username: &str, password: &str) -> Result<(String, St
 }
 
 /// Downloads `url` to `dest`. Returns `Ok(false)` when the file does not exist (404).
-pub fn remote_get(
-    url: &str,
-    username: &str,
-    password: &str,
-    dest: &Path,
-) -> Result<bool, String> {
+pub fn remote_get(url: &str, username: &str, password: &str, dest: &Path) -> Result<bool, String> {
     let dest_str = dest
         .to_str()
         .ok_or_else(|| "Ungültiger temporärer Pfad.".to_string())?;
@@ -193,12 +192,7 @@ pub fn remote_get(
     }
 }
 
-pub fn remote_put(
-    url: &str,
-    username: &str,
-    password: &str,
-    source: &Path,
-) -> Result<(), String> {
+pub fn remote_put(url: &str, username: &str, password: &str, source: &Path) -> Result<(), String> {
     let source_str = source
         .to_str()
         .ok_or_else(|| "Ungültiger temporärer Pfad.".to_string())?;
@@ -248,12 +242,14 @@ mod tests {
             .unwrap();
             let encrypted_bytes = fs::read(&encrypted).unwrap();
             assert_ne!(encrypted_bytes, fs::read(&plain).unwrap());
-            assert!(decrypt_file(
-                encrypted.to_str().unwrap(),
-                decrypted.to_str().unwrap(),
-                "wrong passphrase",
-            )
-            .is_err());
+            assert!(
+                decrypt_file(
+                    encrypted.to_str().unwrap(),
+                    decrypted.to_str().unwrap(),
+                    "wrong passphrase",
+                )
+                .is_err()
+            );
             decrypt_file(
                 encrypted.to_str().unwrap(),
                 decrypted.to_str().unwrap(),
@@ -262,7 +258,9 @@ mod tests {
             .unwrap();
             assert_eq!(fs::read(&decrypted).unwrap(), fs::read(&plain).unwrap());
         }
-        assert!(validate_url("https://cloud.example/remote.php/dav/files/alex/openstudy.osync").is_ok());
+        assert!(
+            validate_url("https://cloud.example/remote.php/dav/files/alex/openstudy.osync").is_ok()
+        );
         assert!(validate_url("ftp://example.org/file").is_err());
         assert!(validate_url("https://example.org/a b").is_err());
     }

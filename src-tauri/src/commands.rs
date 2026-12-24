@@ -83,9 +83,14 @@ pub fn update_program(
     color: Option<String>,
     school_type: Option<String>,
 ) -> Result<(), String> {
-    state
-        .workspace()?
-        .update_program_with_type(&program_dir, &title, &degree, start, color, school_type)
+    state.workspace()?.update_program_with_type(
+        &program_dir,
+        &title,
+        &degree,
+        start,
+        color,
+        school_type,
+    )
 }
 
 #[tauri::command]
@@ -140,9 +145,15 @@ pub fn update_course(
     level: Option<String>,
     hours: Option<u32>,
 ) -> Result<(), String> {
-    state
-        .workspace()?
-        .update_course_with_meta(&course_dir, &title, lecturer, credits, color, level, hours)
+    state.workspace()?.update_course_with_meta(
+        &course_dir,
+        &title,
+        lecturer,
+        credits,
+        color,
+        level,
+        hours,
+    )
 }
 
 #[tauri::command]
@@ -479,10 +490,7 @@ pub fn undo_review(
 }
 
 #[tauri::command]
-pub fn card_stats(
-    state: State<'_, AppState>,
-    scope: Option<String>,
-) -> Result<CardStats, String> {
+pub fn card_stats(state: State<'_, AppState>, scope: Option<String>) -> Result<CardStats, String> {
     state.workspace()?.card_stats(scope.as_deref())
 }
 
@@ -658,9 +666,14 @@ pub fn add_task(
     tags: Option<Vec<String>>,
     link: Option<String>,
 ) -> Result<TaskItem, String> {
-    state
-        .workspace()?
-        .add_task_full(&deck_dir, &title, due, priority, tags.unwrap_or_default(), link)
+    state.workspace()?.add_task_full(
+        &deck_dir,
+        &title,
+        due,
+        priority,
+        tags.unwrap_or_default(),
+        link,
+    )
 }
 
 #[tauri::command]

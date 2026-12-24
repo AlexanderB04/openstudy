@@ -206,8 +206,7 @@ impl Workspace {
                 continue;
             }
 
-            let program_meta: Option<ProgramMeta> =
-                read_meta(&program_path.join("studiengang.md"));
+            let program_meta: Option<ProgramMeta> = read_meta(&program_path.join("studiengang.md"));
             let program_slug = program_meta
                 .as_ref()
                 .map(|meta| meta.slug.clone())
@@ -285,8 +284,7 @@ impl Workspace {
                         continue;
                     }
 
-                    let course_meta: Option<CourseMeta> =
-                        read_meta(&course_path.join("kurs.md"));
+                    let course_meta: Option<CourseMeta> = read_meta(&course_path.join("kurs.md"));
                     let course_slug = course_meta
                         .as_ref()
                         .map(|meta| meta.slug.clone())
@@ -370,9 +368,9 @@ impl Workspace {
                 }
 
                 courses.sort_by(|left, right| {
-                    left.order.cmp(&right.order).then_with(|| {
-                        left.title.to_lowercase().cmp(&right.title.to_lowercase())
-                    })
+                    left.order
+                        .cmp(&right.order)
+                        .then_with(|| left.title.to_lowercase().cmp(&right.title.to_lowercase()))
                 });
 
                 semesters.push(SemesterNode {
@@ -2017,7 +2015,16 @@ impl Workspace {
         source_text: &str,
     ) -> Result<Flashcard, String> {
         self.create_card_typed(
-            note_path, "basic", front, back, "", None, Vec::new(), false, false, source_text,
+            note_path,
+            "basic",
+            front,
+            back,
+            "",
+            None,
+            Vec::new(),
+            false,
+            false,
+            source_text,
         )
     }
 
@@ -2197,7 +2204,9 @@ impl Workspace {
             .ok_or_else(|| "Die Karte wurde nicht gefunden.".to_string())?;
 
         let Some(previous) = card.history.pop() else {
-            return Err("Für diese Karte gibt es keine Bewertung zum Rückgängigmachen.".to_string());
+            return Err(
+                "Für diese Karte gibt es keine Bewertung zum Rückgängigmachen.".to_string(),
+            );
         };
         card.fsrs = previous.fsrs_before;
         card.reviews = card.reviews.saturating_sub(1);
@@ -2305,7 +2314,11 @@ impl Workspace {
             }
             let front = fields[0].trim().to_string();
             let meaning = fields[1].trim().to_string();
-            if front.is_empty() || meaning.is_empty() || front.eq_ignore_ascii_case("wort") || front.eq_ignore_ascii_case("word") {
+            if front.is_empty()
+                || meaning.is_empty()
+                || front.eq_ignore_ascii_case("wort")
+                || front.eq_ignore_ascii_case("word")
+            {
                 continue;
             }
             if existing.contains(&front.to_lowercase()) {
@@ -2348,23 +2361,24 @@ impl Workspace {
     }
 
     pub fn card_stats(&self, scope: Option<&str>) -> Result<CardStats, String> {
-        let decks: Vec<PathBuf> = if let Some(scope) = scope.filter(|value| !value.trim().is_empty()) {
-            vec![self.deck_path(scope)?]
-        } else {
-            let info = self.scan()?;
-            let mut dirs = Vec::new();
-            for program in info.programs.iter().chain(info.school.iter()) {
-                for semester in &program.semesters {
-                    for course in &semester.courses {
-                        dirs.push(self.abs(&course.dir)?);
+        let decks: Vec<PathBuf> =
+            if let Some(scope) = scope.filter(|value| !value.trim().is_empty()) {
+                vec![self.deck_path(scope)?]
+            } else {
+                let info = self.scan()?;
+                let mut dirs = Vec::new();
+                for program in info.programs.iter().chain(info.school.iter()) {
+                    for semester in &program.semesters {
+                        for course in &semester.courses {
+                            dirs.push(self.abs(&course.dir)?);
+                        }
                     }
                 }
-            }
-            for notebook in &info.notebooks {
-                dirs.push(self.abs(&notebook.dir)?);
-            }
-            dirs
-        };
+                for notebook in &info.notebooks {
+                    dirs.push(self.abs(&notebook.dir)?);
+                }
+                dirs
+            };
 
         let now = chrono::Utc::now();
         let today_date = chrono::Local::now().date_naive();
@@ -2788,22 +2802,21 @@ impl Workspace {
         let relative = self.relative(entry);
         let parts: Vec<&str> = relative.split('/').collect();
 
-        let (kind, area) = if matches!(parts.first(), Some(&"studium") | Some(&"schule"))
-            && parts.len() == 4
-        {
-            (
-                "course",
-                if parts.first() == Some(&"schule") {
-                    "schule"
-                } else {
-                    "studium"
-                },
-            )
-        } else if parts.first() == Some(&"persoenlich") && parts.len() == 2 {
-            ("notebook", "persoenlich")
-        } else {
-            return Err("Dieser Eintrag kann nicht exportiert werden.".to_string());
-        };
+        let (kind, area) =
+            if matches!(parts.first(), Some(&"studium") | Some(&"schule")) && parts.len() == 4 {
+                (
+                    "course",
+                    if parts.first() == Some(&"schule") {
+                        "schule"
+                    } else {
+                        "studium"
+                    },
+                )
+            } else if parts.first() == Some(&"persoenlich") && parts.len() == 2 {
+                ("notebook", "persoenlich")
+            } else {
+                return Err("Dieser Eintrag kann nicht exportiert werden.".to_string());
+            };
 
         let title = self.entry_title(entry);
         let manifest = PackageManifest {
@@ -2918,15 +2931,15 @@ impl Workspace {
                 "studium"
             };
             let is_school = source_area == "schule";
-            let (program_slug, semester_slug) =
-                if parts.len() >= 4 && matches!(parts.first(), Some(&"studium") | Some(&"schule"))
-                {
-                    (parts[1], parts[2])
-                } else if is_school {
-                    ("meine-schule", parts.get(1).copied().unwrap_or("importe"))
-                } else {
-                    ("mein-studium", parts.get(1).copied().unwrap_or("importe"))
-                };
+            let (program_slug, semester_slug) = if parts.len() >= 4
+                && matches!(parts.first(), Some(&"studium") | Some(&"schule"))
+            {
+                (parts[1], parts[2])
+            } else if is_school {
+                ("meine-schule", parts.get(1).copied().unwrap_or("importe"))
+            } else {
+                ("mein-studium", parts.get(1).copied().unwrap_or("importe"))
+            };
 
             let area_root = self.root.join(source_area);
             let program_dir = area_root.join(program_slug);
@@ -3189,7 +3202,12 @@ impl Workspace {
             .filter(|tag| !tag.is_empty())
             .collect();
         let link = link
-            .map(|value| value.trim().trim_matches(|c| c == '[' || c == ']').to_string())
+            .map(|value| {
+                value
+                    .trim()
+                    .trim_matches(|c| c == '[' || c == ']')
+                    .to_string()
+            })
             .filter(|value| !value.is_empty());
         let path = deck.join("aufgaben.md");
 
@@ -3946,7 +3964,11 @@ impl Workspace {
         recent.sort_by(|left, right| right.updated.cmp(&left.updated));
         recent.truncate(5);
 
-        let weekday = Local::now().format("%u").to_string().parse::<u32>().unwrap_or(0);
+        let weekday = Local::now()
+            .format("%u")
+            .to_string()
+            .parse::<u32>()
+            .unwrap_or(0);
         let today_slots: Vec<TimetableSlot> = self
             .list_slots()?
             .into_iter()
@@ -4067,7 +4089,10 @@ impl Workspace {
     pub fn import_ics(&self, source: &str) -> Result<usize, String> {
         let raw = fs::read_to_string(source)
             .map_err(|error| format!("Kalender konnte nicht gelesen werden: {error}"))?;
-        let unfolded = raw.replace("\r\n ", "").replace("\n ", "").replace("\r\n\t", "");
+        let unfolded = raw
+            .replace("\r\n ", "")
+            .replace("\n ", "")
+            .replace("\r\n\t", "");
         let mut events = self.read_events_file();
         let mut added = 0usize;
 
@@ -4111,12 +4136,19 @@ impl Workspace {
                 continue;
             }
             if let Some(value) = line.strip_prefix("SUMMARY:") {
-                summary = value.replace("\\,", ",").replace("\\;", ";").replace("\\n", " ");
+                summary = value
+                    .replace("\\,", ",")
+                    .replace("\\;", ";")
+                    .replace("\\n", " ");
             } else if let Some(value) = line
                 .strip_prefix("DTSTART;VALUE=DATE:")
                 .or_else(|| line.strip_prefix("DTSTART:"))
             {
-                let digits: String = value.chars().filter(|character| character.is_ascii_digit()).take(8).collect();
+                let digits: String = value
+                    .chars()
+                    .filter(|character| character.is_ascii_digit())
+                    .take(8)
+                    .collect();
                 if digits.len() == 8 {
                     date = format!("{}-{}-{}", &digits[0..4], &digits[4..6], &digits[6..8]);
                 }
@@ -4195,7 +4227,10 @@ impl Workspace {
         }
 
         let total = objectives.len() as u32;
-        let covered = objectives.iter().filter(|entry| entry.card_count > 0).count() as u32;
+        let covered = objectives
+            .iter()
+            .filter(|entry| entry.card_count > 0)
+            .count() as u32;
         let mastered = objectives
             .iter()
             .filter(|entry| entry.mastered_count > 0)
@@ -4265,7 +4300,11 @@ impl Workspace {
             left.day
                 .cmp(&right.day)
                 .then_with(|| left.start.cmp(&right.start))
-                .then_with(|| left.subject.to_lowercase().cmp(&right.subject.to_lowercase()))
+                .then_with(|| {
+                    left.subject
+                        .to_lowercase()
+                        .cmp(&right.subject.to_lowercase())
+                })
         });
         Ok(slots)
     }
@@ -4508,9 +4547,7 @@ impl Workspace {
             self.create_notebook("Schnellerfassung")?
         };
 
-        let existing = self
-            .read_personal_note(&notebook.dir)
-            .ok();
+        let existing = self.read_personal_note(&notebook.dir).ok();
         if let Some(note) = existing {
             let body = if note.body.trim().is_empty() {
                 text.to_string()
@@ -4570,10 +4607,12 @@ impl Workspace {
                 let mut entry = archive
                     .by_name(entry_name)
                     .map_err(|_| "In der APKG-Datei fehlt die Anki-Sammlung.".to_string())?;
-                let mut out = File::create(&tmp_path)
-                    .map_err(|error| format!("Temporäre Datei konnte nicht angelegt werden: {error}"))?;
-                std::io::copy(&mut entry, &mut out)
-                    .map_err(|error| format!("Anki-Sammlung konnte nicht entpackt werden: {error}"))?;
+                let mut out = File::create(&tmp_path).map_err(|error| {
+                    format!("Temporäre Datei konnte nicht angelegt werden: {error}")
+                })?;
+                std::io::copy(&mut entry, &mut out).map_err(|error| {
+                    format!("Anki-Sammlung konnte nicht entpackt werden: {error}")
+                })?;
             }
             let connection = rusqlite::Connection::open_with_flags(
                 &tmp_path,
@@ -4634,7 +4673,11 @@ impl Workspace {
         result
     }
 
-    pub fn import_markdown_folder(&self, course_dir: &str, source_dir: &str) -> Result<usize, String> {
+    pub fn import_markdown_folder(
+        &self,
+        course_dir: &str,
+        source_dir: &str,
+    ) -> Result<usize, String> {
         let course_path = self.abs(course_dir)?;
         if !course_path.join("kurs.md").is_file() {
             return Err("Der Zielkurs wurde nicht gefunden.".to_string());
@@ -4744,8 +4787,9 @@ impl Workspace {
     }
 
     fn build_local_snapshot(&self, directory: &Path) -> Result<(PathBuf, String), String> {
-        fs::create_dir_all(directory)
-            .map_err(|error| format!("Temporärer Sync-Ordner konnte nicht angelegt werden: {error}"))?;
+        fs::create_dir_all(directory).map_err(|error| {
+            format!("Temporärer Sync-Ordner konnte nicht angelegt werden: {error}")
+        })?;
         let zip_path = directory.join("workspace.zip");
         self.export_workspace(&zip_path.to_string_lossy())?;
         let bytes = fs::read(&zip_path)
@@ -4761,8 +4805,9 @@ impl Workspace {
         passphrase: &str,
         directory: &Path,
     ) -> Result<Option<(PathBuf, String)>, String> {
-        fs::create_dir_all(directory)
-            .map_err(|error| format!("Temporärer Sync-Ordner konnte nicht angelegt werden: {error}"))?;
+        fs::create_dir_all(directory).map_err(|error| {
+            format!("Temporärer Sync-Ordner konnte nicht angelegt werden: {error}")
+        })?;
         let payload = directory.join("remote.osync");
         let exists = crate::sync::remote_get(url, username, password, &payload)?;
         if !exists {
@@ -4795,23 +4840,16 @@ impl Workspace {
             let (_zip_path, local_hash) = self.build_local_snapshot(&directory)?;
             let state = self.read_sync_state();
             let last = state.last_synced_hash.clone();
-            let remote = self.download_remote_snapshot(
-                &url,
-                username,
-                password,
-                passphrase,
-                &directory,
-            )?;
+            let remote =
+                self.download_remote_snapshot(&url, username, password, passphrase, &directory)?;
             let (remote_exists, remote_hash) = match remote {
                 Some((_, hash)) => (true, hash),
                 None => (false, String::new()),
             };
             let local_changed = last.is_empty() || local_hash != last;
             let remote_changed = remote_exists && (last.is_empty() || remote_hash != last);
-            let conflict = remote_exists
-                && local_changed
-                && remote_changed
-                && local_hash != remote_hash;
+            let conflict =
+                remote_exists && local_changed && remote_changed && local_hash != remote_hash;
             Ok(SyncStatus {
                 local_hash,
                 remote_hash,
@@ -4884,15 +4922,12 @@ impl Workspace {
             .join(".openstudy")
             .join(format!("tmp-sync-{}", Uuid::new_v4()));
         let result = (|| -> Result<String, String> {
-            let remote = self.download_remote_snapshot(
-                &url,
-                username,
-                password,
-                passphrase,
-                &directory,
-            )?;
+            let remote =
+                self.download_remote_snapshot(&url, username, password, passphrase, &directory)?;
             let Some((zip_path, remote_hash)) = remote else {
-                return Err("Auf dem WebDAV-Server wurde noch kein Sync-Paket gefunden.".to_string());
+                return Err(
+                    "Auf dem WebDAV-Server wurde noch kein Sync-Paket gefunden.".to_string()
+                );
             };
             let restored = self.restore_workspace(&zip_path.to_string_lossy(), target)?;
             let now = now_iso();
@@ -4907,7 +4942,10 @@ impl Workspace {
                 let _ = fs::create_dir_all(parent);
                 let _ = fs::write(
                     &restored_state_path,
-                    format!("{}\n", serde_json::to_string_pretty(&state).unwrap_or_default()),
+                    format!(
+                        "{}\n",
+                        serde_json::to_string_pretty(&state).unwrap_or_default()
+                    ),
                 );
             }
             Ok(restored)
@@ -4917,7 +4955,8 @@ impl Workspace {
     }
 
     pub fn git_status(&self) -> Result<GitStatus, String> {
-        let is_repo = self.run_git(&["rev-parse", "--is-inside-work-tree"])
+        let is_repo = self
+            .run_git(&["rev-parse", "--is-inside-work-tree"])
             .map(|output| output.status.success())
             .unwrap_or(false);
         if !is_repo {
@@ -4965,12 +5004,20 @@ impl Workspace {
         let mut ahead = 0;
         let mut behind = 0;
         if !remote.is_empty() {
-            if let Ok(output) = self.run_git(&["rev-list", "--left-right", "--count", "HEAD...@{u}"]) {
+            if let Ok(output) =
+                self.run_git(&["rev-list", "--left-right", "--count", "HEAD...@{u}"])
+            {
                 if output.status.success() {
                     let raw = String::from_utf8_lossy(&output.stdout);
                     let mut parts = raw.split_whitespace();
-                    ahead = parts.next().and_then(|value| value.parse().ok()).unwrap_or(0);
-                    behind = parts.next().and_then(|value| value.parse().ok()).unwrap_or(0);
+                    ahead = parts
+                        .next()
+                        .and_then(|value| value.parse().ok())
+                        .unwrap_or(0);
+                    behind = parts
+                        .next()
+                        .and_then(|value| value.parse().ok())
+                        .unwrap_or(0);
                 }
             }
         }
@@ -5010,7 +5057,10 @@ impl Workspace {
 
     pub fn git_set_remote(&self, url: &str) -> Result<GitStatus, String> {
         let url = url.trim();
-        if url.is_empty() || url.starts_with('-') || url.chars().any(|character| character.is_whitespace()) {
+        if url.is_empty()
+            || url.starts_with('-')
+            || url.chars().any(|character| character.is_whitespace())
+        {
             return Err("Bitte eine gültige Git-Remote-URL angeben.".to_string());
         }
         if !self.git_status()?.is_repo {
@@ -5741,11 +5791,14 @@ fn validate_card_fields(
 ) -> Result<(), String> {
     match kind {
         "cloze" => {
-            let text = if cloze.trim().is_empty() { front } else { cloze };
+            let text = if cloze.trim().is_empty() {
+                front
+            } else {
+                cloze
+            };
             if !text.contains("{{") || !text.contains("::") || !text.contains("}}") {
                 return Err(
-                    "Ein Lückentext braucht mindestens eine Lücke wie {{c1::Antwort}}."
-                        .to_string(),
+                    "Ein Lückentext braucht mindestens eine Lücke wie {{c1::Antwort}}.".to_string(),
                 );
             }
         }
@@ -7108,10 +7161,9 @@ mod tests {
         assert!(school.dir.starts_with("schule/"));
         assert_eq!(school.area, "schule");
         assert_eq!(school.school_type.as_deref(), Some("gymnasium"));
-        let raw = std::fs::read_to_string(
-            workspace.root().join(&school.dir).join("studiengang.md"),
-        )
-        .unwrap();
+        let raw =
+            std::fs::read_to_string(workspace.root().join(&school.dir).join("studiengang.md"))
+                .unwrap();
         assert!(raw.contains("schema: openstudy/program@2"));
         assert!(raw.contains("area: schule"));
         assert!(raw.contains("school_type: gymnasium"));
@@ -7138,11 +7190,7 @@ mod tests {
         assert_eq!(subject.hours, Some(5));
 
         let lesson = workspace
-            .create_lecture_with_template(
-                &subject.dir,
-                "Trigonometrie",
-                Some("math".to_string()),
-            )
+            .create_lecture_with_template(&subject.dir, "Trigonometrie", Some("math".to_string()))
             .unwrap();
         assert_eq!(lesson.meta.area, "schule");
         assert!(lesson.body.contains("## Formel"));
@@ -7159,19 +7207,25 @@ mod tests {
         assert_eq!(info.note_count, 1);
 
         let decks = workspace.list_decks().unwrap();
-        assert!(decks.iter().any(|deck| deck.area == "schule" && deck.due == 1));
+        assert!(
+            decks
+                .iter()
+                .any(|deck| deck.area == "schule" && deck.due == 1)
+        );
 
         workspace
-            .add_task(&subject.dir, "Aufgabenblatt 1", Some("2026-09-01".to_string()))
+            .add_task(
+                &subject.dir,
+                "Aufgabenblatt 1",
+                Some("2026-09-01".to_string()),
+            )
             .unwrap();
         let tasks = workspace.list_tasks().unwrap();
         assert_eq!(tasks.len(), 1);
         assert_eq!(tasks[0].area, "schule");
 
         // Notes in the school area can be moved to another school subject.
-        let second = workspace
-            .create_course(&half.dir, "Physik", None)
-            .unwrap();
+        let second = workspace.create_course(&half.dir, "Physik", None).unwrap();
         let moved = workspace.move_note(&lesson.path, &second.dir).unwrap();
         assert_eq!(moved.meta.area, "schule");
         assert!(moved.path.starts_with(&format!("{}/", second.dir)));
@@ -7243,7 +7297,13 @@ mod tests {
                 "Zellkern",
                 "",
                 Some("bilder/zelle.png"),
-                vec![CardMask { id: "m1".to_string(), x: 0.1, y: 0.1, w: 0.2, h: 0.2 }],
+                vec![CardMask {
+                    id: "m1".to_string(),
+                    x: 0.1,
+                    y: 0.1,
+                    w: 0.2,
+                    h: 0.2,
+                }],
                 false,
                 false,
                 "",
@@ -7294,7 +7354,10 @@ mod tests {
         assert!(invalid_image.is_err());
 
         let raw = std::fs::read_to_string(
-            workspace.root().join(&course.dir).join("karten/karten.json"),
+            workspace
+                .root()
+                .join(&course.dir)
+                .join("karten/karten.json"),
         )
         .unwrap();
         assert!(raw.contains("openstudy/cards@2"));
@@ -7317,24 +7380,44 @@ mod tests {
         .unwrap();
         let today = chrono::Local::now().format("%Y-%m-%d").to_string();
         let reviewed = workspace
-            .review_card(&course.dir, &cloze.id, first.clone(), &format!("{today}T10:00:00+01:00"))
+            .review_card(
+                &course.dir,
+                &cloze.id,
+                first.clone(),
+                &format!("{today}T10:00:00+01:00"),
+            )
             .unwrap();
         assert_eq!(reviewed.reviews, 1);
         assert_eq!(reviewed.history.len(), 1);
         assert_eq!(reviewed.history[0].rating, 4);
         workspace
-            .review_card(&course.dir, &cloze.id, second, &format!("{today}T10:05:00+01:00"))
+            .review_card(
+                &course.dir,
+                &cloze.id,
+                second,
+                &format!("{today}T10:05:00+01:00"),
+            )
             .unwrap();
         let undone = workspace.undo_review(&course.dir, &cloze.id).unwrap();
         assert_eq!(undone.reviews, 1);
         assert_eq!(undone.history.len(), 1);
         assert_eq!(undone.fsrs["rating"], 4);
-        assert!(undone.fsrs["due"].as_str().unwrap().starts_with("2099-12-01"));
+        assert!(
+            undone.fsrs["due"]
+                .as_str()
+                .unwrap()
+                .starts_with("2099-12-01")
+        );
         assert!(workspace.undo_review(&course.dir, &cloze.id).is_ok());
         assert!(workspace.undo_review(&course.dir, &cloze.id).is_err());
 
         workspace
-            .review_card(&course.dir, &cloze.id, first, &format!("{today}T11:00:00+01:00"))
+            .review_card(
+                &course.dir,
+                &cloze.id,
+                first,
+                &format!("{today}T11:00:00+01:00"),
+            )
             .unwrap();
 
         let stats = workspace.card_stats(Some(&course.dir)).unwrap();
@@ -7346,12 +7429,16 @@ mod tests {
         assert_eq!(stats.forecast.len(), 7);
         assert!(stats.forecast[0].due >= 3);
 
-        let moved = workspace.move_card(&course.dir, &typed.id, &other.dir).unwrap();
+        let moved = workspace
+            .move_card(&course.dir, &typed.id, &other.dir)
+            .unwrap();
         assert_eq!(moved.id, typed.id);
         assert_eq!(workspace.read_deck(&course.dir).unwrap().cards.len(), 3);
         assert_eq!(workspace.read_deck(&other.dir).unwrap().cards.len(), 1);
 
-        let paused = workspace.suspend_card(&course.dir, &cloze.id, true).unwrap();
+        let paused = workspace
+            .suspend_card(&course.dir, &cloze.id, true)
+            .unwrap();
         assert!(paused.suspended);
         let deck = workspace
             .list_decks()
@@ -7380,28 +7467,48 @@ mod tests {
             .unwrap();
         let today = chrono::Local::now().date_naive();
         workspace
-            .add_task(&course.dir, "Heute fällig", Some(today.format("%Y-%m-%d").to_string()))
+            .add_task(
+                &course.dir,
+                "Heute fällig",
+                Some(today.format("%Y-%m-%d").to_string()),
+            )
             .unwrap();
         workspace
             .add_task(
                 &course.dir,
                 "Überfällig",
-                Some((today - chrono::Duration::days(2)).format("%Y-%m-%d").to_string()),
+                Some(
+                    (today - chrono::Duration::days(2))
+                        .format("%Y-%m-%d")
+                        .to_string(),
+                ),
             )
             .unwrap();
 
-        let exam_date = (today + chrono::Duration::days(5)).format("%Y-%m-%d").to_string();
+        let exam_date = (today + chrono::Duration::days(5))
+            .format("%Y-%m-%d")
+            .to_string();
         let event = workspace
             .add_event("Mathe Klausur", &exam_date, "klausur", &course.dir)
             .unwrap();
         assert_eq!(event.kind, "klausur");
         assert!(workspace.add_event("", &exam_date, "test", "").is_err());
-        assert!(workspace.add_event("Falsches Datum", "2026-13-40", "test", "").is_err());
+        assert!(
+            workspace
+                .add_event("Falsches Datum", "2026-13-40", "test", "")
+                .is_err()
+        );
 
         let events = workspace.list_events().unwrap();
         assert_eq!(events.len(), 1);
         let updated = workspace
-            .update_event(&event.id, "Mathe Klausur 2", &exam_date, "test", &course.dir)
+            .update_event(
+                &event.id,
+                "Mathe Klausur 2",
+                &exam_date,
+                "test",
+                &course.dir,
+            )
             .unwrap();
         assert_eq!(updated.title, "Mathe Klausur 2");
         assert_eq!(updated.kind, "test");
@@ -7412,7 +7519,12 @@ mod tests {
         assert_eq!(overview.tasks_today, 1);
         assert_eq!(overview.tasks_overdue, 1);
         assert_eq!(overview.upcoming_events.len(), 1);
-        assert!(overview.recent_notes.iter().any(|entry| entry.title == "Analysis"));
+        assert!(
+            overview
+                .recent_notes
+                .iter()
+                .any(|entry| entry.title == "Analysis")
+        );
 
         let plan = workspace.study_plan(&event.id).unwrap();
         assert_eq!(plan.days_left, 6);
@@ -7436,7 +7548,9 @@ mod tests {
         assert_eq!(other.list_events().unwrap()[0].title, "Mathe Klausur 2");
         assert_eq!(other.import_ics(ics_path.to_str().unwrap()).unwrap(), 0);
 
-        other.delete_event(&other.list_events().unwrap()[0].id).unwrap();
+        other
+            .delete_event(&other.list_events().unwrap()[0].id)
+            .unwrap();
         assert!(other.list_events().unwrap().is_empty());
         assert!(other.delete_event("missing").is_err());
     }
@@ -7474,12 +7588,17 @@ mod tests {
             )
             .unwrap();
         let tasks = workspace.list_tasks().unwrap();
-        let task = tasks.iter().find(|task| task.title == "Übungsblatt 3").unwrap();
+        let task = tasks
+            .iter()
+            .find(|task| task.title == "Übungsblatt 3")
+            .unwrap();
         assert_eq!(task.due.as_deref(), Some("2026-12-10"));
         assert_eq!(task.priority, "hoch");
         assert_eq!(task.tags, vec!["mathe", "klausur"]);
         assert_eq!(task.link.as_deref(), Some("Geometrie"));
-        let raw_task = std::fs::read_to_string(workspace.root().join(&course.dir).join("aufgaben.md")).unwrap();
+        let raw_task =
+            std::fs::read_to_string(workspace.root().join(&course.dir).join("aufgaben.md"))
+                .unwrap();
         assert!(raw_task.contains("!hoch"));
         assert!(raw_task.contains("#mathe"));
         assert!(raw_task.contains("[[Geometrie]]"));
@@ -7505,40 +7624,71 @@ mod tests {
         assert_eq!(progress.mastered, 1);
 
         let suggestions = workspace.suggest_cards(&note.path).unwrap();
-        assert!(suggestions.iter().any(|item| item.front == "Formel: Formel" && item.back.contains("pi")));
+        assert!(
+            suggestions
+                .iter()
+                .any(|item| item.front == "Formel: Formel" && item.back.contains("pi"))
+        );
 
         let quiz = workspace.generate_quiz(&note.path).unwrap();
-        assert!(quiz
-            .iter()
-            .any(|item| item.kind == "cloze" && item.answer == "Satz des Pythagoras" && item.prompt.contains("_____")));
-        assert!(quiz
-            .iter()
-            .any(|item| item.kind == "short" && item.prompt == "Erkläre: Satz des Pythagoras"));
+        assert!(quiz.iter().any(|item| item.kind == "cloze"
+            && item.answer == "Satz des Pythagoras"
+            && item.prompt.contains("_____")));
+        assert!(
+            quiz.iter()
+                .any(|item| item.kind == "short" && item.prompt == "Erkläre: Satz des Pythagoras")
+        );
         assert!(!quiz.iter().any(|item| item.prompt.contains("Lernziele")));
 
         let csv_path = directory.path().join("vokabeln.csv");
         std::fs::write(&csv_path, "der Baum;tree;The tree is green\nHaus;house\n").unwrap();
-        let added = workspace.import_vocab_csv(&course.dir, csv_path.to_str().unwrap()).unwrap();
+        let added = workspace
+            .import_vocab_csv(&course.dir, csv_path.to_str().unwrap())
+            .unwrap();
         assert_eq!(added, 2);
         let deck = workspace.read_deck(&course.dir).unwrap();
-        let vocab = deck.cards.iter().find(|card| card.front == "der Baum").unwrap();
+        let vocab = deck
+            .cards
+            .iter()
+            .find(|card| card.front == "der Baum")
+            .unwrap();
         assert!(vocab.typed && vocab.reversed);
         assert!(vocab.back.contains("Baum") || vocab.back.contains("tree"));
         assert!(vocab.tags.contains(&"vokabel".to_string()));
-        assert_eq!(workspace.import_vocab_csv(&course.dir, csv_path.to_str().unwrap()).unwrap(), 0);
+        assert_eq!(
+            workspace
+                .import_vocab_csv(&course.dir, csv_path.to_str().unwrap())
+                .unwrap(),
+            0
+        );
     }
 
     #[test]
     fn supports_timetable_grades_quick_capture_and_imports() {
         let (directory, workspace) = setup();
         let today = chrono::Local::now().format("%Y-%m-%d").to_string();
-        let weekday: u8 = chrono::Local::now().format("%u").to_string().parse().unwrap();
+        let weekday: u8 = chrono::Local::now()
+            .format("%u")
+            .to_string()
+            .parse()
+            .unwrap();
 
         let slot = workspace
-            .add_slot(weekday, "08:00", "09:30", "Mathematik", "Frau Muster", "R101")
+            .add_slot(
+                weekday,
+                "08:00",
+                "09:30",
+                "Mathematik",
+                "Frau Muster",
+                "R101",
+            )
             .unwrap();
         assert_eq!(slot.start, "08:00");
-        assert!(workspace.add_slot(0, "08:00", "09:00", "X", "", "").is_err());
+        assert!(
+            workspace
+                .add_slot(0, "08:00", "09:00", "X", "", "")
+                .is_err()
+        );
         assert!(workspace.add_slot(1, "9:00", "08:00", "X", "", "").is_err());
         assert!(workspace.add_slot(1, "08:00", "09:00", "", "", "").is_err());
         workspace
@@ -7548,22 +7698,56 @@ mod tests {
         assert_eq!(slots.len(), 2);
         assert_eq!(slots[0].day, 1);
         let overview = workspace.today_overview().unwrap();
-        assert!(overview.today_slots.iter().any(|entry| entry.subject == "Mathematik"));
+        assert!(
+            overview
+                .today_slots
+                .iter()
+                .any(|entry| entry.subject == "Mathematik")
+        );
         workspace.delete_slot(&slot.id).unwrap();
         assert_eq!(workspace.list_slots().unwrap().len(), 1);
 
         workspace
-            .add_grade("Klausur 1", "klausur", Some(2.0), None, None, 2.0, &today, "Mathe")
+            .add_grade(
+                "Klausur 1",
+                "klausur",
+                Some(2.0),
+                None,
+                None,
+                2.0,
+                &today,
+                "Mathe",
+            )
             .unwrap();
         workspace
-            .add_grade("Test", "test", None, Some(45.0), Some(60.0), 1.0, &today, "Mathe")
+            .add_grade(
+                "Test",
+                "test",
+                None,
+                Some(45.0),
+                Some(60.0),
+                1.0,
+                &today,
+                "Mathe",
+            )
             .unwrap();
         workspace
-            .add_grade("Mündlich", "muendlich", Some(1.0), None, None, 1.0, &today, "Mathe")
+            .add_grade(
+                "Mündlich",
+                "muendlich",
+                Some(1.0),
+                None,
+                None,
+                1.0,
+                &today,
+                "Mathe",
+            )
             .unwrap();
-        assert!(workspace
-            .add_grade("Ungültig", "test", Some(7.0), None, None, 1.0, &today, "")
-            .is_err());
+        assert!(
+            workspace
+                .add_grade("Ungültig", "test", Some(7.0), None, None, 1.0, &today, "")
+                .is_err()
+        );
         let grades = workspace.list_grades().unwrap();
         assert_eq!(grades.len(), 3);
         let summary = workspace.grade_summary().unwrap();
@@ -7618,15 +7802,26 @@ mod tests {
         let course = workspace
             .create_course(&semester.dir, "Geografie", None)
             .unwrap();
-        let added = workspace.import_anki(&course.dir, apkg_path.to_str().unwrap()).unwrap();
+        let added = workspace
+            .import_anki(&course.dir, apkg_path.to_str().unwrap())
+            .unwrap();
         assert_eq!(added, 2);
         let deck = workspace.read_deck(&course.dir).unwrap();
         assert_eq!(deck.cards.len(), 2);
-        let paris = deck.cards.iter().find(|card| card.front.contains("Frankreich")).unwrap();
+        let paris = deck
+            .cards
+            .iter()
+            .find(|card| card.front.contains("Frankreich"))
+            .unwrap();
         assert_eq!(paris.front, "Hauptstadt von Frankreich?");
         assert_eq!(paris.back, "Paris");
         assert!(paris.tags.contains(&"anki".to_string()));
-        assert_eq!(workspace.import_anki(&course.dir, apkg_path.to_str().unwrap()).unwrap(), 0);
+        assert_eq!(
+            workspace
+                .import_anki(&course.dir, apkg_path.to_str().unwrap())
+                .unwrap(),
+            0
+        );
 
         // Markdown folder import creates one lecture per note.
         let source_dir = directory.path().join("obsidian-export");
@@ -7644,7 +7839,10 @@ mod tests {
         let info = workspace.scan().unwrap();
         let lectures = &info.programs[0].semesters[0].courses[0].lectures;
         assert_eq!(lectures.len(), 2);
-        let algebra = lectures.iter().find(|lecture| lecture.title == "Algebra").unwrap();
+        let algebra = lectures
+            .iter()
+            .find(|lecture| lecture.title == "Algebra")
+            .unwrap();
         let note = workspace.read_note(&algebra.note_path).unwrap();
         assert!(note.body.contains("Satz und Definition"));
     }
@@ -7658,7 +7856,10 @@ mod tests {
         let status = workspace.git_init().unwrap();
         assert!(status.is_repo);
         let root = workspace.root().to_path_buf();
-        for (key, value) in [("user.email", "test@example.invalid"), ("user.name", "OpenStudy Test")] {
+        for (key, value) in [
+            ("user.email", "test@example.invalid"),
+            ("user.name", "OpenStudy Test"),
+        ] {
             let output = std::process::Command::new("git")
                 .args(["config", key, value])
                 .current_dir(&root)
@@ -7673,7 +7874,12 @@ mod tests {
             .unwrap();
         let status = workspace.git_status().unwrap();
         assert!(!status.changes.is_empty());
-        assert!(!status.changes.iter().any(|line| line.contains(".openstudy")));
+        assert!(
+            !status
+                .changes
+                .iter()
+                .any(|line| line.contains(".openstudy"))
+        );
 
         let committed = workspace.git_commit("Notizen sichern").unwrap();
         assert!(committed.changes.is_empty());
@@ -7687,7 +7893,9 @@ mod tests {
             .unwrap();
         assert!(init.status.success());
         assert!(workspace.git_set_remote("-ungueltig").is_err());
-        let status = workspace.git_set_remote(remote_dir.to_str().unwrap()).unwrap();
+        let status = workspace
+            .git_set_remote(remote_dir.to_str().unwrap())
+            .unwrap();
         assert_eq!(status.remote, remote_dir.to_string_lossy());
         let pushed = workspace.git_push().unwrap();
         assert_eq!(pushed.ahead, 0);
@@ -7724,7 +7932,8 @@ mod tests {
                 match listener.accept() {
                     Ok((mut stream, _)) => {
                         use std::io::{Read, Write};
-                        let _ = stream.set_read_timeout(Some(std::time::Duration::from_millis(500)));
+                        let _ =
+                            stream.set_read_timeout(Some(std::time::Duration::from_millis(500)));
                         let mut buffer = Vec::new();
                         let mut chunk = [0u8; 4096];
                         let mut header_end = None;
@@ -7742,7 +7951,8 @@ mod tests {
                                         }
                                     }
                                     if let Some(end) = header_end {
-                                        let header_text = String::from_utf8_lossy(&buffer[..end]).to_lowercase();
+                                        let header_text =
+                                            String::from_utf8_lossy(&buffer[..end]).to_lowercase();
                                         let length = header_text
                                             .lines()
                                             .find_map(|line| line.strip_prefix("content-length:"))
@@ -7789,7 +7999,9 @@ mod tests {
         let passphrase = "geheime-passphrase";
 
         let (_directory, workspace) = setup();
-        workspace.quick_capture("Geheime Nachricht für den Sync").unwrap();
+        workspace
+            .quick_capture("Geheime Nachricht für den Sync")
+            .unwrap();
         let initial = workspace.sync_status(&url, "", "", passphrase).unwrap();
         assert!(!initial.remote_exists);
         assert!(initial.local_changed);
@@ -7801,13 +8013,21 @@ mod tests {
         assert!(!uploaded.conflict);
         assert!(uploaded.last_sync_at.ends_with('Z') || !uploaded.last_sync_at.is_empty());
         let remote_bytes = stored.lock().unwrap().clone().unwrap();
-        assert!(!remote_bytes.windows(16).any(|window| window == b"Geheime Nachricht"));
+        assert!(
+            !remote_bytes
+                .windows(16)
+                .any(|window| window == b"Geheime Nachricht")
+        );
 
         let after = workspace.sync_status(&url, "", "", passphrase).unwrap();
         assert!(!after.local_changed);
         assert!(!after.remote_changed);
         assert!(!after.conflict);
-        assert!(workspace.sync_status(&url, "", "", "falsche-passphrase").is_err());
+        assert!(
+            workspace
+                .sync_status(&url, "", "", "falsche-passphrase")
+                .is_err()
+        );
 
         // A second workspace with its own data detects a conflict.
         let second_dir = tempfile::tempdir().unwrap();
@@ -7822,13 +8042,7 @@ mod tests {
         let target_dir = tempfile::tempdir().unwrap();
         let target = target_dir.path().join("restored");
         let restored_path = second
-            .sync_download(
-                &url,
-                "",
-                "",
-                passphrase,
-                target.to_str().unwrap(),
-            )
+            .sync_download(&url, "", "", passphrase, target.to_str().unwrap())
             .unwrap();
         let restored = Workspace::open(PathBuf::from(&restored_path)).unwrap();
         let info = restored.scan().unwrap();
@@ -7840,7 +8054,11 @@ mod tests {
             .expect("restored note");
         let content = restored.read_note(&note.path).unwrap();
         assert!(content.body.contains("Geheime Nachricht für den Sync"));
-        assert!(Path::new(&restored_path).join(".openstudy/sync-state.json").is_file());
+        assert!(
+            Path::new(&restored_path)
+                .join(".openstudy/sync-state.json")
+                .is_file()
+        );
 
         stop.store(true, Ordering::Relaxed);
         handle.join().unwrap();

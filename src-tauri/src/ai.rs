@@ -12,9 +12,10 @@ use crate::model::CardSuggestion;
 
 fn parse_local_endpoint(endpoint: &str) -> Result<(String, u16, String), String> {
     let trimmed = endpoint.trim().trim_end_matches('/');
-    let rest = trimmed
-        .strip_prefix("http://")
-        .ok_or_else(|| "Nur lokale HTTP-Adressen (http://localhost oder http://127.0.0.1) werden unterstützt.".to_string())?;
+    let rest = trimmed.strip_prefix("http://").ok_or_else(|| {
+        "Nur lokale HTTP-Adressen (http://localhost oder http://127.0.0.1) werden unterstützt."
+            .to_string()
+    })?;
     if rest.contains('@') || rest.chars().any(|character| character.is_whitespace()) {
         return Err("Ungültige lokale KI-Adresse.".to_string());
     }
@@ -31,7 +32,10 @@ fn parse_local_endpoint(endpoint: &str) -> Result<(String, u16, String), String>
         None => (host_port, 80),
     };
     if host != "localhost" && host != "127.0.0.1" {
-        return Err("Aus Datenschutzgründen werden nur lokale Adressen (localhost/127.0.0.1) unterstützt.".to_string());
+        return Err(
+            "Aus Datenschutzgründen werden nur lokale Adressen (localhost/127.0.0.1) unterstützt."
+                .to_string(),
+        );
     }
     Ok((host.to_string(), port, base_path))
 }
@@ -157,19 +161,24 @@ pub fn suggest_cards(
         .map_err(|error| format!("Anfrage an den lokalen KI-Dienst fehlgeschlagen: {error}"))?;
 
     let mut raw = Vec::new();
-    stream
-        .read_to_end(&mut raw)
-        .map_err(|error| format!("Antwort des lokalen KI-Dienstes konnte nicht gelesen werden: {error}"))?;
+    stream.read_to_end(&mut raw).map_err(|error| {
+        format!("Antwort des lokalen KI-Dienstes konnte nicht gelesen werden: {error}")
+    })?;
     let response = String::from_utf8_lossy(&raw);
-    let (headers, body) = response
-        .split_once("\r\n\r\n")
-        .ok_or_else(|| "Der lokale KI-Dienst hat keine gültige HTTP-Antwort geliefert.".to_string())?;
+    let (headers, body) = response.split_once("\r\n\r\n").ok_or_else(|| {
+        "Der lokale KI-Dienst hat keine gültige HTTP-Antwort geliefert.".to_string()
+    })?;
     let status_line = headers.lines().next().unwrap_or("");
     if !status_line.contains(" 200 ") {
         let snippet: String = body.trim().chars().take(240).collect();
-        return Err(format!("Der lokale KI-Dienst meldet einen Fehler: {status_line} {snippet}"));
+        return Err(format!(
+            "Der lokale KI-Dienst meldet einen Fehler: {status_line} {snippet}"
+        ));
     }
-    let decoded = if headers.to_lowercase().contains("transfer-encoding: chunked") {
+    let decoded = if headers
+        .to_lowercase()
+        .contains("transfer-encoding: chunked")
+    {
         decode_chunked(body)?
     } else {
         body.to_string()
@@ -179,7 +188,9 @@ pub fn suggest_cards(
     let content = envelope
         .get("response")
         .and_then(|value| value.as_str())
-        .ok_or_else(|| "Der KI-Dienst hat kein Ollama-kompatibles Antwortfeld geliefert.".to_string())?;
+        .ok_or_else(|| {
+            "Der KI-Dienst hat kein Ollama-kompatibles Antwortfeld geliefert.".to_string()
+        })?;
     parse_card_array(content, count as usize)
 }
 
