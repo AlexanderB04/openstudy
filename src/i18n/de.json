@@ -29,7 +29,8 @@
     "tasks": "Aufgaben",
     "literature": "Literatur",
     "roadmap": "Roadmap",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "school": "Schule"
   },
   "search": {
     "placeholder": "Notizen durchsuchen …",
@@ -63,7 +64,14 @@
     "noNotebooksHint": "Sammle Alltag, Ideen und Projekte getrennt vom Studium.",
     "delete": "In den Papierkorb",
     "noNotes": "Noch keine Notizen",
-    "sections": "Bereiche"
+    "sections": "Bereiche",
+    "addSchool": "Schule anlegen",
+    "noSchool": "Noch keine Schule",
+    "noSchoolHint": "Lege deine Schule oder Klasse an, um Fächer, Halbjahre und Karten zu strukturieren.",
+    "addHalfYear": "Halbjahr anlegen",
+    "addSubject": "Fach anlegen",
+    "addLesson": "Lektion anlegen",
+    "noHalfYears": "Noch keine Halbjahre"
   },
   "theme": {
     "label": "Design",
@@ -243,7 +251,46 @@
     "lecturerPlaceholder": "z. B. Prof. Dr. Beispiel",
     "parent": "Gehört zu",
     "submit": "Anlegen",
-    "busy": "Wird angelegt …"
+    "busy": "Wird angelegt …",
+    "schoolTitle": "Neue Schule",
+    "schoolDescription": "Schulform, Abschluss und Startjahr – Fächer und Halbjahre kommen danach.",
+    "editSchoolTitle": "Schule bearbeiten",
+    "schoolPlaceholder": "z. B. Gymnasium Musterstadt · Abitur 2028",
+    "school": "Schule",
+    "schoolType": "Schulform",
+    "schoolTypeGymnasium": "Gymnasium",
+    "schoolTypeRealschule": "Realschule",
+    "schoolTypeGesamtschule": "Gesamtschule",
+    "schoolTypeGrundschule": "Grundschule",
+    "schoolTypeBerufsschule": "Berufsschule",
+    "schoolTypeOther": "Sonstige",
+    "degreeAbitur": "Abitur",
+    "degreeMsa": "Mittlerer Schulabschluss",
+    "halfYearTitle": "Neues Halbjahr",
+    "halfYearDescription": "Wähle Halbjahr, Schuljahr und Klasse. Der Zeitraum wird automatisch gesetzt.",
+    "editHalfYearTitle": "Halbjahr bearbeiten",
+    "halfYear": "Halbjahr",
+    "halfYear1": "1. Halbjahr",
+    "halfYear2": "2. Halbjahr",
+    "gradeLevel": "Klasse / Jahrgangsstufe (optional)",
+    "gradePlaceholder": "z. B. 11",
+    "schoolCourseTitle": "Neues Fach",
+    "schoolCourseDescription": "Ein Fach gehört zu einem Halbjahr.",
+    "level": "Niveau",
+    "levelGk": "Grundkurs",
+    "levelLk": "Leistungskurs",
+    "hours": "Wochenstunden",
+    "template": "Vorlage",
+    "templateNone": "Leer",
+    "templateMath": "Mathematik / Naturwissenschaft",
+    "templateLanguage": "Sprache",
+    "templateScience": "Biologie, Geschichte, Politik",
+    "templateCoding": "Informatik",
+    "schoolLectureTitle": "Neue Lektion",
+    "schoolLectureDescription": "Eine Lektion enthält eine Notiz und optional ein Skript.",
+    "fachPlaceholder": "z. B. Mathematik",
+    "teacherPlaceholder": "z. B. Frau Muster",
+    "gradeShort": "{{value}}. Klasse"
   },
   "confirm": {
     "deleteTitle": "Wirklich löschen?",
@@ -498,7 +545,7 @@
     "open": "Quelle öffnen"
   },
   "footer": {
-    "phase": "Version 1.5 · Feinschliff & Release",
+    "phase": "Version 1.6 · Schule & Studium",
     "madeFor": "Für Studierende und alle, die Notizen machen"
   },
   "move": {

@@ -29,7 +29,8 @@
     "tasks": "Tasks",
     "literature": "Literature",
     "roadmap": "Roadmap",
-    "settings": "Settings"
+    "settings": "Settings",
+    "school": "School"
   },
   "search": {
     "placeholder": "Search notes …",
@@ -63,7 +64,14 @@
     "noNotebooksHint": "Collect everyday notes, ideas and projects separately from your studies.",
     "delete": "Move to trash",
     "noNotes": "No notes yet",
-    "sections": "Sections"
+    "sections": "Sections",
+    "addSchool": "Add school",
+    "noSchool": "No school yet",
+    "noSchoolHint": "Create your school or class to organise subjects, terms and cards.",
+    "addHalfYear": "Add half-year",
+    "addSubject": "Add subject",
+    "addLesson": "Add lesson",
+    "noHalfYears": "No half-years yet"
   },
   "theme": {
     "label": "Theme",
@@ -243,7 +251,46 @@
     "lecturerPlaceholder": "e.g. Prof. Example",
     "parent": "Belongs to",
     "submit": "Create",
-    "busy": "Creating …"
+    "busy": "Creating …",
+    "schoolTitle": "New school",
+    "schoolDescription": "School type, leaving certificate and start year – subjects and half-years follow afterwards.",
+    "editSchoolTitle": "Edit school",
+    "schoolPlaceholder": "e.g. Grammar School · Abitur 2028",
+    "school": "School",
+    "schoolType": "School type",
+    "schoolTypeGymnasium": "Grammar school (Gymnasium)",
+    "schoolTypeRealschule": "Secondary modern (Realschule)",
+    "schoolTypeGesamtschule": "Comprehensive school",
+    "schoolTypeGrundschule": "Primary school",
+    "schoolTypeBerufsschule": "Vocational school",
+    "schoolTypeOther": "Other",
+    "degreeAbitur": "Abitur",
+    "degreeMsa": "Intermediate certificate",
+    "halfYearTitle": "New half-year",
+    "halfYearDescription": "Choose half-year, school year and class. The period is calculated automatically.",
+    "editHalfYearTitle": "Edit half-year",
+    "halfYear": "Half-year",
+    "halfYear1": "1st half-year",
+    "halfYear2": "2nd half-year",
+    "gradeLevel": "Class / grade (optional)",
+    "gradePlaceholder": "e.g. 11",
+    "schoolCourseTitle": "New subject",
+    "schoolCourseDescription": "A subject belongs to a half-year.",
+    "level": "Level",
+    "levelGk": "Basic course",
+    "levelLk": "Advanced course",
+    "hours": "Weekly hours",
+    "template": "Template",
+    "templateNone": "Empty",
+    "templateMath": "Mathematics / natural sciences",
+    "templateLanguage": "Language",
+    "templateScience": "Biology, history, politics",
+    "templateCoding": "Computer science",
+    "schoolLectureTitle": "New lesson",
+    "schoolLectureDescription": "A lesson contains a note and optionally a PDF.",
+    "fachPlaceholder": "e.g. Mathematics",
+    "teacherPlaceholder": "e.g. Ms Smith",
+    "gradeShort": "Grade {{value}}"
   },
   "confirm": {
     "deleteTitle": "Delete this item?",
@@ -498,7 +545,7 @@
     "open": "Open source"
   },
   "footer": {
-    "phase": "Version 1.5 · Polish & release",
+    "phase": "Version 1.6 · School & university",
     "madeFor": "For students and everyone who takes notes"
   },
   "move": {

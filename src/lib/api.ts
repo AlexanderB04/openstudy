@@ -9,10 +9,15 @@ export type LectureNode = {
   updated: string | null;
 };
 
+export type Area = "studium" | "schule" | "persoenlich";
+
 export type CourseNode = {
   dir: string;
   title: string;
   slug: string;
+  area: string;
+  level: string | null;
+  hours: number | null;
   lecturer: string | null;
   credits: number | null;
   color: string | null;
@@ -37,6 +42,8 @@ export type ProgramNode = {
   title: string;
   slug: string;
   degree: string;
+  area: string;
+  schoolType: string | null;
   start: number;
   color: string;
   order: number;
@@ -62,6 +69,7 @@ export type NotebookNode = {
 export type WorkspaceInfo = {
   path: string;
   programs: ProgramNode[];
+  school: ProgramNode[];
   notebooks: NotebookNode[];
   noteCount: number;
 };
@@ -261,12 +269,16 @@ export const api = {
     degree: string,
     start: number | null,
     color?: string,
+    area?: "studium" | "schule",
+    schoolType?: string | null,
   ) =>
     invoke<ProgramNode>("create_program", {
       title,
       degree,
       start,
       color: color ?? null,
+      area: area ?? "studium",
+      schoolType: schoolType ?? null,
     }),
 
   reorderPrograms: (dirs: string[]) =>
@@ -281,6 +293,7 @@ export const api = {
     degree: string,
     start: number,
     color?: string,
+    schoolType?: string | null,
   ) =>
     invoke<void>("update_program", {
       programDir,
@@ -288,6 +301,7 @@ export const api = {
       degree,
       start,
       color: color ?? null,
+      schoolType: schoolType ?? null,
     }),
 
   updateSemester: (
@@ -309,6 +323,8 @@ export const api = {
     lecturer: string | null,
     credits: number | null,
     color: string | null,
+    level?: string | null,
+    hours?: number | null,
   ) =>
     invoke<void>("update_course", {
       courseDir,
@@ -316,6 +332,8 @@ export const api = {
       lecturer,
       credits,
       color,
+      level: level ?? null,
+      hours: hours ?? null,
     }),
 
   updateNotebook: (
@@ -331,15 +349,27 @@ export const api = {
   reorderLectures: (courseDir: string, dirs: string[]) =>
     invoke<void>("reorder_lectures", { courseDir, dirs }),
 
-  createCourse: (semesterDir: string, title: string, lecturer?: string) =>
+  createCourse: (
+    semesterDir: string,
+    title: string,
+    lecturer?: string,
+    level?: string | null,
+    hours?: number | null,
+  ) =>
     invoke<CourseNode>("create_course", {
       semesterDir,
       title,
       lecturer: lecturer?.trim() ? lecturer.trim() : null,
+      level: level ?? null,
+      hours: hours ?? null,
     }),
 
-  createLecture: (courseDir: string, title: string) =>
-    invoke<Note>("create_lecture", { courseDir, title }),
+  createLecture: (courseDir: string, title: string, template?: string | null) =>
+    invoke<Note>("create_lecture", {
+      courseDir,
+      title,
+      template: template ?? null,
+    }),
 
   createNotebook: (title: string) =>
     invoke<NotebookNode>("create_notebook", { title }),

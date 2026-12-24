@@ -5,6 +5,7 @@ mod index;
 mod model;
 mod slug;
 mod state;
+mod templates;
 mod watcher;
 mod workspace;
 

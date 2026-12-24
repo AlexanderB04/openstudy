@@ -69,8 +69,21 @@ export function useWorkspace() {
   );
 
   const createProgram = useCallback(
-    async (title: string, degree: string, start: number | null) => {
-      const program = await api.createProgram(title, degree, start);
+    async (
+      title: string,
+      degree: string,
+      start: number | null,
+      area: "studium" | "schule" = "studium",
+      schoolType: string | null = null,
+    ) => {
+      const program = await api.createProgram(
+        title,
+        degree,
+        start,
+        undefined,
+        area,
+        schoolType,
+      );
       await refresh();
       return program;
     },
@@ -116,8 +129,18 @@ export function useWorkspace() {
       lecturer: string | null,
       credits: number | null,
       color: string | null,
+      level?: string | null,
+      hours?: number | null,
     ) => {
-      await api.updateCourse(courseDir, title, lecturer, credits, color);
+      await api.updateCourse(
+        courseDir,
+        title,
+        lecturer,
+        credits,
+        color,
+        level,
+        hours,
+      );
       await refresh();
     },
     [refresh],
@@ -137,8 +160,16 @@ export function useWorkspace() {
       title: string,
       degree: string,
       start: number,
+      schoolType?: string | null,
     ) => {
-      await api.updateProgram(programDir, title, degree, start);
+      await api.updateProgram(
+        programDir,
+        title,
+        degree,
+        start,
+        undefined,
+        schoolType,
+      );
       await refresh();
     },
     [refresh],
@@ -158,8 +189,20 @@ export function useWorkspace() {
   );
 
   const createCourse = useCallback(
-    async (semesterDir: string, title: string, lecturer?: string) => {
-      const course = await api.createCourse(semesterDir, title, lecturer);
+    async (
+      semesterDir: string,
+      title: string,
+      lecturer?: string,
+      level?: string | null,
+      hours?: number | null,
+    ) => {
+      const course = await api.createCourse(
+        semesterDir,
+        title,
+        lecturer,
+        level,
+        hours,
+      );
       await refresh();
       return course;
     },
@@ -167,8 +210,8 @@ export function useWorkspace() {
   );
 
   const createLecture = useCallback(
-    async (courseDir: string, title: string) => {
-      const created = await api.createLecture(courseDir, title);
+    async (courseDir: string, title: string, template?: string | null) => {
+      const created = await api.createLecture(courseDir, title, template);
       await refresh();
       setNote(created);
       return created;

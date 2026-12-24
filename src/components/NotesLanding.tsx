@@ -39,8 +39,10 @@ export function NotesLanding({
 }: NotesLandingProps) {
   const { t, i18n } = useTranslation();
 
+  const programs = [...(info?.programs ?? []), ...(info?.school ?? [])];
+
   const studyNotes: RecentNote[] =
-    info?.programs.flatMap((program) =>
+    programs.flatMap((program) =>
       program.semesters.flatMap((semester) =>
         semester.courses.flatMap((course) =>
           course.lectures.map((lecture) => ({
@@ -70,7 +72,7 @@ export function NotesLanding({
     .slice(0, 8);
 
   const courseCount =
-    info?.programs.reduce(
+    programs.reduce(
       (sum, program) =>
         sum +
         program.semesters.reduce(
@@ -80,7 +82,7 @@ export function NotesLanding({
       0,
     ) ?? 0;
   const notebookCount = info?.notebooks.length ?? 0;
-  const hasContent = (info?.programs.length ?? 0) > 0 || notebookCount > 0;
+  const hasContent = programs.length > 0 || notebookCount > 0;
 
   return (
     <div className="os-rise mx-auto max-w-3xl px-10 py-12">

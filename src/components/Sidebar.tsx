@@ -13,6 +13,7 @@ import {
   NotebookPen,
   Pencil,
   Plus,
+  School,
   Search,
   Settings,
   Trash2,
@@ -76,6 +77,10 @@ function degreeLabel(degree: string): string {
       return "M.Sc.";
     case "diplom":
       return "Dipl.";
+    case "abitur":
+      return "Abi";
+    case "msa":
+      return "MSA";
     default:
       return "";
   }
@@ -145,6 +150,294 @@ function IconAction({
     >
       {children}
     </button>
+  );
+}
+
+function SchoolSection({
+  info,
+  loading,
+  selectedNote,
+  onSelectNote,
+  onCreate,
+  onDelete,
+  onEditProgram,
+  onEditSemester,
+  onEditCourse,
+}: {
+  info: WorkspaceInfo | null;
+  loading: boolean;
+  selectedNote: string | null;
+  onSelectNote: (path: string) => void;
+  onCreate: (target: SidebarTarget) => void;
+  onDelete: (target: { path: string; title: string }) => void;
+  onEditProgram: (program: ProgramNode) => void;
+  onEditSemester: (program: ProgramNode, semester: SemesterNode) => void;
+  onEditCourse: (course: CourseNode) => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <div className="mt-5 flex items-center justify-between px-2">
+        <span className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted">
+          {t("nav.school")}
+        </span>
+        <IconAction
+          label={t("sidebar.addSchool")}
+          onClick={() => onCreate({ kind: "program", area: "schule" })}
+        >
+          <Plus size={14} />
+        </IconAction>
+      </div>
+
+      {loading ? (
+        <div className="mt-3 space-y-2 px-2">
+          <div className="h-3 w-2/3 animate-pulse rounded bg-elevated" />
+        </div>
+      ) : !info || info.school.length === 0 ? (
+        <div className="mt-2 rounded-lg border border-dashed border-line px-3 py-3">
+          <p className="text-[12px] font-medium">{t("sidebar.noSchool")}</p>
+          <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+            {t("sidebar.noSchoolHint")}
+          </p>
+          <button
+            type="button"
+            onClick={() => onCreate({ kind: "program", area: "schule" })}
+            className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-accent px-2.5 py-1 text-[11.5px] font-medium text-accent-ink transition-opacity hover:opacity-90"
+          >
+            <Plus size={12} />
+            {t("sidebar.addSchool")}
+          </button>
+        </div>
+      ) : (
+        <div className="mt-2 space-y-3">
+          {info.school.map((program) => (
+            <div key={program.dir}>
+              <div className="group flex items-center gap-1 rounded-md px-1 py-1">
+                <School size={14} className="shrink-0 text-accent" />
+                <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium">
+                  {program.title}
+                </span>
+                {degreeLabel(program.degree) && (
+                  <span className="rounded border border-line px-1 py-px text-[9px] font-medium uppercase tracking-wide text-muted">
+                    {degreeLabel(program.degree)}
+                  </span>
+                )}
+                <IconAction
+                  label={t("sidebar.addHalfYear")}
+                  onClick={() =>
+                    onCreate({
+                      kind: "semester",
+                      programDir: program.dir,
+                      programTitle: program.title,
+                      area: "schule",
+                    })
+                  }
+                >
+                  <Plus size={13} />
+                </IconAction>
+                <IconAction
+                  label={t("sidebar.edit")}
+                  className="hidden group-hover:flex group-focus-within:flex"
+                  onClick={() => onEditProgram(program)}
+                >
+                  <Pencil size={12} />
+                </IconAction>
+                <IconAction
+                  label={t("sidebar.delete")}
+                  danger
+                  className="hidden group-hover:flex group-focus-within:flex"
+                  onClick={() =>
+                    onDelete({ path: program.dir, title: program.title })
+                  }
+                >
+                  <Trash2 size={12} />
+                </IconAction>
+              </div>
+
+              <div className="ml-[13px] border-l border-line pl-2">
+                {program.semesters.length === 0 ? (
+                  <p className="px-2 py-1 text-[11px] text-muted">
+                    {t("sidebar.noHalfYears")}
+                  </p>
+                ) : (
+                  program.semesters.map((semester) => (
+                    <div key={semester.dir} className="mt-1">
+                      <div className="group/semester flex items-center gap-1 rounded-md px-1 py-1">
+                        <CalendarDays
+                          size={12}
+                          className="shrink-0 text-muted"
+                        />
+                        <span className="min-w-0 flex-1 truncate text-[12px] font-medium">
+                          {semester.title}
+                        </span>
+                        {semester.number && (
+                          <span className="shrink-0 rounded-full border border-line px-1.5 py-px text-[9.5px] text-muted">
+                            {t("create.gradeShort", { value: semester.number })}
+                          </span>
+                        )}
+                        <IconAction
+                          label={t("sidebar.addSubject")}
+                          onClick={() =>
+                            onCreate({
+                              kind: "course",
+                              semesterDir: semester.dir,
+                              semesterTitle: semester.title,
+                              area: "schule",
+                            })
+                          }
+                        >
+                          <Plus size={12} />
+                        </IconAction>
+                        <IconAction
+                          label={t("sidebar.edit")}
+                          className="hidden group-hover/semester:flex group-focus-within/semester:flex"
+                          onClick={() => onEditSemester(program, semester)}
+                        >
+                          <Pencil size={11} />
+                        </IconAction>
+                        <IconAction
+                          label={t("sidebar.delete")}
+                          danger
+                          className="hidden group-hover/semester:flex group-focus-within/semester:flex"
+                          onClick={() =>
+                            onDelete({
+                              path: semester.dir,
+                              title: semester.title,
+                            })
+                          }
+                        >
+                          <Trash2 size={11} />
+                        </IconAction>
+                      </div>
+
+                      <div className="ml-1 space-y-0.5 border-l border-line pl-2">
+                        {semester.courses.map((course) => (
+                          <div key={course.dir} className="mt-1">
+                            <div className="group/course flex items-center gap-1 rounded-md px-1 py-1">
+                              <BookOpen
+                                size={13}
+                                className="shrink-0 text-muted"
+                              />
+                              <span className="min-w-0 flex-1 truncate text-[12px]">
+                                {course.title}
+                              </span>
+                              {course.level && (
+                                <span className="shrink-0 rounded border border-line px-1 py-px text-[9px] font-medium uppercase text-muted">
+                                  {course.level}
+                                </span>
+                              )}
+                              <IconAction
+                                label={t("sidebar.addLesson")}
+                                onClick={() =>
+                                  onCreate({
+                                    kind: "lecture",
+                                    courseDir: course.dir,
+                                    courseTitle: course.title,
+                                    area: "schule",
+                                  })
+                                }
+                              >
+                                <Plus size={12} />
+                              </IconAction>
+                              <IconAction
+                                label={t("sidebar.edit")}
+                                className="hidden group-hover/course:flex group-focus-within/course:flex"
+                                onClick={() => onEditCourse(course)}
+                              >
+                                <Pencil size={11} />
+                              </IconAction>
+                              <IconAction
+                                label={t("sidebar.delete")}
+                                danger
+                                className="hidden group-hover/course:flex group-focus-within/course:flex"
+                                onClick={() =>
+                                  onDelete({
+                                    path: course.dir,
+                                    title: course.title,
+                                  })
+                                }
+                              >
+                                <Trash2 size={12} />
+                              </IconAction>
+                            </div>
+
+                            <div className="ml-1 space-y-0.5 border-l border-line pl-2">
+                              {course.lectures.length === 0 ? (
+                                <p className="px-2 py-1 text-[11px] text-muted">
+                                  {t("sidebar.noNotes")}
+                                </p>
+                              ) : (
+                                course.lectures.map((lecture) => {
+                                  const active =
+                                    selectedNote === lecture.notePath;
+                                  return (
+                                    <div
+                                      key={lecture.dir}
+                                      className={`group/lecture flex items-center gap-0.5 rounded-md ${
+                                        active
+                                          ? "bg-accent-soft"
+                                          : "hover:bg-elevated"
+                                      }`}
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          onSelectNote(lecture.notePath)
+                                        }
+                                        aria-current={
+                                          active ? "page" : undefined
+                                        }
+                                        className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1 text-left text-[11.5px]"
+                                      >
+                                        <FileText
+                                          size={11}
+                                          className={
+                                            active
+                                              ? "shrink-0 text-accent"
+                                              : "shrink-0 text-muted"
+                                          }
+                                        />
+                                        <span
+                                          className={`truncate ${
+                                            active
+                                              ? "font-medium text-ink"
+                                              : "text-muted"
+                                          }`}
+                                        >
+                                          {lecture.title}
+                                        </span>
+                                      </button>
+                                      <IconAction
+                                        label={t("sidebar.delete")}
+                                        danger
+                                        className="hidden group-hover/lecture:flex group-focus-within/lecture:flex"
+                                        onClick={() =>
+                                          onDelete({
+                                            path: lecture.dir,
+                                            title: lecture.title,
+                                          })
+                                        }
+                                      >
+                                        <Trash2 size={11} />
+                                      </IconAction>
+                                    </div>
+                                  );
+                                })
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -306,7 +599,19 @@ export function Sidebar({
       </div>
 
       <div className="mt-5 flex-1 overflow-y-auto px-3 pb-4">
-        <div className="flex items-center justify-between px-2">
+        <SchoolSection
+          info={info}
+          loading={loading}
+          selectedNote={selectedNote}
+          onSelectNote={onSelectNote}
+          onCreate={onCreate}
+          onDelete={onDelete}
+          onEditProgram={onEditProgram}
+          onEditSemester={onEditSemester}
+          onEditCourse={onEditCourse}
+        />
+
+        <div className="mt-6 flex items-center justify-between px-2">
           <span className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted">
             {t("nav.study")}
           </span>

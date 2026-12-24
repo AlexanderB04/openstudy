@@ -78,7 +78,7 @@ export function SearchDialog({
     };
   }, [loadTags]);
 
-  const programs = info?.programs ?? [];
+  const programs = [...(info?.programs ?? []), ...(info?.school ?? [])];
   const semesters = program
     ? (programs.find((entry) => entry.slug === program)?.semesters ?? [])
     : (programs.flatMap((entry) => entry.semesters) ?? []);
@@ -160,7 +160,7 @@ export function SearchDialog({
   const hasActiveFilters = Boolean(program || semester || course || tag);
 
   function hitContext(hit: SearchHit): string {
-    const programme = info?.programs.find((entry) => entry.slug === hit.program);
+    const programme = programs.find((entry) => entry.slug === hit.program);
     const semesterEntry = programme?.semesters.find(
       (entry) => entry.slug === hit.semester,
     );

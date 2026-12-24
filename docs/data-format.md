@@ -47,6 +47,29 @@ Zusätzlich liegen Karteikarten unter `karten/karten.json` pro Kurs oder Notizbu
 
 Der Datenordner ist frei wählbar. Standard ist `~/Documents/OpenStudy`. Semester aus der alten flachen Struktur werden beim Start automatisch in den Studiengang `mein-studium` verschoben und mit den neuen Feldern ergänzt.
 
+
+### Schulbereich `schule/`
+
+Der Schulbereich nutzt dieselbe Ordnerlogik wie `studium/`, legt aber Schulprofile unter `schule/` ab:
+
+```
+schule/
+└── gymnasium-musterstadt/
+    ├── studiengang.md        schema: openstudy/program@2, area: schule,
+    │                         degree: abitur, school_type: gymnasium
+    └── hj1-2026-27/
+        ├── semester.md       schema: openstudy/semester@3, term: hj1|hj2, number: 11
+        └── mathematik/
+            ├── kurs.md       schema: openstudy/course@2, level: lk|gk, hours: 5
+            ├── vorlesungen/01-trigonometrie/notiz.md
+            ├── karten/karten.json
+            └── aufgaben.md
+```
+
+- `term`: `hj1` (1. Halbjahr, 1. August bis 31. Januar) oder `hj2` (2. Halbjahr, 1. Februar bis 31. Juli); `year` ist das Startjahr des Schuljahres.
+- `degree`: `abitur`, `msa` oder `other`; `school_type`: `gymnasium`, `realschule`, `gesamtschule`, `grundschule`, `berufsschule` oder `other`.
+- Bestehende Dateien in `studium/` und `persoenlich/` bleiben unverändert gültig.
+
 ## Frontmatter
 
 ### `studiengang.md`

@@ -22,9 +22,11 @@ Studium verteilt sich heute auf zu viele Werkzeuge:
 - fortgeschrittene Semester mit vielen PDF-Skripten und Übungsblättern,
 - Lerngruppen, die Zusammenfassungen austauschen wollen, ohne eine Plattform zu wählen.
 
+**Schüler:innen** – von der Mittelstufe bis zur Oberstufe, mit Fächern, Halbjahren, Hausaufgaben, Klausuren und Karteikarten.
+
 **Alle, die persönliche Notizen machen** – Ideen, Projekte, Alltag, Journal – und dafür kein Konto bei einem Cloud-Dienst anlegen wollen.
 
-Nicht die primäre Zielgruppe: Schulen, Unternehmen, Forschungsteams mit Kollaborationsbedarf in Echtzeit.
+Nicht die primäre Zielgruppe: Unternehmen, Forschungsteams und Einrichtungen mit Kollaborationsbedarf in Echtzeit (ein Lehrer-LMS ist nicht das Ziel).
 
 ## Prinzipien
 

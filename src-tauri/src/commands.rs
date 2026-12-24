@@ -60,10 +60,17 @@ pub fn create_program(
     degree: String,
     start: Option<i32>,
     color: Option<String>,
+    area: Option<String>,
+    school_type: Option<String>,
 ) -> Result<ProgramNode, String> {
-    state
-        .workspace()?
-        .create_program(&title, &degree, start, color)
+    state.workspace()?.create_program_in(
+        area.as_deref().unwrap_or("studium"),
+        &title,
+        &degree,
+        start,
+        color,
+        school_type,
+    )
 }
 
 #[tauri::command]
@@ -74,10 +81,11 @@ pub fn update_program(
     degree: String,
     start: i32,
     color: Option<String>,
+    school_type: Option<String>,
 ) -> Result<(), String> {
     state
         .workspace()?
-        .update_program(&program_dir, &title, &degree, start, color)
+        .update_program_with_type(&program_dir, &title, &degree, start, color, school_type)
 }
 
 #[tauri::command]
@@ -121,6 +129,7 @@ pub fn reorder_semesters(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub fn update_course(
     state: State<'_, AppState>,
     course_dir: String,
@@ -128,10 +137,12 @@ pub fn update_course(
     lecturer: Option<String>,
     credits: Option<u32>,
     color: Option<String>,
+    level: Option<String>,
+    hours: Option<u32>,
 ) -> Result<(), String> {
     state
         .workspace()?
-        .update_course(&course_dir, &title, lecturer, credits, color)
+        .update_course_with_meta(&course_dir, &title, lecturer, credits, color, level, hours)
 }
 
 #[tauri::command]
@@ -170,10 +181,12 @@ pub fn create_course(
     semester_dir: String,
     title: String,
     lecturer: Option<String>,
+    level: Option<String>,
+    hours: Option<u32>,
 ) -> Result<CourseNode, String> {
     state
         .workspace()?
-        .create_course(&semester_dir, &title, lecturer)
+        .create_course_with_meta(&semester_dir, &title, lecturer, level, hours)
 }
 
 #[tauri::command]
@@ -181,8 +194,11 @@ pub fn create_lecture(
     state: State<'_, AppState>,
     course_dir: String,
     title: String,
+    template: Option<String>,
 ) -> Result<Note, String> {
-    state.workspace()?.create_lecture(&course_dir, &title)
+    state
+        .workspace()?
+        .create_lecture_with_template(&course_dir, &title, template)
 }
 
 #[tauri::command]

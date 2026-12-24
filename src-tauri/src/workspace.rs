@@ -29,10 +29,13 @@ impl Workspace {
 
         let root = fs::canonicalize(&root).unwrap_or(root);
         let study = root.join("studium");
+        let school = root.join("schule");
         let personal = root.join("persoenlich");
 
         fs::create_dir_all(&study)
             .map_err(|error| format!("Studienordner konnte nicht angelegt werden: {error}"))?;
+        fs::create_dir_all(&school)
+            .map_err(|error| format!("Schulordner konnte nicht angelegt werden: {error}"))?;
         fs::create_dir_all(&personal).map_err(|error| {
             format!("Persönlicher Ordner konnte nicht angelegt werden: {error}")
         })?;
@@ -73,217 +76,10 @@ impl Workspace {
     }
 
     pub fn scan(&self) -> Result<WorkspaceInfo, String> {
-        let mut programs = Vec::new();
-        let mut notebooks = Vec::new();
         let mut note_count = 0;
-
-        let study_root = self.root.join("studium");
-        if study_root.is_dir() {
-            for program_path in subdirs(&study_root)? {
-                let program_folder = dir_name(&program_path);
-                if program_folder.starts_with('.') {
-                    continue;
-                }
-
-                // Legacy semesters are migrated on startup; skip anything that still looks like one.
-                if program_path.join("semester.md").is_file() {
-                    continue;
-                }
-
-                let program_meta: Option<ProgramMeta> =
-                    read_meta(&program_path.join("studiengang.md"));
-                let program_slug = program_meta
-                    .as_ref()
-                    .map(|meta| meta.slug.clone())
-                    .filter(|value| !value.is_empty())
-                    .unwrap_or_else(|| program_folder.clone());
-                let program_title = program_meta
-                    .as_ref()
-                    .map(|meta| meta.title.clone())
-                    .unwrap_or_else(|| program_folder.clone());
-                let program_degree = program_meta
-                    .as_ref()
-                    .map(|meta| meta.degree.clone())
-                    .unwrap_or_default();
-                let program_start = program_meta.as_ref().map(|meta| meta.start).unwrap_or(0);
-                let program_color = program_meta
-                    .as_ref()
-                    .map(|meta| meta.color.clone())
-                    .unwrap_or_default();
-                let program_order = program_meta.as_ref().map(|meta| meta.order).unwrap_or(0);
-
-                let mut semesters = Vec::new();
-
-                for semester_path in subdirs(&program_path)? {
-                    if !semester_path.join("semester.md").is_file() {
-                        continue;
-                    }
-
-                    let semester_folder = dir_name(&semester_path);
-                    if semester_folder.starts_with('.') {
-                        continue;
-                    }
-
-                    let semester_meta: Option<SemesterMeta> =
-                        read_meta(&semester_path.join("semester.md"));
-                    let semester_slug = semester_meta
-                        .as_ref()
-                        .map(|meta| meta.slug.clone())
-                        .filter(|value| !value.is_empty())
-                        .unwrap_or_else(|| semester_folder.clone());
-                    let semester_title = semester_meta
-                        .as_ref()
-                        .map(|meta| meta.title.clone())
-                        .unwrap_or_else(|| semester_folder.clone());
-                    let (derived_term, derived_year) = derive_term_year(semester_meta.as_ref());
-                    let term = semester_meta
-                        .as_ref()
-                        .map(|meta| meta.term.clone())
-                        .filter(|value| !value.is_empty())
-                        .unwrap_or(derived_term);
-                    let year = semester_meta
-                        .as_ref()
-                        .map(|meta| meta.year)
-                        .filter(|value| *value > 0)
-                        .unwrap_or(derived_year);
-                    let number = semester_meta.as_ref().and_then(|meta| meta.number);
-                    let order = semester_meta.as_ref().map(|meta| meta.order).unwrap_or(0);
-
-                    let mut courses = Vec::new();
-
-                    for course_path in subdirs(&semester_path)? {
-                        let course_folder = dir_name(&course_path);
-                        if course_folder.starts_with('.')
-                            || course_folder == "vorlesungen"
-                            || course_folder == "karten"
-                        {
-                            continue;
-                        }
-
-                        let course_meta: Option<CourseMeta> =
-                            read_meta(&course_path.join("kurs.md"));
-                        let course_slug = course_meta
-                            .as_ref()
-                            .map(|meta| meta.slug.clone())
-                            .filter(|value| !value.is_empty())
-                            .unwrap_or_else(|| course_folder.clone());
-                        let course_title = course_meta
-                            .as_ref()
-                            .map(|meta| meta.title.clone())
-                            .unwrap_or_else(|| course_folder.clone());
-                        let course_order = course_meta.as_ref().map(|meta| meta.order).unwrap_or(0);
-                        let course_lecturer =
-                            course_meta.as_ref().and_then(|meta| meta.lecturer.clone());
-                        let course_credits = course_meta.as_ref().and_then(|meta| meta.credits);
-                        let course_color = course_meta.as_ref().and_then(|meta| meta.color.clone());
-
-                        let mut lectures = Vec::new();
-                        let lecture_root = course_path.join("vorlesungen");
-
-                        if lecture_root.is_dir() {
-                            for lecture_path in subdirs(&lecture_root)? {
-                                let lecture_folder = dir_name(&lecture_path);
-                                if lecture_folder.starts_with('.') {
-                                    continue;
-                                }
-
-                                let note_file = lecture_path.join("notiz.md");
-                                if !note_file.is_file() {
-                                    continue;
-                                }
-
-                                let note_meta: Option<NoteMeta> = read_meta(&note_file);
-                                let lecture_title = note_meta
-                                    .as_ref()
-                                    .map(|meta| meta.title.clone())
-                                    .unwrap_or_else(|| lecture_folder.clone());
-                                let lecture_slug = note_meta
-                                    .as_ref()
-                                    .map(|meta| meta.slug.clone())
-                                    .filter(|value| !value.is_empty())
-                                    .unwrap_or_else(|| lecture_folder.clone());
-                                let updated = note_meta
-                                    .as_ref()
-                                    .map(|meta| meta.updated.clone())
-                                    .filter(|value| !value.is_empty());
-                                let lecture_order =
-                                    note_meta.as_ref().map(|meta| meta.order).unwrap_or(0);
-
-                                lectures.push(LectureNode {
-                                    dir: self.relative(&lecture_path),
-                                    title: lecture_title,
-                                    slug: lecture_slug,
-                                    note_path: self.relative(&note_file),
-                                    order: lecture_order,
-                                    updated,
-                                });
-                                note_count += 1;
-                            }
-                        }
-
-                        lectures.sort_by(|left, right| {
-                            left.order
-                                .cmp(&right.order)
-                                .then_with(|| left.dir.cmp(&right.dir))
-                        });
-
-                        courses.push(CourseNode {
-                            dir: self.relative(&course_path),
-                            title: course_title,
-                            slug: course_slug,
-                            lecturer: course_lecturer,
-                            credits: course_credits,
-                            color: course_color,
-                            order: course_order,
-                            lectures,
-                        });
-                    }
-
-                    courses.sort_by(|left, right| {
-                        left.order.cmp(&right.order).then_with(|| {
-                            left.title.to_lowercase().cmp(&right.title.to_lowercase())
-                        })
-                    });
-
-                    semesters.push(SemesterNode {
-                        dir: self.relative(&semester_path),
-                        title: semester_title,
-                        slug: semester_slug,
-                        program: program_slug.clone(),
-                        term,
-                        year,
-                        number,
-                        order,
-                        courses,
-                    });
-                }
-
-                semesters.sort_by(|left, right| {
-                    left.order
-                        .cmp(&right.order)
-                        .then_with(|| left.year.cmp(&right.year))
-                        .then_with(|| term_rank(&left.term).cmp(&term_rank(&right.term)))
-                        .then_with(|| left.title.to_lowercase().cmp(&right.title.to_lowercase()))
-                });
-
-                programs.push(ProgramNode {
-                    dir: self.relative(&program_path),
-                    title: program_title,
-                    slug: program_slug,
-                    degree: program_degree,
-                    start: program_start,
-                    color: program_color,
-                    order: program_order,
-                    semesters,
-                });
-            }
-        }
-
-        programs.sort_by(|left, right| {
-            left.order
-                .cmp(&right.order)
-                .then_with(|| left.title.to_lowercase().cmp(&right.title.to_lowercase()))
-        });
+        let programs = self.scan_program_area("studium", "studium", &mut note_count)?;
+        let school = self.scan_program_area("schule", "schule", &mut note_count)?;
+        let mut notebooks = Vec::new();
 
         let personal_root = self.root.join("persoenlich");
         if personal_root.is_dir() {
@@ -381,9 +177,246 @@ impl Workspace {
         Ok(WorkspaceInfo {
             path: self.root.to_string_lossy().to_string(),
             programs,
+            school,
             notebooks,
             note_count,
         })
+    }
+
+    fn scan_program_area(
+        &self,
+        area: &str,
+        folder: &str,
+        note_count: &mut usize,
+    ) -> Result<Vec<ProgramNode>, String> {
+        let mut programs = Vec::new();
+        let study_root = self.root.join(folder);
+        if !study_root.is_dir() {
+            return Ok(programs);
+        }
+
+        for program_path in subdirs(&study_root)? {
+            let program_folder = dir_name(&program_path);
+            if program_folder.starts_with('.') {
+                continue;
+            }
+
+            // Legacy semesters are migrated on startup; skip anything that still looks like one.
+            if program_path.join("semester.md").is_file() {
+                continue;
+            }
+
+            let program_meta: Option<ProgramMeta> =
+                read_meta(&program_path.join("studiengang.md"));
+            let program_slug = program_meta
+                .as_ref()
+                .map(|meta| meta.slug.clone())
+                .filter(|value| !value.is_empty())
+                .unwrap_or_else(|| program_folder.clone());
+            let program_title = program_meta
+                .as_ref()
+                .map(|meta| meta.title.clone())
+                .unwrap_or_else(|| program_folder.clone());
+            let program_degree = program_meta
+                .as_ref()
+                .map(|meta| meta.degree.clone())
+                .unwrap_or_default();
+            let program_area = program_meta
+                .as_ref()
+                .map(|meta| meta.area.clone())
+                .filter(|value| !value.is_empty())
+                .unwrap_or_else(|| area.to_string());
+            let school_type = program_meta
+                .as_ref()
+                .and_then(|meta| meta.school_type.clone())
+                .filter(|value| !value.is_empty());
+            let program_start = program_meta.as_ref().map(|meta| meta.start).unwrap_or(0);
+            let program_color = program_meta
+                .as_ref()
+                .map(|meta| meta.color.clone())
+                .unwrap_or_default();
+            let program_order = program_meta.as_ref().map(|meta| meta.order).unwrap_or(0);
+
+            let mut semesters = Vec::new();
+
+            for semester_path in subdirs(&program_path)? {
+                if !semester_path.join("semester.md").is_file() {
+                    continue;
+                }
+
+                let semester_folder = dir_name(&semester_path);
+                if semester_folder.starts_with('.') {
+                    continue;
+                }
+
+                let semester_meta: Option<SemesterMeta> =
+                    read_meta(&semester_path.join("semester.md"));
+                let semester_slug = semester_meta
+                    .as_ref()
+                    .map(|meta| meta.slug.clone())
+                    .filter(|value| !value.is_empty())
+                    .unwrap_or_else(|| semester_folder.clone());
+                let semester_title = semester_meta
+                    .as_ref()
+                    .map(|meta| meta.title.clone())
+                    .unwrap_or_else(|| semester_folder.clone());
+                let (derived_term, derived_year) = derive_term_year(semester_meta.as_ref());
+                let term = semester_meta
+                    .as_ref()
+                    .map(|meta| meta.term.clone())
+                    .filter(|value| !value.is_empty())
+                    .unwrap_or(derived_term);
+                let year = semester_meta
+                    .as_ref()
+                    .map(|meta| meta.year)
+                    .filter(|value| *value > 0)
+                    .unwrap_or(derived_year);
+                let number = semester_meta.as_ref().and_then(|meta| meta.number);
+                let order = semester_meta.as_ref().map(|meta| meta.order).unwrap_or(0);
+
+                let mut courses = Vec::new();
+
+                for course_path in subdirs(&semester_path)? {
+                    let course_folder = dir_name(&course_path);
+                    if course_folder.starts_with('.')
+                        || course_folder == "vorlesungen"
+                        || course_folder == "karten"
+                    {
+                        continue;
+                    }
+
+                    let course_meta: Option<CourseMeta> =
+                        read_meta(&course_path.join("kurs.md"));
+                    let course_slug = course_meta
+                        .as_ref()
+                        .map(|meta| meta.slug.clone())
+                        .filter(|value| !value.is_empty())
+                        .unwrap_or_else(|| course_folder.clone());
+                    let course_title = course_meta
+                        .as_ref()
+                        .map(|meta| meta.title.clone())
+                        .unwrap_or_else(|| course_folder.clone());
+                    let course_order = course_meta.as_ref().map(|meta| meta.order).unwrap_or(0);
+                    let course_lecturer =
+                        course_meta.as_ref().and_then(|meta| meta.lecturer.clone());
+                    let course_credits = course_meta.as_ref().and_then(|meta| meta.credits);
+                    let course_color = course_meta.as_ref().and_then(|meta| meta.color.clone());
+                    let course_level = course_meta.as_ref().and_then(|meta| meta.level.clone());
+                    let course_hours = course_meta.as_ref().and_then(|meta| meta.hours);
+
+                    let mut lectures = Vec::new();
+                    let lecture_root = course_path.join("vorlesungen");
+
+                    if lecture_root.is_dir() {
+                        for lecture_path in subdirs(&lecture_root)? {
+                            let lecture_folder = dir_name(&lecture_path);
+                            if lecture_folder.starts_with('.') {
+                                continue;
+                            }
+
+                            let note_file = lecture_path.join("notiz.md");
+                            if !note_file.is_file() {
+                                continue;
+                            }
+
+                            let note_meta: Option<NoteMeta> = read_meta(&note_file);
+                            let lecture_title = note_meta
+                                .as_ref()
+                                .map(|meta| meta.title.clone())
+                                .unwrap_or_else(|| lecture_folder.clone());
+                            let lecture_slug = note_meta
+                                .as_ref()
+                                .map(|meta| meta.slug.clone())
+                                .filter(|value| !value.is_empty())
+                                .unwrap_or_else(|| lecture_folder.clone());
+                            let updated = note_meta
+                                .as_ref()
+                                .map(|meta| meta.updated.clone())
+                                .filter(|value| !value.is_empty());
+                            let lecture_order =
+                                note_meta.as_ref().map(|meta| meta.order).unwrap_or(0);
+
+                            lectures.push(LectureNode {
+                                dir: self.relative(&lecture_path),
+                                title: lecture_title,
+                                slug: lecture_slug,
+                                note_path: self.relative(&note_file),
+                                order: lecture_order,
+                                updated,
+                            });
+                            *note_count += 1;
+                        }
+                    }
+
+                    lectures.sort_by(|left, right| {
+                        left.order
+                            .cmp(&right.order)
+                            .then_with(|| left.dir.cmp(&right.dir))
+                    });
+
+                    courses.push(CourseNode {
+                        dir: self.relative(&course_path),
+                        title: course_title,
+                        slug: course_slug,
+                        area: area.to_string(),
+                        level: course_level,
+                        hours: course_hours,
+                        lecturer: course_lecturer,
+                        credits: course_credits,
+                        color: course_color,
+                        order: course_order,
+                        lectures,
+                    });
+                }
+
+                courses.sort_by(|left, right| {
+                    left.order.cmp(&right.order).then_with(|| {
+                        left.title.to_lowercase().cmp(&right.title.to_lowercase())
+                    })
+                });
+
+                semesters.push(SemesterNode {
+                    dir: self.relative(&semester_path),
+                    title: semester_title,
+                    slug: semester_slug,
+                    program: program_slug.clone(),
+                    term,
+                    year,
+                    number,
+                    order,
+                    courses,
+                });
+            }
+
+            semesters.sort_by(|left, right| {
+                left.order
+                    .cmp(&right.order)
+                    .then_with(|| left.year.cmp(&right.year))
+                    .then_with(|| term_rank(&left.term).cmp(&term_rank(&right.term)))
+                    .then_with(|| left.title.to_lowercase().cmp(&right.title.to_lowercase()))
+            });
+
+            programs.push(ProgramNode {
+                dir: self.relative(&program_path),
+                title: program_title,
+                slug: program_slug,
+                degree: program_degree,
+                area: program_area,
+                school_type,
+                start: program_start,
+                color: program_color,
+                order: program_order,
+                semesters,
+            });
+        }
+
+        programs.sort_by(|left, right| {
+            left.order
+                .cmp(&right.order)
+                .then_with(|| left.title.to_lowercase().cmp(&right.title.to_lowercase()))
+        });
+
+        Ok(programs)
     }
 
     pub fn create_program(
@@ -393,29 +426,54 @@ impl Workspace {
         start: Option<i32>,
         color: Option<String>,
     ) -> Result<ProgramNode, String> {
+        self.create_program_in("studium", title, degree, start, color, None)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn create_program_in(
+        &self,
+        area: &str,
+        title: &str,
+        degree: &str,
+        start: Option<i32>,
+        color: Option<String>,
+        school_type: Option<String>,
+    ) -> Result<ProgramNode, String> {
         let title = title.trim();
         if title.is_empty() {
-            return Err("Bitte einen Titel für den Studiengang angeben.".to_string());
+            return Err("Bitte einen Titel angeben.".to_string());
         }
 
-        let study_root = self.root.join("studium");
-        fs::create_dir_all(&study_root).map_err(|error| format!("Studienordner fehlt: {error}"))?;
+        let is_school = area == "schule";
+        let area = if is_school { "schule" } else { "studium" };
+        let program_root = self.root.join(area);
+        fs::create_dir_all(&program_root)
+            .map_err(|error| format!("Programmordner fehlt: {error}"))?;
 
-        let directory = unique_dir(&study_root, &slug::slugify(title));
+        let directory = unique_dir(&program_root, &slug::slugify(title));
         fs::create_dir_all(&directory)
-            .map_err(|error| format!("Studiengang konnte nicht angelegt werden: {error}"))?;
+            .map_err(|error| format!("Eintrag konnte nicht angelegt werden: {error}"))?;
 
         let now = now_iso();
+        let school_type = school_type
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty());
         let meta = ProgramMeta {
-            schema: "openstudy/program@1".to_string(),
+            schema: if is_school {
+                "openstudy/program@2".to_string()
+            } else {
+                "openstudy/program@1".to_string()
+            },
             title: title.to_string(),
             slug: dir_name(&directory),
             degree: degree.trim().to_string(),
+            area: area.to_string(),
+            school_type: school_type.clone(),
             start: start.unwrap_or_else(|| chrono::Datelike::year(&Local::now())),
             color: color
                 .filter(|value| !value.trim().is_empty())
                 .unwrap_or_else(|| "#206A4F".to_string()),
-            order: next_program_order(&study_root),
+            order: next_program_order(&program_root),
             created: now.clone(),
             updated: now,
         };
@@ -431,6 +489,8 @@ impl Workspace {
             title: meta.title,
             slug: meta.slug,
             degree: meta.degree,
+            area: meta.area,
+            school_type: meta.school_type,
             start: meta.start,
             color: meta.color,
             order: meta.order,
@@ -449,23 +509,28 @@ impl Workspace {
             return Err("Bitte ein gültiges Jahr angeben.".to_string());
         }
 
-        let term = if term == "sose" { "sose" } else { "wise" };
         let (program_path, program_slug) = self.program_path(program_dir)?;
-        let title = semester_title(term, year);
-        let slug = semester_slug(term, year);
+        let is_school = self.relative(&program_path).starts_with("schule/");
+        let term = normalize_term(term, is_school);
+        let title = semester_title(&term, year);
+        let slug = semester_slug(&term, year);
         let directory = unique_dir(&program_path, &slug);
 
         fs::create_dir_all(&directory)
             .map_err(|error| format!("Semesterordner konnte nicht angelegt werden: {error}"))?;
 
-        let (start, end) = semester_dates(term, year);
+        let (start, end) = semester_dates(&term, year);
         let now = now_iso();
         let meta = SemesterMeta {
-            schema: "openstudy/semester@2".to_string(),
+            schema: if is_school {
+                "openstudy/semester@3".to_string()
+            } else {
+                "openstudy/semester@2".to_string()
+            },
             title: title.clone(),
             slug: dir_name(&directory),
             program: program_slug,
-            term: term.to_string(),
+            term,
             year,
             number,
             order: next_semester_order(&program_path),
@@ -496,19 +561,27 @@ impl Workspace {
 
     pub fn reorder_programs(&self, dirs: Vec<String>) -> Result<(), String> {
         let study_root = self.root.join("studium");
+        let school_root = self.root.join("schule");
 
         for (index, dir) in dirs.iter().enumerate() {
             let path = self.program_path(dir)?.0;
-            if !path.starts_with(&study_root) {
-                return Err("Ungültiger Studiengang.".to_string());
+            if !path.starts_with(&study_root) && !path.starts_with(&school_root) {
+                return Err("Ungültiges Programm.".to_string());
             }
 
+            let area = if path.starts_with(&school_root) {
+                "schule"
+            } else {
+                "studium"
+            };
             let mut meta: ProgramMeta =
                 read_meta(&path.join("studiengang.md")).unwrap_or_else(|| ProgramMeta {
                     schema: "openstudy/program@1".to_string(),
                     title: dir_name(&path),
                     slug: dir_name(&path),
                     degree: String::new(),
+                    area: area.to_string(),
+                    school_type: None,
                     start: 0,
                     color: "#206A4F".to_string(),
                     order: index as i64,
@@ -571,6 +644,20 @@ impl Workspace {
         credits: Option<u32>,
         color: Option<String>,
     ) -> Result<(), String> {
+        self.update_course_with_meta(course_dir, title, lecturer, credits, color, None, None)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_course_with_meta(
+        &self,
+        course_dir: &str,
+        title: &str,
+        lecturer: Option<String>,
+        credits: Option<u32>,
+        color: Option<String>,
+        level: Option<String>,
+        hours: Option<u32>,
+    ) -> Result<(), String> {
         let title = title.trim();
         if title.is_empty() {
             return Err("Bitte einen Titel für den Kurs angeben.".to_string());
@@ -579,7 +666,9 @@ impl Workspace {
         let path = self.abs(course_dir)?;
         let relative = self.relative(&path);
         let parts: Vec<&str> = relative.split('/').collect();
-        if parts.first() != Some(&"studium") || parts.len() != 4 || !path.join("kurs.md").is_file()
+        if !matches!(parts.first(), Some(&"studium") | Some(&"schule"))
+            || parts.len() != 4
+            || !path.join("kurs.md").is_file()
         {
             return Err("Der Kurs wurde nicht gefunden.".to_string());
         }
@@ -589,6 +678,8 @@ impl Workspace {
             title: title.to_string(),
             slug: dir_name(&path),
             semester: parts.get(2).copied().unwrap_or_default().to_string(),
+            level: None,
+            hours: None,
             lecturer: None,
             credits: None,
             color: None,
@@ -601,6 +692,8 @@ impl Workspace {
         meta.lecturer = lecturer.filter(|value| !value.trim().is_empty());
         meta.credits = credits;
         meta.color = color.filter(|value| !value.trim().is_empty());
+        meta.level = level.filter(|value| !value.trim().is_empty());
+        meta.hours = hours;
         meta.updated = now_iso();
 
         let yaml = yaml_for(&meta)?;
@@ -654,7 +747,7 @@ impl Workspace {
         let semester = self.abs(semester_dir)?;
         let relative = self.relative(&semester);
         let parts: Vec<&str> = relative.split('/').collect();
-        if parts.first() != Some(&"studium") || parts.len() != 3 {
+        if !matches!(parts.first(), Some(&"studium") | Some(&"schule")) || parts.len() != 3 {
             return Err("Ungültiges Semester.".to_string());
         }
 
@@ -670,6 +763,8 @@ impl Workspace {
                     title: dir_name(&path),
                     slug: dir_name(&path),
                     semester: parts.get(2).copied().unwrap_or_default().to_string(),
+                    level: None,
+                    hours: None,
                     lecturer: None,
                     credits: None,
                     color: None,
@@ -691,7 +786,7 @@ impl Workspace {
         let course = self.abs(course_dir)?;
         let relative = self.relative(&course);
         let parts: Vec<&str> = relative.split('/').collect();
-        if parts.first() != Some(&"studium") || parts.len() != 4 {
+        if !matches!(parts.first(), Some(&"studium") | Some(&"schule")) || parts.len() != 4 {
             return Err("Ungültiger Kurs.".to_string());
         }
 
@@ -723,8 +818,11 @@ impl Workspace {
         let relative = self.relative(&path);
         let parts: Vec<&str> = relative.split('/').collect();
 
-        if parts.first() != Some(&"studium") || parts.len() != 2 || !path.is_dir() {
-            return Err("Der Studiengang wurde nicht gefunden.".to_string());
+        if !matches!(parts.first(), Some(&"studium") | Some(&"schule"))
+            || parts.len() != 2
+            || !path.is_dir()
+        {
+            return Err("Das Programm wurde nicht gefunden.".to_string());
         }
 
         let meta: Option<ProgramMeta> = read_meta(&path.join("studiengang.md"));
@@ -745,18 +843,37 @@ impl Workspace {
         start: i32,
         color: Option<String>,
     ) -> Result<(), String> {
+        self.update_program_with_type(program_dir, title, degree, start, color, None)
+    }
+
+    pub fn update_program_with_type(
+        &self,
+        program_dir: &str,
+        title: &str,
+        degree: &str,
+        start: i32,
+        color: Option<String>,
+        school_type: Option<String>,
+    ) -> Result<(), String> {
         let title = title.trim();
         if title.is_empty() {
             return Err("Bitte einen Titel für den Studiengang angeben.".to_string());
         }
 
         let (path, slug) = self.program_path(program_dir)?;
+        let area = if self.relative(&path).starts_with("schule/") {
+            "schule"
+        } else {
+            "studium"
+        };
         let mut meta: ProgramMeta =
             read_meta(&path.join("studiengang.md")).unwrap_or_else(|| ProgramMeta {
                 schema: "openstudy/program@1".to_string(),
                 title: title.to_string(),
                 slug: slug.clone(),
                 degree: degree.to_string(),
+                area: area.to_string(),
+                school_type: None,
                 start,
                 color: "#206A4F".to_string(),
                 order: 0,
@@ -766,6 +883,12 @@ impl Workspace {
 
         meta.title = title.to_string();
         meta.degree = degree.trim().to_string();
+        meta.area = area.to_string();
+        if let Some(school_type) = school_type {
+            meta.school_type = Some(school_type)
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty());
+        }
         meta.start = start;
         if let Some(color) = color.filter(|value| !value.trim().is_empty()) {
             meta.color = color;
@@ -794,7 +917,8 @@ impl Workspace {
 
         let relative = self.relative(&path);
         let parts: Vec<&str> = relative.split('/').collect();
-        if parts.first() != Some(&"studium") || parts.len() != 3 {
+        let is_school = parts.first() == Some(&"schule");
+        if (!matches!(parts.first(), Some(&"studium") | Some(&"schule"))) || parts.len() != 3 {
             return Err("Ungültiges Semester.".to_string());
         }
 
@@ -808,14 +932,14 @@ impl Workspace {
             .filter(|value| !value.is_empty())
             .unwrap_or_else(|| dir_name(program_path));
 
-        let term = if term == "sose" { "sose" } else { "wise" };
+        let term = normalize_term(term, is_school);
         let mut meta: SemesterMeta =
             read_meta(&path.join("semester.md")).unwrap_or_else(|| SemesterMeta {
                 schema: "openstudy/semester@2".to_string(),
-                title: semester_title(term, year),
+                title: semester_title(&term, year),
                 slug: dir_name(&path),
                 program: program_slug.clone(),
-                term: term.to_string(),
+                term: term.clone(),
                 year,
                 number,
                 order: 0,
@@ -825,10 +949,10 @@ impl Workspace {
                 updated: now_iso(),
             });
 
-        let (start, end) = semester_dates(term, year);
-        meta.title = semester_title(term, year);
+        let (start, end) = semester_dates(&term, year);
+        meta.title = semester_title(&term, year);
         meta.program = program_slug;
-        meta.term = term.to_string();
+        meta.term = term;
         meta.year = year;
         meta.number = number;
         meta.start = Some(start);
@@ -844,6 +968,17 @@ impl Workspace {
         semester_dir: &str,
         title: &str,
         lecturer: Option<String>,
+    ) -> Result<CourseNode, String> {
+        self.create_course_with_meta(semester_dir, title, lecturer, None, None)
+    }
+
+    pub fn create_course_with_meta(
+        &self,
+        semester_dir: &str,
+        title: &str,
+        lecturer: Option<String>,
+        level: Option<String>,
+        hours: Option<u32>,
     ) -> Result<CourseNode, String> {
         let title = title.trim();
         if title.is_empty() {
@@ -866,12 +1001,26 @@ impl Workspace {
         fs::create_dir_all(&directory)
             .map_err(|error| format!("Kursordner konnte nicht angelegt werden: {error}"))?;
 
+        let relative_semester = self.relative(&semester_path);
+        let area = if relative_semester.starts_with("schule/") {
+            "schule"
+        } else {
+            "studium"
+        };
         let now = now_iso();
         let meta = CourseMeta {
-            schema: "openstudy/course@1".to_string(),
+            schema: if area == "schule" {
+                "openstudy/course@2".to_string()
+            } else {
+                "openstudy/course@1".to_string()
+            },
             title: title.to_string(),
             slug: dir_name(&directory),
             semester: semester_slug,
+            level: level
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty()),
+            hours,
             lecturer: lecturer.filter(|value| !value.trim().is_empty()),
             credits: None,
             color: None,
@@ -887,6 +1036,9 @@ impl Workspace {
             dir: self.relative(&directory),
             title: meta.title,
             slug: meta.slug,
+            area: area.to_string(),
+            level: meta.level,
+            hours: meta.hours,
             lecturer: meta.lecturer,
             credits: meta.credits,
             color: meta.color,
@@ -896,6 +1048,15 @@ impl Workspace {
     }
 
     pub fn create_lecture(&self, course_dir: &str, title: &str) -> Result<Note, String> {
+        self.create_lecture_with_template(course_dir, title, None)
+    }
+
+    pub fn create_lecture_with_template(
+        &self,
+        course_dir: &str,
+        title: &str,
+        template: Option<String>,
+    ) -> Result<Note, String> {
         let title = title.trim();
         if title.is_empty() {
             return Err("Bitte einen Titel für die Vorlesung angeben.".to_string());
@@ -937,23 +1098,28 @@ impl Workspace {
             .map(|meta| meta.program.clone())
             .unwrap_or_default();
 
+        let area = if self.relative(&course_path).starts_with("schule/") {
+            "schule"
+        } else {
+            "studium"
+        };
         let now = now_iso();
         let meta = NoteMeta {
             schema: "openstudy/note@1".to_string(),
             title: title.to_string(),
             slug: dir_name(&directory),
-            area: "studium".to_string(),
+            area: area.to_string(),
             notebook: None,
             program: program_slug,
             course: course_slug,
             semester: semester_slug,
             lecture: Some(number),
             order: number as i64,
-            tags: Vec::new(),
+            tags: crate::templates::template_tags(template.as_deref()),
             created: now.clone(),
             updated: now,
         };
-        let body = String::new();
+        let body = crate::templates::template_body(template.as_deref());
         let yaml = yaml_for(&meta)?;
 
         let note_path = directory.join("notiz.md");
@@ -1306,14 +1472,23 @@ impl Workspace {
         }
 
         let target = self.abs(target_dir)?;
-        if !target.starts_with(self.root.join("studium"))
+        let target_rel = self.relative(&target);
+        let target_area = if target_rel.starts_with("schule/") {
+            "schule"
+        } else if target_rel.starts_with("studium/") {
+            "studium"
+        } else {
+            return Err("Der Zielkurs wurde nicht gefunden.".to_string());
+        };
+        let target_root = self.root.join(target_area);
+        if !target.starts_with(&target_root)
             || !target.is_dir()
             || !target.join("kurs.md").is_file()
         {
             return Err("Der Zielkurs wurde nicht gefunden.".to_string());
         }
-        if !source.starts_with(self.root.join("studium")) {
-            return Err("Die Notiz liegt nicht im Studienbereich.".to_string());
+        if !source.starts_with(&target_root) {
+            return Err("Die Notiz liegt nicht im passenden Bereich.".to_string());
         }
         if lecture_root
             .parent()
@@ -1352,7 +1527,7 @@ impl Workspace {
             .unwrap_or_else(|| dir_name(&target));
 
         let mut meta = note.meta;
-        meta.area = "studium".to_string();
+        meta.area = target_area.to_string();
         meta.notebook = None;
         meta.program = program_slug;
         meta.semester = semester_slug;
@@ -1852,6 +2027,26 @@ impl Workspace {
             }
         }
 
+        for program in &info.school {
+            for semester in &program.semesters {
+                for course in &semester.courses {
+                    let deck = self.abs(&course.dir)?;
+                    let file = self.read_deck_file(&deck);
+                    decks.push(DeckSummary {
+                        dir: course.dir.clone(),
+                        title: course.title.clone(),
+                        area: "schule".to_string(),
+                        total: file.cards.len(),
+                        due: file
+                            .cards
+                            .iter()
+                            .filter(|card| card_is_due(card, now))
+                            .count(),
+                    });
+                }
+            }
+        }
+
         for notebook in &info.notebooks {
             let deck = self.abs(&notebook.dir)?;
             let file = self.read_deck_file(&deck);
@@ -1986,7 +2181,7 @@ impl Workspace {
         self.read_note(note_path)?;
         let parts: Vec<&str> = note_path.split('/').collect();
 
-        let take = if parts.first() == Some(&"studium") {
+        let take = if matches!(parts.first(), Some(&"studium") | Some(&"schule")) {
             4
         } else if parts.first() == Some(&"persoenlich") {
             2
@@ -2014,7 +2209,8 @@ impl Workspace {
 
         let relative = self.relative(&deck);
         let parts: Vec<&str> = relative.split('/').collect();
-        let valid = (parts.first() == Some(&"studium") && parts.len() == 4)
+        let valid = (matches!(parts.first(), Some(&"studium") | Some(&"schule"))
+            && parts.len() == 4)
             || (parts.first() == Some(&"persoenlich") && parts.len() == 2);
 
         if !valid {
@@ -2102,8 +2298,17 @@ impl Workspace {
         let relative = self.relative(entry);
         let parts: Vec<&str> = relative.split('/').collect();
 
-        let (kind, area) = if parts.first() == Some(&"studium") && parts.len() == 4 {
-            ("course", "studium")
+        let (kind, area) = if matches!(parts.first(), Some(&"studium") | Some(&"schule"))
+            && parts.len() == 4
+        {
+            (
+                "course",
+                if parts.first() == Some(&"schule") {
+                    "schule"
+                } else {
+                    "studium"
+                },
+            )
         } else if parts.first() == Some(&"persoenlich") && parts.len() == 2 {
             ("notebook", "persoenlich")
         } else {
@@ -2217,32 +2422,52 @@ impl Workspace {
 
         let destination = if manifest.kind == "course" {
             let parts: Vec<&str> = manifest.source.split('/').collect();
+            let source_area = if parts.first() == Some(&"schule") || manifest.area == "schule" {
+                "schule"
+            } else {
+                "studium"
+            };
+            let is_school = source_area == "schule";
             let (program_slug, semester_slug) =
-                if parts.len() >= 4 && parts.first() == Some(&"studium") {
+                if parts.len() >= 4 && matches!(parts.first(), Some(&"studium") | Some(&"schule"))
+                {
                     (parts[1], parts[2])
+                } else if is_school {
+                    ("meine-schule", parts.get(1).copied().unwrap_or("importe"))
                 } else {
                     ("mein-studium", parts.get(1).copied().unwrap_or("importe"))
                 };
 
-            let study_root = self.root.join("studium");
-            let program_dir = study_root.join(program_slug);
+            let area_root = self.root.join(source_area);
+            let program_dir = area_root.join(program_slug);
             fs::create_dir_all(&program_dir)
-                .map_err(|error| format!("Studiengang konnte nicht angelegt werden: {error}"))?;
+                .map_err(|error| format!("Programmordner konnte nicht angelegt werden: {error}"))?;
 
             if !program_dir.join("studiengang.md").is_file() {
                 let now = now_iso();
+                let default_title = if is_school {
+                    "Meine Schule"
+                } else {
+                    "Mein Studium"
+                };
                 let program_meta = ProgramMeta {
-                    schema: "openstudy/program@1".to_string(),
-                    title: if program_slug == "mein-studium" {
-                        "Mein Studium".to_string()
+                    schema: if is_school {
+                        "openstudy/program@2".to_string()
+                    } else {
+                        "openstudy/program@1".to_string()
+                    },
+                    title: if program_slug == "mein-studium" || program_slug == "meine-schule" {
+                        default_title.to_string()
                     } else {
                         program_slug.to_string()
                     },
                     slug: program_slug.to_string(),
                     degree: "other".to_string(),
+                    area: source_area.to_string(),
+                    school_type: None,
                     start: 0,
                     color: "#206A4F".to_string(),
-                    order: next_program_order(&study_root),
+                    order: next_program_order(&area_root),
                     created: now.clone(),
                     updated: now,
                 };
@@ -2258,11 +2483,16 @@ impl Workspace {
                 .map_err(|error| format!("Semesterordner konnte nicht angelegt werden: {error}"))?;
 
             if !semester_dir.join("semester.md").is_file() {
-                let (term, year) = derive_term_year_from_text(semester_slug);
+                let (raw_term, year) = derive_term_year_from_text(semester_slug);
+                let term = normalize_term(&raw_term, is_school);
                 let now = now_iso();
                 let (start, end) = semester_dates(&term, year);
                 let meta = SemesterMeta {
-                    schema: "openstudy/semester@2".to_string(),
+                    schema: if is_school {
+                        "openstudy/semester@3".to_string()
+                    } else {
+                        "openstudy/semester@2".to_string()
+                    },
                     title: semester_title(&term, year),
                     slug: semester_slug.to_string(),
                     program: program_slug.to_string(),
@@ -2361,6 +2591,14 @@ impl Workspace {
             for semester in &program.semesters {
                 for course in &semester.courses {
                     self.collect_tasks(&course.dir, &course.title, "studium", &mut tasks)?;
+                }
+            }
+        }
+
+        for program in &info.school {
+            for semester in &program.semesters {
+                for course in &semester.courses {
+                    self.collect_tasks(&course.dir, &course.title, "schule", &mut tasks)?;
                 }
             }
         }
@@ -3008,10 +3246,10 @@ impl Workspace {
         let parts: Vec<&str> = relative.split('/').collect();
 
         match parts.as_slice() {
-            ["studium", _] => "program",
-            ["studium", _, _] => "semester",
-            ["studium", _, _, _] => "course",
-            ["studium", _, _, _, "vorlesungen", _] => "lecture",
+            ["studium" | "schule", _] => "program",
+            ["studium" | "schule", _, _] => "semester",
+            ["studium" | "schule", _, _, _] => "course",
+            ["studium" | "schule", _, _, _, "vorlesungen", _] => "lecture",
             ["persoenlich", _] => "notebook",
             _ => "entry",
         }
@@ -3360,32 +3598,60 @@ fn unique_dir(parent: &Path, base: &str) -> PathBuf {
     candidate
 }
 
-fn semester_title(term: &str, year: i32) -> String {
-    if term == "wise" {
-        format!("WiSe {year}/{:02}", (year + 1).rem_euclid(100))
+fn normalize_term(term: &str, is_school: bool) -> String {
+    if is_school {
+        if term == "hj2" {
+            "hj2".to_string()
+        } else {
+            "hj1".to_string()
+        }
+    } else if term == "sose" {
+        "sose".to_string()
     } else {
-        format!("SoSe {year}")
+        "wise".to_string()
+    }
+}
+
+fn semester_title(term: &str, year: i32) -> String {
+    let next = (year + 1).rem_euclid(100);
+    match term {
+        "wise" => format!("WiSe {year}/{next:02}"),
+        "sose" => format!("SoSe {year}"),
+        "hj1" => format!("1. Halbjahr {year}/{next:02}"),
+        "hj2" => format!("2. Halbjahr {year}/{next:02}"),
+        _ => format!("SoSe {year}"),
     }
 }
 
 fn semester_slug(term: &str, year: i32) -> String {
-    if term == "wise" {
-        format!("wise-{year}-{:02}", (year + 1).rem_euclid(100))
-    } else {
-        format!("sose-{year}")
+    let next = (year + 1).rem_euclid(100);
+    match term {
+        "wise" => format!("wise-{year}-{next:02}"),
+        "sose" => format!("sose-{year}"),
+        "hj1" => format!("hj1-{year}-{next:02}"),
+        "hj2" => format!("hj2-{year}-{next:02}"),
+        _ => format!("sose-{year}"),
     }
 }
 
 fn semester_dates(term: &str, year: i32) -> (String, String) {
-    if term == "wise" {
-        (format!("{year}-10-01"), format!("{}-03-31", year + 1))
-    } else {
-        (format!("{year}-04-01"), format!("{year}-09-30"))
+    match term {
+        "wise" => (format!("{year}-10-01"), format!("{}-03-31", year + 1)),
+        "sose" => (format!("{year}-04-01"), format!("{year}-09-30")),
+        "hj1" => (format!("{year}-08-01"), format!("{}-01-31", year + 1)),
+        "hj2" => (format!("{}-02-01", year + 1), format!("{}-07-31", year + 1)),
+        _ => (format!("{year}-04-01"), format!("{year}-09-30")),
     }
 }
 
 fn term_rank(term: &str) -> u8 {
-    if term == "sose" { 0 } else { 1 }
+    match term {
+        "sose" => 0,
+        "wise" => 1,
+        "hj1" => 2,
+        "hj2" => 3,
+        _ => 4,
+    }
 }
 
 fn derive_term_year(meta: Option<&SemesterMeta>) -> (String, i32) {
@@ -3539,6 +3805,8 @@ fn migrate_studium_layout(root: &Path) -> Result<(), String> {
             title: "Mein Studium".to_string(),
             slug: "mein-studium".to_string(),
             degree: "other".to_string(),
+            area: "studium".to_string(),
+            school_type: None,
             start: 0,
             color: "#206A4F".to_string(),
             order: next_program_order(&study_root),
@@ -4771,5 +5039,103 @@ mod tests {
             .resolve_note_image(&note.path, "../../../../etc/passwd.png")
             .unwrap_err();
         assert!(error.contains("Ungültiger Bildpfad"));
+    }
+    #[test]
+    fn manages_school_programs_with_half_years_and_templates() {
+        let (_directory, workspace) = setup();
+        let school = workspace
+            .create_program_in(
+                "schule",
+                "Gymnasium Musterstadt",
+                "abitur",
+                Some(2026),
+                None,
+                Some("gymnasium".to_string()),
+            )
+            .unwrap();
+        assert!(school.dir.starts_with("schule/"));
+        assert_eq!(school.area, "schule");
+        assert_eq!(school.school_type.as_deref(), Some("gymnasium"));
+        let raw = std::fs::read_to_string(
+            workspace.root().join(&school.dir).join("studiengang.md"),
+        )
+        .unwrap();
+        assert!(raw.contains("schema: openstudy/program@2"));
+        assert!(raw.contains("area: schule"));
+        assert!(raw.contains("school_type: gymnasium"));
+
+        let half = workspace
+            .create_semester(&school.dir, "hj1", 2026, Some(11))
+            .unwrap();
+        assert_eq!(half.term, "hj1");
+        assert_eq!(half.title, "1. Halbjahr 2026/27");
+        assert_eq!(half.number, Some(11));
+        assert!(half.dir.contains("hj1-2026-27"));
+
+        let subject = workspace
+            .create_course_with_meta(
+                &half.dir,
+                "Mathematik",
+                Some("Frau Muster".to_string()),
+                Some("lk".to_string()),
+                Some(5),
+            )
+            .unwrap();
+        assert_eq!(subject.area, "schule");
+        assert_eq!(subject.level.as_deref(), Some("lk"));
+        assert_eq!(subject.hours, Some(5));
+
+        let lesson = workspace
+            .create_lecture_with_template(
+                &subject.dir,
+                "Trigonometrie",
+                Some("math".to_string()),
+            )
+            .unwrap();
+        assert_eq!(lesson.meta.area, "schule");
+        assert!(lesson.body.contains("## Formel"));
+        assert!(lesson.meta.tags.contains(&"formel".to_string()));
+        workspace
+            .create_card(&lesson.path, "sin² + cos² = ?", "1", "")
+            .unwrap();
+
+        let info = workspace.scan().unwrap();
+        assert!(info.programs.is_empty());
+        assert_eq!(info.school.len(), 1);
+        assert_eq!(info.school[0].semesters[0].courses[0].title, "Mathematik");
+        assert_eq!(info.school[0].semesters[0].courses[0].area, "schule");
+        assert_eq!(info.note_count, 1);
+
+        let decks = workspace.list_decks().unwrap();
+        assert!(decks.iter().any(|deck| deck.area == "schule" && deck.due == 1));
+
+        workspace
+            .add_task(&subject.dir, "Aufgabenblatt 1", Some("2026-09-01".to_string()))
+            .unwrap();
+        let tasks = workspace.list_tasks().unwrap();
+        assert_eq!(tasks.len(), 1);
+        assert_eq!(tasks[0].area, "schule");
+
+        // Notes in the school area can be moved to another school subject.
+        let second = workspace
+            .create_course(&half.dir, "Physik", None)
+            .unwrap();
+        let moved = workspace.move_note(&lesson.path, &second.dir).unwrap();
+        assert_eq!(moved.meta.area, "schule");
+        assert!(moved.path.starts_with(&format!("{}/", second.dir)));
+
+        // The school package keeps its area on export and import.
+        let bundle = _directory.path().join("schule.zip");
+        let exported = workspace
+            .export_package_for_note(&moved.path, bundle.to_str().unwrap())
+            .unwrap();
+        assert_eq!(exported.kind, "course");
+        let other_dir = tempfile::tempdir().unwrap();
+        let other = Workspace::open(other_dir.path().to_path_buf()).unwrap();
+        let imported = other.import_package(bundle.to_str().unwrap()).unwrap();
+        assert!(imported.path.starts_with("schule/"));
+        let other_info = other.scan().unwrap();
+        assert_eq!(other_info.school.len(), 1);
+        assert_eq!(other_info.school[0].semesters.len(), 1);
     }
 }

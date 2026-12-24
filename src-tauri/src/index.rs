@@ -121,7 +121,7 @@ pub fn rebuild(db_path: &Path, root: &Path) -> Result<usize, String> {
             .map(|value| value.program.clone())
             .filter(|value| !value.is_empty())
             .or_else(|| {
-                if parts.first() == Some(&"studium") {
+                if matches!(parts.first(), Some(&"studium") | Some(&"schule")) {
                     parts.get(1).map(|value| value.to_string())
                 } else {
                     None
@@ -133,7 +133,7 @@ pub fn rebuild(db_path: &Path, root: &Path) -> Result<usize, String> {
             .map(|value| value.semester.clone())
             .filter(|value| !value.is_empty())
             .or_else(|| {
-                if parts.first() == Some(&"studium") {
+                if matches!(parts.first(), Some(&"studium") | Some(&"schule")) {
                     parts.get(2).map(|value| value.to_string())
                 } else {
                     None
@@ -145,7 +145,7 @@ pub fn rebuild(db_path: &Path, root: &Path) -> Result<usize, String> {
             .map(|value| value.course.clone())
             .filter(|value| !value.is_empty())
             .or_else(|| {
-                if parts.first() == Some(&"studium") {
+                if matches!(parts.first(), Some(&"studium") | Some(&"schule")) {
                     parts.get(3).map(|value| value.to_string())
                 } else {
                     None

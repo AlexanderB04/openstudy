@@ -11,20 +11,30 @@ const INPUT =
 
 export function ProgramDialog({
   initial,
+  area = "studium",
   onClose,
   onSubmit,
 }: {
   initial?: ProgramNode;
+  area?: "studium" | "schule";
   onClose: () => void;
   onSubmit: (data: {
     title: string;
     degree: string;
     start: number | null;
+    area: "studium" | "schule";
+    schoolType: string | null;
   }) => Promise<void>;
 }) {
   const { t } = useTranslation();
+  const isSchool = (initial?.area as "studium" | "schule" | undefined) === "schule" || area === "schule";
   const [title, setTitle] = useState(initial?.title ?? "");
-  const [degree, setDegree] = useState(initial?.degree || "bachelor");
+  const [degree, setDegree] = useState(
+    initial?.degree || (isSchool ? "abitur" : "bachelor"),
+  );
+  const [schoolType, setSchoolType] = useState(
+    initial?.schoolType || "gymnasium",
+  );
   const [start, setStart] = useState(
     String(initial?.start ?? new Date().getFullYear()),
   );
@@ -43,6 +53,8 @@ export function ProgramDialog({
         title: title.trim(),
         degree,
         start: Number.isFinite(year) ? year : null,
+        area: isSchool ? "schule" : "studium",
+        schoolType: isSchool ? schoolType : null,
       });
       onClose();
     } catch (cause) {
@@ -55,9 +67,17 @@ export function ProgramDialog({
   return (
     <Modal
       title={
-        initial ? t("create.editProgramTitle") : t("create.programTitle")
+        initial
+          ? isSchool
+            ? t("create.editSchoolTitle")
+            : t("create.editProgramTitle")
+          : isSchool
+            ? t("create.schoolTitle")
+            : t("create.programTitle")
       }
-      description={t("create.programDescription")}
+      description={
+        isSchool ? t("create.schoolDescription") : t("create.programDescription")
+      }
       onClose={onClose}
     >
       <form onSubmit={submit} className="space-y-3">
@@ -69,10 +89,34 @@ export function ProgramDialog({
             autoFocus
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder={t("create.programPlaceholder")}
+            placeholder={
+              isSchool
+                ? t("create.schoolPlaceholder")
+                : t("create.programPlaceholder")
+            }
             className={INPUT}
           />
         </label>
+
+        {isSchool && (
+          <label className="block">
+            <span className="mb-1.5 block text-[12px] font-medium">
+              {t("create.schoolType")}
+            </span>
+            <select
+              value={schoolType}
+              onChange={(event) => setSchoolType(event.target.value)}
+              className={INPUT}
+            >
+              <option value="gymnasium">{t("create.schoolTypeGymnasium")}</option>
+              <option value="realschule">{t("create.schoolTypeRealschule")}</option>
+              <option value="gesamtschule">{t("create.schoolTypeGesamtschule")}</option>
+              <option value="grundschule">{t("create.schoolTypeGrundschule")}</option>
+              <option value="berufsschule">{t("create.schoolTypeBerufsschule")}</option>
+              <option value="other">{t("create.schoolTypeOther")}</option>
+            </select>
+          </label>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
@@ -84,10 +128,20 @@ export function ProgramDialog({
               onChange={(event) => setDegree(event.target.value)}
               className={INPUT}
             >
-              <option value="bachelor">{t("create.degreeBachelor")}</option>
-              <option value="master">{t("create.degreeMaster")}</option>
-              <option value="diplom">{t("create.degreeDiplom")}</option>
-              <option value="other">{t("create.degreeOther")}</option>
+              {isSchool ? (
+                <>
+                  <option value="abitur">{t("create.degreeAbitur")}</option>
+                  <option value="msa">{t("create.degreeMsa")}</option>
+                  <option value="other">{t("create.degreeOther")}</option>
+                </>
+              ) : (
+                <>
+                  <option value="bachelor">{t("create.degreeBachelor")}</option>
+                  <option value="master">{t("create.degreeMaster")}</option>
+                  <option value="diplom">{t("create.degreeDiplom")}</option>
+                  <option value="other">{t("create.degreeOther")}</option>
+                </>
+              )}
             </select>
           </label>
 
@@ -134,9 +188,19 @@ export function ProgramDialog({
 }
 
 export function semesterLabel(term: string, year: number): string {
-  return term === "wise"
-    ? `WiSe ${year}/${String((year + 1) % 100).padStart(2, "0")}`
-    : `SoSe ${year}`;
+  const next = String((year + 1) % 100).padStart(2, "0");
+  switch (term) {
+    case "wise":
+      return `WiSe ${year}/${next}`;
+    case "sose":
+      return `SoSe ${year}`;
+    case "hj1":
+      return `1. Halbjahr ${year}/${next}`;
+    case "hj2":
+      return `2. Halbjahr ${year}/${next}`;
+    default:
+      return `SoSe ${year}`;
+  }
 }
 
 export function SemesterDialog({
@@ -158,11 +222,14 @@ export function SemesterDialog({
   }) => Promise<void>;
 }) {
   const { t } = useTranslation();
+  const initialIsSchool = initial?.term === "hj1" || initial?.term === "hj2";
   const [programDir, setProgramDir] = useState(
     defaultProgramDir ?? programs[0]?.dir ?? "",
   );
-  const [term, setTerm] = useState<"wise" | "sose">(
-    initial?.term === "sose" ? "sose" : "wise",
+  const selectedProgram = programs.find((entry) => entry.dir === programDir);
+  const isSchool = selectedProgram?.area === "schule" || (!selectedProgram && initialIsSchool);
+  const [term, setTerm] = useState(
+    initial ? initial.term : isSchool ? "hj1" : "wise",
   );
   const [year, setYear] = useState(
     String(initial?.year ?? new Date().getFullYear()),
@@ -176,6 +243,24 @@ export function SemesterDialog({
   const parsedYear = Number.parseInt(year, 10);
   const previewYear = Number.isFinite(parsedYear) ? parsedYear : new Date().getFullYear();
   const parsedNumber = Number.parseInt(number, 10);
+  const activeTerm = isSchool
+    ? term === "hj2"
+      ? "hj2"
+      : "hj1"
+    : term === "sose"
+      ? "sose"
+      : "wise";
+
+  function changeProgram(nextDir: string) {
+    setProgramDir(nextDir);
+    const nextProgram = programs.find((entry) => entry.dir === nextDir);
+    const nextIsSchool = nextProgram?.area === "schule";
+    if (nextIsSchool && term !== "hj1" && term !== "hj2") {
+      setTerm("hj1");
+    } else if (!nextIsSchool && term !== "wise" && term !== "sose") {
+      setTerm("wise");
+    }
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -191,7 +276,7 @@ export function SemesterDialog({
     try {
       await onSubmit({
         programDir,
-        term,
+        term: activeTerm,
         year: parsedYear,
         number: Number.isFinite(parsedNumber) && parsedNumber > 0 ? parsedNumber : null,
       });
@@ -206,19 +291,27 @@ export function SemesterDialog({
   return (
     <Modal
       title={
-        initial ? t("create.editSemesterTitle") : t("create.semesterTitle")
+        initial
+          ? isSchool
+            ? t("create.editHalfYearTitle")
+            : t("create.editSemesterTitle")
+          : isSchool
+            ? t("create.halfYearTitle")
+            : t("create.semesterTitle")
       }
-      description={t("create.semesterDescription")}
+      description={
+        isSchool ? t("create.halfYearDescription") : t("create.semesterDescription")
+      }
       onClose={onClose}
     >
       <form onSubmit={submit} className="space-y-3">
         <label className="block">
           <span className="mb-1.5 block text-[12px] font-medium">
-            {t("create.program")}
+            {isSchool ? t("create.school") : t("create.program")}
           </span>
           <select
             value={programDir}
-            onChange={(event) => setProgramDir(event.target.value)}
+            onChange={(event) => changeProgram(event.target.value)}
             disabled={Boolean(initial)}
             className={INPUT}
           >
@@ -232,21 +325,30 @@ export function SemesterDialog({
 
         <div>
           <span className="mb-1.5 block text-[12px] font-medium">
-            {t("create.term")}
+            {isSchool ? t("create.halfYear") : t("create.term")}
           </span>
           <div className="flex items-center gap-1 rounded-lg border border-line bg-elevated p-0.5 text-[12px] font-medium">
-            {(["wise", "sose"] as const).map((value) => (
+            {(isSchool
+              ? ([
+                  ["hj1", t("create.halfYear1")],
+                  ["hj2", t("create.halfYear2")],
+                ] as const)
+              : ([
+                  ["wise", t("create.wise")],
+                  ["sose", t("create.sose")],
+                ] as const)
+            ).map(([value, label]) => (
               <button
                 key={value}
                 type="button"
                 onClick={() => setTerm(value)}
                 className={`flex-1 rounded-md px-2 py-1.5 transition-colors ${
-                  term === value
+                  activeTerm === value
                     ? "bg-surface text-accent shadow-sm ring-1 ring-line"
                     : "text-muted hover:text-ink"
                 }`}
               >
-                {value === "wise" ? t("create.wise") : t("create.sose")}
+                {label}
               </button>
             ))}
           </div>
@@ -269,15 +371,15 @@ export function SemesterDialog({
 
           <label className="block">
             <span className="mb-1.5 block text-[12px] font-medium">
-              {t("create.number")}
+              {isSchool ? t("create.gradeLevel") : t("create.number")}
             </span>
             <input
               type="number"
               min="1"
-              max="30"
+              max={isSchool ? "13" : "30"}
               value={number}
               onChange={(event) => setNumber(event.target.value)}
-              placeholder={t("create.numberPlaceholder")}
+              placeholder={isSchool ? t("create.gradePlaceholder") : t("create.numberPlaceholder")}
               className={INPUT}
             />
           </label>
@@ -285,8 +387,13 @@ export function SemesterDialog({
 
         <p className="rounded-lg border border-line bg-elevated px-3 py-2 text-[12px] text-muted">
           {t("create.preview", {
-            label: semesterLabel(term, previewYear),
-            number: parsedNumber > 0 ? t("create.numberShort", { value: parsedNumber }) : "",
+            label: semesterLabel(activeTerm, previewYear),
+            number:
+              parsedNumber > 0
+                ? isSchool
+                  ? ` · ${t("create.gradeLevel")} ${parsedNumber}`
+                  : t("create.numberShort", { value: parsedNumber })
+                : "",
           })}
         </p>
 

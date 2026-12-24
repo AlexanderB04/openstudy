@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [1.6.0] – 2026-12-24
+
+### Hinzugefügt
+
+- Dritter Bereich `schule/` mit Schulprofil (Schulform, Abschluss), Halbjahren, Fächern (Grund-/Leistungskurs, Wochenstunden) und Lektionen
+- Fachvorlagen beim Anlegen einer Lektion (Mathematik, Sprache, Naturwissenschaften, Informatik)
+- Schulbereich in Sidebar, Dialogen, Suche, Aufgaben, Karteikarten, Verschieben und Paket-Export/-Import
+- Automatische Zeiträume und Titel für Halbjahre (`1. Halbjahr 2026/27`, `2. Halbjahr 2026/27`)
+
 ## [1.5.0] – 2026-12-02
 
 ### Hinzugefügt
@@ -160,7 +169,8 @@ Erste vollständige Version mit allen geplanten Phasen.
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.6.0
 [1.5.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.5.0
 [1.4.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.4.0
 [1.3.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.3.0

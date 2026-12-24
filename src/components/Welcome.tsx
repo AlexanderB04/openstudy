@@ -37,12 +37,15 @@ export function Welcome({ info, workspace, onNavigate }: WelcomeProps) {
   const { t } = useTranslation();
   const hasNotes = (workspace?.noteCount ?? 0) > 0;
   const notebookCount = workspace?.notebooks.length ?? 0;
-  const programCount = workspace?.programs.length ?? 0;
-  const semesterCount =
-    workspace?.programs.reduce(
-      (sum, program) => sum + program.semesters.length,
-      0,
-    ) ?? 0;
+  const allPrograms = [
+    ...(workspace?.programs ?? []),
+    ...(workspace?.school ?? []),
+  ];
+  const programCount = allPrograms.length;
+  const semesterCount = allPrograms.reduce(
+    (sum, program) => sum + program.semesters.length,
+    0,
+  );
 
   return (
     <div className="mx-auto max-w-5xl px-10 py-12">

@@ -30,7 +30,7 @@ export function MoveNoteDialog({
           dir: notebook.dir,
           label: notebook.title,
         }))
-    : info.programs.flatMap((program) =>
+    : (note.meta.area === "schule" ? info.school : info.programs).flatMap((program) =>
         program.semesters.flatMap((semester) =>
           semester.courses
             .filter((course) => !note.path.startsWith(`${course.dir}/`))

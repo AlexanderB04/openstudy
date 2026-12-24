@@ -36,6 +36,10 @@ pub struct ProgramMeta {
     pub slug: String,
     #[serde(default)]
     pub degree: String,
+    #[serde(default = "default_area")]
+    pub area: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub school_type: Option<String>,
     #[serde(default)]
     pub start: i32,
     #[serde(default)]
@@ -57,6 +61,10 @@ pub struct CourseMeta {
     pub slug: String,
     #[serde(default)]
     pub semester: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hours: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lecturer: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -128,6 +136,7 @@ pub struct NotebookMeta {
 pub struct WorkspaceInfo {
     pub path: String,
     pub programs: Vec<ProgramNode>,
+    pub school: Vec<ProgramNode>,
     pub notebooks: Vec<NotebookNode>,
     pub note_count: usize,
 }
@@ -139,6 +148,8 @@ pub struct ProgramNode {
     pub title: String,
     pub slug: String,
     pub degree: String,
+    pub area: String,
+    pub school_type: Option<String>,
     pub start: i32,
     pub color: String,
     pub order: i64,
@@ -185,6 +196,9 @@ pub struct CourseNode {
     pub dir: String,
     pub title: String,
     pub slug: String,
+    pub area: String,
+    pub level: Option<String>,
+    pub hours: Option<u32>,
     pub lecturer: Option<String>,
     pub credits: Option<u32>,
     pub color: Option<String>,

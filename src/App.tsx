@@ -41,7 +41,7 @@ const NoteEditor = lazy(() =>
 );
 
 function findContext(info: WorkspaceInfo | null, notePath: string) {
-  for (const program of info?.programs ?? []) {
+  for (const program of [...(info?.programs ?? []), ...(info?.school ?? [])]) {
     for (const semester of program.semesters) {
       for (const course of semester.courses) {
         if (course.lectures.some((lecture) => lecture.notePath === notePath)) {
@@ -66,7 +66,7 @@ function findContext(info: WorkspaceInfo | null, notePath: string) {
 
 function collectNoteTargets(info: WorkspaceInfo | null): NoteTarget[] {
   const study =
-    info?.programs.flatMap((program) =>
+    [...(info?.programs ?? []), ...(info?.school ?? [])].flatMap((program) =>
       program.semesters.flatMap((semester) =>
         semester.courses.flatMap((course) =>
           course.lectures.map((lecture) => ({
@@ -185,7 +185,13 @@ export default function App() {
     setSelectedPath(null);
   }
 
-  async function handleCreate(data: { title: string; lecturer?: string }) {
+  async function handleCreate(data: {
+    title: string;
+    lecturer?: string;
+    level?: string | null;
+    hours?: number | null;
+    template?: string | null;
+  }) {
     if (
       !dialogTarget ||
       dialogTarget.kind === "program" ||
@@ -199,6 +205,8 @@ export default function App() {
         dialogTarget.semesterDir,
         data.title,
         data.lecturer,
+        data.level,
+        data.hours,
       );
       return;
     }
@@ -221,6 +229,7 @@ export default function App() {
     const note = await workspace.createLecture(
       dialogTarget.courseDir,
       data.title,
+      data.template,
     );
     setSelectedPath(note.path);
     setView("notes");
@@ -230,8 +239,16 @@ export default function App() {
     title: string;
     degree: string;
     start: number | null;
+    area: "studium" | "schule";
+    schoolType: string | null;
   }) {
-    await workspace.createProgram(data.title, data.degree, data.start);
+    await workspace.createProgram(
+      data.title,
+      data.degree,
+      data.start,
+      data.area,
+      data.schoolType,
+    );
   }
 
   async function handleSemester(data: {
@@ -252,6 +269,8 @@ export default function App() {
     title: string;
     degree: string;
     start: number | null;
+    area: "studium" | "schule";
+    schoolType: string | null;
   }) {
     if (!editProgram) return;
     await workspace.updateProgram(
@@ -259,6 +278,7 @@ export default function App() {
       data.title,
       data.degree,
       data.start ?? new Date().getFullYear(),
+      data.schoolType,
     );
     setEditProgram(null);
   }
@@ -284,6 +304,8 @@ export default function App() {
     lecturer: string | null;
     credits: number | null;
     color: string | null;
+    level: string | null;
+    hours: number | null;
   }) {
     if (!editCourse) return;
     await workspace.updateCourse(
@@ -292,6 +314,8 @@ export default function App() {
       data.lecturer,
       data.credits,
       data.color,
+      data.level,
+      data.hours,
     );
     setEditCourse(null);
   }
@@ -490,6 +514,7 @@ export default function App() {
 
       {dialogTarget?.kind === "program" && (
         <ProgramDialog
+          area={dialogTarget.area ?? "studium"}
           onClose={() => setDialogTarget(null)}
           onSubmit={handleProgram}
         />
@@ -497,7 +522,11 @@ export default function App() {
 
       {dialogTarget?.kind === "semester" && (
         <SemesterDialog
-          programs={workspace.info?.programs ?? []}
+          programs={
+            dialogTarget.area === "schule"
+              ? (workspace.info?.school ?? [])
+              : [...(workspace.info?.programs ?? []), ...(workspace.info?.school ?? [])]
+          }
           defaultProgramDir={dialogTarget.programDir}
           onClose={() => setDialogTarget(null)}
           onSubmit={handleSemester}
@@ -524,7 +553,10 @@ export default function App() {
 
       {editSemester && (
         <SemesterDialog
-          programs={workspace.info?.programs ?? []}
+          programs={[
+            ...(workspace.info?.programs ?? []),
+            ...(workspace.info?.school ?? []),
+          ]}
           defaultProgramDir={editSemester.program.dir}
           initial={editSemester.semester}
           onClose={() => setEditSemester(null)}

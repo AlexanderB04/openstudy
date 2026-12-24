@@ -6,7 +6,13 @@ import { Modal } from "./Modal";
 type CreateDialogProps = {
   target: CreateTarget;
   onClose: () => void;
-  onSubmit: (data: { title: string; lecturer?: string }) => Promise<void>;
+  onSubmit: (data: {
+    title: string;
+    lecturer?: string;
+    level?: string | null;
+    hours?: number | null;
+    template?: string | null;
+  }) => Promise<void>;
 };
 
 const INPUT_CLASSES =
@@ -16,30 +22,49 @@ export function CreateDialog({ target, onClose, onSubmit }: CreateDialogProps) {
   const { t } = useTranslation();
   const [title, setTitle] = useState("");
   const [lecturer, setLecturer] = useState("");
+  const [level, setLevel] = useState("gk");
+  const [hours, setHours] = useState("");
+  const [template, setTemplate] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const isSchool = target.kind === "course" || target.kind === "lecture"
+    ? target.area === "schule"
+    : false;
+
   const heading =
     target.kind === "course"
-      ? t("create.courseTitle")
+      ? isSchool
+        ? t("create.schoolCourseTitle")
+        : t("create.courseTitle")
       : target.kind === "lecture"
-        ? t("create.lectureTitle")
+        ? isSchool
+          ? t("create.schoolLectureTitle")
+          : t("create.lectureTitle")
         : target.kind === "notebook"
           ? t("create.notebookTitle")
           : t("create.noteTitle");
   const description =
     target.kind === "course"
-      ? t("create.courseDescription")
+      ? isSchool
+        ? t("create.schoolCourseDescription")
+        : t("create.courseDescription")
       : target.kind === "lecture"
-        ? t("create.lectureDescription")
+        ? isSchool
+          ? t("create.schoolLectureDescription")
+          : t("create.lectureDescription")
         : target.kind === "notebook"
           ? t("create.notebookDescription")
           : t("create.noteDescription");
   const placeholder =
     target.kind === "course"
-      ? t("create.namePlaceholder")
+      ? isSchool
+        ? t("create.fachPlaceholder")
+        : t("create.namePlaceholder")
       : target.kind === "lecture"
-        ? t("create.lecturePlaceholder")
+        ? isSchool
+          ? t("create.lecturePlaceholder")
+          : t("create.lecturePlaceholder")
         : target.kind === "notebook"
           ? t("create.notebookPlaceholder")
           : t("create.notePlaceholder");
@@ -59,12 +84,20 @@ export function CreateDialog({ target, onClose, onSubmit }: CreateDialogProps) {
       return;
     }
 
+    const parsedHours = Number.parseInt(hours, 10);
     setBusy(true);
     setError(null);
     try {
       await onSubmit({
         title: trimmed,
         lecturer: lecturer.trim() || undefined,
+        level: isSchool && target.kind === "course" ? level : null,
+        hours:
+          isSchool && target.kind === "course" && Number.isFinite(parsedHours)
+            ? parsedHours
+            : null,
+        template:
+          isSchool && target.kind === "lecture" ? template || null : null,
       });
       onClose();
     } catch (cause) {
@@ -98,17 +131,76 @@ export function CreateDialog({ target, onClose, onSubmit }: CreateDialogProps) {
         </label>
 
         {target.kind === "course" && (
+          <>
+            <label className="block">
+              <span className="mb-1.5 block text-[12px] font-medium">
+                {isSchool ? t("create.lecturer") : t("create.lecturer")}
+              </span>
+              <input
+                value={lecturer}
+                onChange={(event) => setLecturer(event.target.value)}
+                placeholder={
+                  isSchool
+                    ? t("create.teacherPlaceholder")
+                    : t("create.lecturerPlaceholder")
+                }
+                className={INPUT_CLASSES}
+                disabled={busy}
+              />
+            </label>
+            {isSchool && (
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="mb-1.5 block text-[12px] font-medium">
+                    {t("create.level")}
+                  </span>
+                  <select
+                    value={level}
+                    onChange={(event) => setLevel(event.target.value)}
+                    className={INPUT_CLASSES}
+                    disabled={busy}
+                  >
+                    <option value="gk">{t("create.levelGk")}</option>
+                    <option value="lk">{t("create.levelLk")}</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-[12px] font-medium">
+                    {t("create.hours")}
+                  </span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="40"
+                    value={hours}
+                    onChange={(event) => setHours(event.target.value)}
+                    placeholder="z. B. 5"
+                    className={INPUT_CLASSES}
+                    disabled={busy}
+                  />
+                </label>
+              </div>
+            )}
+          </>
+        )}
+
+        {target.kind === "lecture" && isSchool && (
           <label className="block">
             <span className="mb-1.5 block text-[12px] font-medium">
-              {t("create.lecturer")}
+              {t("create.template")}
             </span>
-            <input
-              value={lecturer}
-              onChange={(event) => setLecturer(event.target.value)}
-              placeholder={t("create.lecturerPlaceholder")}
+            <select
+              value={template}
+              onChange={(event) => setTemplate(event.target.value)}
               className={INPUT_CLASSES}
               disabled={busy}
-            />
+            >
+              <option value="">{t("create.templateNone")}</option>
+              <option value="math">{t("create.templateMath")}</option>
+              <option value="language">{t("create.templateLanguage")}</option>
+              <option value="science">{t("create.templateScience")}</option>
+              <option value="coding">{t("create.templateCoding")}</option>
+            </select>
           </label>
         )}
 

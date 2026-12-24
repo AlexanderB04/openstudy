@@ -18,11 +18,16 @@ export function CourseDialog({
     lecturer: string | null;
     credits: number | null;
     color: string | null;
+    level: string | null;
+    hours: number | null;
   }) => Promise<void>;
 }) {
   const { t } = useTranslation();
+  const isSchool = initial.area === "schule";
   const [title, setTitle] = useState(initial.title);
   const [lecturer, setLecturer] = useState(initial.lecturer ?? "");
+  const [level, setLevel] = useState(initial.level || "gk");
+  const [hours, setHours] = useState(initial.hours ? String(initial.hours) : "");
   const [credits, setCredits] = useState(
     initial.credits ? String(initial.credits) : "",
   );
@@ -35,6 +40,7 @@ export function CourseDialog({
     if (!title.trim() || busy) return;
 
     const parsedCredits = Number.parseInt(credits, 10);
+    const parsedHours = Number.parseInt(hours, 10);
     setBusy(true);
     setError(null);
     try {
@@ -43,6 +49,8 @@ export function CourseDialog({
         lecturer: lecturer.trim() || null,
         credits: Number.isFinite(parsedCredits) ? parsedCredits : null,
         color,
+        level: isSchool ? level : null,
+        hours: isSchool && Number.isFinite(parsedHours) ? parsedHours : null,
       });
       onClose();
     } catch (cause) {
@@ -74,7 +82,7 @@ export function CourseDialog({
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="mb-1.5 block text-[12px] font-medium">
-              {t("create.lecturer")}
+              {isSchool ? t("create.lecturer") : t("create.lecturer")}
             </span>
             <input
               value={lecturer}
@@ -82,20 +90,52 @@ export function CourseDialog({
               className={INPUT}
             />
           </label>
+          {isSchool ? (
+            <label className="block">
+              <span className="mb-1.5 block text-[12px] font-medium">
+                {t("create.hours")}
+              </span>
+              <input
+                type="number"
+                min="1"
+                max="40"
+                value={hours}
+                onChange={(event) => setHours(event.target.value)}
+                className={INPUT}
+              />
+            </label>
+          ) : (
+            <label className="block">
+              <span className="mb-1.5 block text-[12px] font-medium">
+                {t("create.credits")}
+              </span>
+              <input
+                type="number"
+                min="0"
+                max="60"
+                value={credits}
+                onChange={(event) => setCredits(event.target.value)}
+                className={INPUT}
+              />
+            </label>
+          )}
+        </div>
+
+        {isSchool && (
           <label className="block">
             <span className="mb-1.5 block text-[12px] font-medium">
-              {t("create.credits")}
+              {t("create.level")}
             </span>
-            <input
-              type="number"
-              min="0"
-              max="60"
-              value={credits}
-              onChange={(event) => setCredits(event.target.value)}
+            <select
+              value={level}
+              onChange={(event) => setLevel(event.target.value)}
               className={INPUT}
-            />
+            >
+              <option value="gk">{t("create.levelGk")}</option>
+              <option value="lk">{t("create.levelLk")}</option>
+            </select>
           </label>
-        </div>
+        )}
 
         <label className="flex items-center gap-3">
           <span className="text-[12px] font-medium">{t("create.color")}</span>
