@@ -4,6 +4,16 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [2.0.0] – 2026-12-24
+
+### Hinzugefügt
+
+- Schnellerfassung (⌘/Ctrl+⇧+N und Plus neben der Suche) sammelt Kurznotizen in `persoenlich/schnellerfassung/`
+- Stundenplan (`stundenplan.json`, `openstudy/timetable@1`) mit Formular, Wochenansicht und Anzeige der heutigen Stunden auf „Heute“
+- Optionale Notenübersicht (`noten.json`, `openstudy/grades@1`) mit Gewichtung, Punkte-Umrechnung, gewichtetem Schnitt und Löschen
+- Anki-Import (`.apkg`) als Karteikarten mit HTML-Bereinigung und Duplikatprüfung
+- Import von Obsidian-/Markdown-Ordnern als Lektionen eines Kurses
+
 ## [1.9.0] – 2026-12-24
 
 ### Hinzugefügt
@@ -199,7 +209,8 @@ Erste vollständige Version mit allen geplanten Phasen.
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v2.0.0
 [1.9.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.9.0
 [1.8.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.8.0
 [1.7.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.7.0

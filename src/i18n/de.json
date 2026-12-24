@@ -598,7 +598,7 @@
     "open": "Quelle öffnen"
   },
   "footer": {
-    "phase": "Version 1.9 · Lernziele & Quiz",
+    "phase": "Version 2.0 · Studium & Schule",
     "madeFor": "Für Studierende und alle, die Notizen machen"
   },
   "move": {
@@ -661,7 +661,8 @@
     "noEventsHint": "Termine und Klausuren legst du im Kalender an.",
     "recentNotes": "Zuletzt bearbeitet",
     "noNotesHint": "Sobald du Notizen schreibst, erscheinen sie hier.",
-    "footer": "Alles lokal gespeichert – keine Konten, keine Telemetrie."
+    "footer": "Alles lokal gespeichert – keine Konten, keine Telemetrie.",
+    "scheduleTitle": "Stundenplan heute"
   },
   "calendar": {
     "title": "Kalender",
@@ -688,7 +689,27 @@
       "test": "Test",
       "abgabe": "Abgabe",
       "sonstiges": "Sonstiges"
-    }
+    },
+    "timetableTitle": "Stundenplan",
+    "weekday": {
+      "1": "Montag",
+      "2": "Dienstag",
+      "3": "Mittwoch",
+      "4": "Donnerstag",
+      "5": "Freitag",
+      "6": "Samstag",
+      "7": "Sonntag"
+    },
+    "noSlots": "Noch keine Unterrichtsstunden eingetragen.",
+    "addSlotTitle": "Stunde hinzufügen",
+    "slotDay": "Tag",
+    "slotSubject": "Fach",
+    "slotSubjectPlaceholder": "z. B. Mathematik",
+    "slotStart": "Beginn",
+    "slotEnd": "Ende",
+    "slotRoom": "Raum",
+    "slotTeacher": "Lehrkraft",
+    "addSlot": "Stunde eintragen"
   },
   "progress": {
     "title": "Fortschritt",
@@ -703,7 +724,13 @@
     "mastered": "Gemeistert (Stabilität ≥ 7 Tage)",
     "cards": "{{count}} Karten · {{due}} fällig",
     "noCards": "Noch keine Karte",
-    "openNote": "Notiz öffnen"
+    "openNote": "Notiz öffnen",
+    "importTitle": "Importe",
+    "importSubtitle": "Bestehende Karten und Notizen weiterverwenden: Anki-Decks (.apkg) als Karteikarten, Obsidian-/Markdown-Ordner als neue Lektionen im gewählten Kurs.",
+    "importAnki": "Anki-Deck importieren (.apkg)",
+    "importMarkdown": "Markdown-Ordner importieren",
+    "importAnkiDone": "{{value}} Karten aus Anki importiert.",
+    "importMarkdownDone": "{{value}} Notizen importiert."
   },
   "quiz": {
     "title": "Quiz aus Notiz",
@@ -724,5 +751,40 @@
     "subtitle": "CSV/TSV mit einer Zeile pro Vokabel: wort;bedeutung;beispielsatz (Beispiel optional). Jede Vokabel wird als getippte Karte mit Umkehrung angelegt.",
     "import": "Vokabeldatei wählen …",
     "imported": "{{value}} Vokabeln importiert."
+  },
+  "quick": {
+    "open": "Schnellerfassung (⌘⇧N)",
+    "title": "Schnellerfassung",
+    "description": "Kurz notieren – landet in „Persönlich › Schnellerfassung“ und bleibt als Markdown-Datei.",
+    "placeholder": "Was möchtest du festhalten?",
+    "hint": "⌘⇧N öffnet die Schnellerfassung von überall in der App.",
+    "save": "Speichern"
+  },
+  "grades": {
+    "title": "Notenübersicht",
+    "subtitle": "Optionaler, lokaler Notenüberblick für Klausuren, Tests, mündliche Leistungen und Hausaufgaben – gewichtet und ohne Cloud.",
+    "average": "Ø aus {{value}} Noten",
+    "totalWeight": "Gewichtung {{value}}",
+    "empty": "Noch keine Noten eingetragen.",
+    "pointsShort": "Punkte",
+    "kindLabel": "Art",
+    "gradeTitle": "Titel",
+    "gradePlaceholder": "z. B. Mathe-Klausur 1",
+    "gradeValue": "Note (1–6)",
+    "points": "Punkte",
+    "maxPoints": "Max. Punkte",
+    "weight": "Gewicht",
+    "date": "Datum",
+    "course": "Fach/Kurs",
+    "addTitle": "Note hinzufügen",
+    "add": "Note eintragen",
+    "invalidNumber": "Bitte gültige Zahlen eingeben.",
+    "kind": {
+      "klausur": "Klausur",
+      "test": "Test",
+      "muendlich": "Mündlich",
+      "hausaufgabe": "Hausaufgabe",
+      "sonstiges": "Sonstiges"
+    }
   }
 }

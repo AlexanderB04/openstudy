@@ -2,9 +2,12 @@ import { open } from "@tauri-apps/plugin-dialog";
 import {
   Check,
   FileText,
+  GraduationCap,
   Loader2,
   Play,
+  Plus,
   Target,
+  Trash2,
   Upload,
   X,
 } from "lucide-react";
@@ -14,6 +17,8 @@ import {
   api,
   type CourseProgress,
   type DeckSummary,
+  type GradeEntry,
+  type GradeSummary,
   type QuizQuestion,
 } from "../lib/api";
 import type { NoteTarget } from "../lib/links";
@@ -36,8 +41,15 @@ function pct(value: number, total: number): number {
   return total > 0 ? Math.round((value / total) * 100) : 0;
 }
 
+function todayIso(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 export function ProgressPage({ notes, onOpenNote }: ProgressPageProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [decks, setDecks] = useState<DeckSummary[]>([]);
   const [deckDir, setDeckDir] = useState("");
   const [progress, setProgress] = useState<CourseProgress | null>(null);
@@ -49,6 +61,19 @@ export function ProgressPage({ notes, onOpenNote }: ProgressPageProps) {
   const [quiz, setQuiz] = useState<QuizState | null>(null);
   const [answerInput, setAnswerInput] = useState("");
   const [quizBusy, setQuizBusy] = useState(false);
+
+  const [grades, setGrades] = useState<GradeEntry[]>([]);
+  const [gradeSummary, setGradeSummary] = useState<GradeSummary | null>(null);
+  const [gradeTitle, setGradeTitle] = useState("");
+  const [gradeKind, setGradeKind] = useState("klausur");
+  const [gradeValue, setGradeValue] = useState("");
+  const [gradePoints, setGradePoints] = useState("");
+  const [gradeMax, setGradeMax] = useState("");
+  const [gradeWeight, setGradeWeight] = useState("1");
+  const [gradeDate, setGradeDate] = useState(todayIso());
+  const [gradeCourse, setGradeCourse] = useState("");
+  const [gradeBusy, setGradeBusy] = useState(false);
+  const [importMessage, setImportMessage] = useState<string | null>(null);
 
   async function loadDecks() {
     try {
@@ -63,9 +88,105 @@ export function ProgressPage({ notes, onOpenNote }: ProgressPageProps) {
     }
   }
 
+  async function loadGrades() {
+    try {
+      const [entries, summary] = await Promise.all([
+        api.listGrades(),
+        api.gradeSummary(),
+      ]);
+      setGrades(entries);
+      setGradeSummary(summary);
+    } catch (cause) {
+      setError(String(cause));
+    }
+  }
+
   useEffect(() => {
     void loadDecks();
+    void loadGrades();
   }, []);
+
+  async function addGrade() {
+    if (!gradeTitle.trim() || gradeBusy) return;
+    const parsedGrade = gradeValue.trim() ? Number.parseFloat(gradeValue.replace(",", ".")) : null;
+    const parsedPoints = gradePoints.trim() ? Number.parseFloat(gradePoints.replace(",", ".")) : null;
+    const parsedMax = gradeMax.trim() ? Number.parseFloat(gradeMax.replace(",", ".")) : null;
+    const parsedWeight = gradeWeight.trim() ? Number.parseFloat(gradeWeight.replace(",", ".")) : 1;
+    if (
+      (parsedGrade !== null && !Number.isFinite(parsedGrade)) ||
+      (parsedPoints !== null && !Number.isFinite(parsedPoints)) ||
+      (parsedMax !== null && !Number.isFinite(parsedMax)) ||
+      (parsedWeight !== null && !Number.isFinite(parsedWeight))
+    ) {
+      setError(t("grades.invalidNumber"));
+      return;
+    }
+    setGradeBusy(true);
+    setError(null);
+    try {
+      await api.addGrade({
+        title: gradeTitle.trim(),
+        kind: gradeKind,
+        grade: parsedGrade,
+        points: parsedPoints,
+        maxPoints: parsedMax,
+        weight: parsedWeight,
+        date: gradeDate || null,
+        course: gradeCourse.trim() || null,
+      });
+      setGradeTitle("");
+      setGradeValue("");
+      setGradePoints("");
+      setGradeMax("");
+      setGradeCourse("");
+      await loadGrades();
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setGradeBusy(false);
+    }
+  }
+
+  async function removeGrade(id: string) {
+    try {
+      await api.deleteGrade(id);
+      await loadGrades();
+    } catch (cause) {
+      setError(String(cause));
+    }
+  }
+
+  async function importAnki() {
+    if (!deckDir) return;
+    setError(null);
+    setImportMessage(null);
+    try {
+      const selected = await open({
+        multiple: false,
+        filters: [{ name: "Anki", extensions: ["apkg"] }],
+      });
+      if (typeof selected !== "string") return;
+      const added = await api.importAnki(deckDir, selected);
+      setImportMessage(t("progress.importAnkiDone", { value: added }));
+      await loadDecks();
+    } catch (cause) {
+      setError(String(cause));
+    }
+  }
+
+  async function importMarkdown() {
+    if (!deckDir) return;
+    setError(null);
+    setImportMessage(null);
+    try {
+      const selected = await open({ directory: true, multiple: false });
+      if (typeof selected !== "string") return;
+      const added = await api.importMarkdownFolder(deckDir, selected);
+      setImportMessage(t("progress.importMarkdownDone", { value: added }));
+    } catch (cause) {
+      setError(String(cause));
+    }
+  }
 
   useEffect(() => {
     if (!deckDir) {
@@ -436,6 +557,197 @@ export function ProgressPage({ notes, onOpenNote }: ProgressPageProps) {
           <Upload size={13} />
           {t("vocab.import")}
         </button>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted">
+          <GraduationCap size={13} />
+          {t("grades.title")}
+        </h2>
+        <p className="mt-1 max-w-xl text-[12px] leading-relaxed text-muted">{t("grades.subtitle")}</p>
+
+        <div className="mt-3 grid gap-5 lg:grid-cols-[1fr_340px]">
+          <div>
+            {gradeSummary && (
+              <div className="mb-3 flex items-center gap-4 rounded-2xl border border-line bg-surface px-4 py-3">
+                <span className="text-[26px] font-semibold leading-none">
+                  {gradeSummary.average !== null
+                    ? gradeSummary.average.toLocaleString(i18n.language === "de" ? "de-DE" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                    : "–"}
+                </span>
+                <span className="text-[12px] text-muted">
+                  {t("grades.average", { value: gradeSummary.count })} · {t("grades.totalWeight", { value: gradeSummary.totalWeight })}
+                </span>
+              </div>
+            )}
+            {grades.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-line px-4 py-4 text-[12.5px] text-muted">
+                {t("grades.empty")}
+              </p>
+            ) : (
+              <ul className="space-y-1.5">
+                {grades.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium">{entry.title}</span>
+                      <span className="mt-0.5 block text-[10.5px] text-muted">
+                        {entry.date} · {t(`grades.kind.${entry.kind}`)}
+                        {entry.course ? ` · ${entry.course}` : ""}
+                        {entry.points !== null && entry.maxPoints !== null
+                          ? ` · ${entry.points}/${entry.maxPoints} ${t("grades.pointsShort")}`
+                          : ""}
+                        {` · ×${entry.weight}`}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-[15px] font-semibold">
+                      {entry.grade !== null
+                        ? entry.grade.toLocaleString(i18n.language === "de" ? "de-DE" : "en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+                        : "–"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void removeGrade(entry.id)}
+                      aria-label={t("sidebar.delete")}
+                      className="text-muted hover:text-warn"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void addGrade();
+            }}
+            className="space-y-2.5 rounded-2xl border border-line bg-surface p-4"
+          >
+            <h3 className="text-[13px] font-semibold">{t("grades.addTitle")}</h3>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block">
+                <span className="mb-1 block text-[11.5px] font-medium">{t("grades.gradeTitle")}</span>
+                <input
+                  value={gradeTitle}
+                  onChange={(event) => setGradeTitle(event.target.value)}
+                  placeholder={t("grades.gradePlaceholder")}
+                  className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-[12.5px] outline-none focus:border-accent"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11.5px] font-medium">{t("grades.kindLabel")}</span>
+                <select
+                  value={gradeKind}
+                  onChange={(event) => setGradeKind(event.target.value)}
+                  className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-[12.5px] outline-none focus:border-accent"
+                >
+                  <option value="klausur">{t("grades.kind.klausur")}</option>
+                  <option value="test">{t("grades.kind.test")}</option>
+                  <option value="muendlich">{t("grades.kind.muendlich")}</option>
+                  <option value="hausaufgabe">{t("grades.kind.hausaufgabe")}</option>
+                  <option value="sonstiges">{t("grades.kind.sonstiges")}</option>
+                </select>
+              </label>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <label className="block">
+                <span className="mb-1 block text-[11.5px] font-medium">{t("grades.gradeValue")}</span>
+                <input
+                  value={gradeValue}
+                  onChange={(event) => setGradeValue(event.target.value)}
+                  placeholder="1,0–6,0"
+                  className="w-full rounded-lg border border-line bg-elevated px-2.5 py-2 text-[12.5px] outline-none focus:border-accent"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11.5px] font-medium">{t("grades.points")}</span>
+                <input
+                  value={gradePoints}
+                  onChange={(event) => setGradePoints(event.target.value)}
+                  className="w-full rounded-lg border border-line bg-elevated px-2.5 py-2 text-[12.5px] outline-none focus:border-accent"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11.5px] font-medium">{t("grades.maxPoints")}</span>
+                <input
+                  value={gradeMax}
+                  onChange={(event) => setGradeMax(event.target.value)}
+                  className="w-full rounded-lg border border-line bg-elevated px-2.5 py-2 text-[12.5px] outline-none focus:border-accent"
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <label className="block">
+                <span className="mb-1 block text-[11.5px] font-medium">{t("grades.weight")}</span>
+                <input
+                  value={gradeWeight}
+                  onChange={(event) => setGradeWeight(event.target.value)}
+                  className="w-full rounded-lg border border-line bg-elevated px-2.5 py-2 text-[12.5px] outline-none focus:border-accent"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11.5px] font-medium">{t("grades.date")}</span>
+                <input
+                  type="date"
+                  value={gradeDate}
+                  onChange={(event) => setGradeDate(event.target.value)}
+                  className="w-full rounded-lg border border-line bg-elevated px-2 py-2 text-[12px] outline-none focus:border-accent"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11.5px] font-medium">{t("grades.course")}</span>
+                <input
+                  value={gradeCourse}
+                  onChange={(event) => setGradeCourse(event.target.value)}
+                  className="w-full rounded-lg border border-line bg-elevated px-2.5 py-2 text-[12.5px] outline-none focus:border-accent"
+                />
+              </label>
+            </div>
+            <button
+              type="submit"
+              disabled={gradeBusy || !gradeTitle.trim()}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-[12.5px] font-medium text-accent-ink disabled:opacity-40"
+            >
+              <Plus size={13} />
+              {t("grades.add")}
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted">
+          {t("progress.importTitle")}
+        </h2>
+        <p className="mt-1 max-w-xl text-[12px] leading-relaxed text-muted">{t("progress.importSubtitle")}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={!deckDir}
+            onClick={() => void importAnki()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-[12.5px] font-medium disabled:opacity-40"
+          >
+            <Upload size={13} />
+            {t("progress.importAnki")}
+          </button>
+          <button
+            type="button"
+            disabled={!deckDir}
+            onClick={() => void importMarkdown()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-[12.5px] font-medium disabled:opacity-40"
+          >
+            <Upload size={13} />
+            {t("progress.importMarkdown")}
+          </button>
+        </div>
+        {importMessage && (
+          <p className="mt-3 text-[12px] text-accent">{importMessage}</p>
+        )}
       </section>
     </div>
   );

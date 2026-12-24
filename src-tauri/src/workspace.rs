@@ -3946,6 +3946,13 @@ impl Workspace {
         recent.sort_by(|left, right| right.updated.cmp(&left.updated));
         recent.truncate(5);
 
+        let weekday = Local::now().format("%u").to_string().parse::<u32>().unwrap_or(0);
+        let today_slots: Vec<TimetableSlot> = self
+            .list_slots()?
+            .into_iter()
+            .filter(|slot| slot.day as u32 == weekday)
+            .collect();
+
         Ok(TodayOverview {
             due_cards,
             due_minutes: ((due_cards as f64) * 1.5).ceil() as usize,
@@ -3953,6 +3960,7 @@ impl Workspace {
             tasks_overdue,
             upcoming_events,
             recent_notes: recent,
+            today_slots,
         })
     }
 
@@ -4204,6 +4212,484 @@ impl Workspace {
     pub fn generate_quiz(&self, note_path: &str) -> Result<Vec<QuizQuestion>, String> {
         let note = self.read_note(note_path)?;
         Ok(build_quiz(&note.body))
+    }
+
+    fn timetable_path(&self) -> PathBuf {
+        self.root.join("stundenplan.json")
+    }
+
+    fn read_timetable_file(&self) -> TimetableFile {
+        let Ok(raw) = fs::read_to_string(self.timetable_path()) else {
+            return TimetableFile {
+                schema: "openstudy/timetable@1".to_string(),
+                slots: Vec::new(),
+            };
+        };
+        let mut file: TimetableFile = serde_json::from_str(&raw).unwrap_or(TimetableFile {
+            schema: "openstudy/timetable@1".to_string(),
+            slots: Vec::new(),
+        });
+        if file.schema.is_empty() {
+            file.schema = "openstudy/timetable@1".to_string();
+        }
+        file
+    }
+
+    fn write_timetable_file(&self, file: &TimetableFile) -> Result<(), String> {
+        let raw = serde_json::to_string_pretty(file)
+            .map_err(|error| format!("Stundenplan konnte nicht geschrieben werden: {error}"))?;
+        self.backup(&self.timetable_path())?;
+        write_atomic(&self.timetable_path(), &format!("{raw}\n"))
+    }
+
+    fn validate_time(value: &str) -> Result<String, String> {
+        let value = value.trim();
+        let mut parts = value.split(':');
+        let hour = parts
+            .next()
+            .and_then(|part| part.parse::<u32>().ok())
+            .ok_or_else(|| "Bitte eine Uhrzeit wie 08:00 angeben.".to_string())?;
+        let minute = parts
+            .next()
+            .and_then(|part| part.parse::<u32>().ok())
+            .ok_or_else(|| "Bitte eine Uhrzeit wie 08:00 angeben.".to_string())?;
+        if parts.next().is_some() || hour > 23 || minute > 59 {
+            return Err("Bitte eine Uhrzeit wie 08:00 angeben.".to_string());
+        }
+        Ok(format!("{hour:02}:{minute:02}"))
+    }
+
+    pub fn list_slots(&self) -> Result<Vec<TimetableSlot>, String> {
+        let mut slots = self.read_timetable_file().slots;
+        slots.sort_by(|left, right| {
+            left.day
+                .cmp(&right.day)
+                .then_with(|| left.start.cmp(&right.start))
+                .then_with(|| left.subject.to_lowercase().cmp(&right.subject.to_lowercase()))
+        });
+        Ok(slots)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_slot(
+        &self,
+        day: u8,
+        start: &str,
+        end: &str,
+        subject: &str,
+        teacher: &str,
+        room: &str,
+    ) -> Result<TimetableSlot, String> {
+        if !(1..=7).contains(&day) {
+            return Err("Bitte einen Wochentag zwischen Montag und Sonntag angeben.".to_string());
+        }
+        let subject = subject.trim();
+        if subject.is_empty() {
+            return Err("Bitte ein Fach für die Stunde angeben.".to_string());
+        }
+        let start = Self::validate_time(start)?;
+        let end = Self::validate_time(end)?;
+        if end <= start {
+            return Err("Die Endzeit muss nach der Startzeit liegen.".to_string());
+        }
+        let mut file = self.read_timetable_file();
+        let now = now_iso();
+        let slot = TimetableSlot {
+            id: Uuid::new_v4().to_string(),
+            day,
+            start,
+            end,
+            subject: subject.to_string(),
+            teacher: teacher.trim().to_string(),
+            room: room.trim().to_string(),
+            created: now.clone(),
+            updated: now,
+        };
+        file.slots.push(slot.clone());
+        self.write_timetable_file(&file)?;
+        Ok(slot)
+    }
+
+    pub fn delete_slot(&self, id: &str) -> Result<(), String> {
+        let mut file = self.read_timetable_file();
+        let before = file.slots.len();
+        file.slots.retain(|slot| slot.id != id);
+        if file.slots.len() == before {
+            return Err("Die Stunde wurde nicht gefunden.".to_string());
+        }
+        self.write_timetable_file(&file)
+    }
+
+    fn grades_path(&self) -> PathBuf {
+        self.root.join("noten.json")
+    }
+
+    fn read_grades_file(&self) -> GradesFile {
+        let Ok(raw) = fs::read_to_string(self.grades_path()) else {
+            return GradesFile {
+                schema: "openstudy/grades@1".to_string(),
+                entries: Vec::new(),
+            };
+        };
+        let mut file: GradesFile = serde_json::from_str(&raw).unwrap_or(GradesFile {
+            schema: "openstudy/grades@1".to_string(),
+            entries: Vec::new(),
+        });
+        if file.schema.is_empty() {
+            file.schema = "openstudy/grades@1".to_string();
+        }
+        file
+    }
+
+    fn write_grades_file(&self, file: &GradesFile) -> Result<(), String> {
+        let raw = serde_json::to_string_pretty(file)
+            .map_err(|error| format!("Noten konnten nicht geschrieben werden: {error}"))?;
+        self.backup(&self.grades_path())?;
+        write_atomic(&self.grades_path(), &format!("{raw}\n"))
+    }
+
+    fn effective_grade(entry: &GradeEntry) -> Option<f64> {
+        if let Some(grade) = entry.grade {
+            return Some(grade);
+        }
+        let points = entry.points?;
+        let max_points = entry.max_points?;
+        if max_points <= 0.0 {
+            return None;
+        }
+        let percent = points / max_points * 100.0;
+        Some(if percent >= 87.0 {
+            1.0
+        } else if percent >= 75.0 {
+            2.0
+        } else if percent >= 63.0 {
+            3.0
+        } else if percent >= 50.0 {
+            4.0
+        } else if percent >= 30.0 {
+            5.0
+        } else {
+            6.0
+        })
+    }
+
+    pub fn list_grades(&self) -> Result<Vec<GradeEntry>, String> {
+        let mut entries = self.read_grades_file().entries;
+        entries.sort_by(|left, right| right.date.cmp(&left.date));
+        Ok(entries)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_grade(
+        &self,
+        title: &str,
+        kind: &str,
+        grade: Option<f64>,
+        points: Option<f64>,
+        max_points: Option<f64>,
+        weight: f64,
+        date: &str,
+        course: &str,
+    ) -> Result<GradeEntry, String> {
+        let title = title.trim();
+        if title.is_empty() {
+            return Err("Bitte einen Titel für die Note angeben.".to_string());
+        }
+        if let Some(grade) = grade {
+            if !(1.0..=6.0).contains(&grade) {
+                return Err("Die Note muss zwischen 1,0 und 6,0 liegen.".to_string());
+            }
+        }
+        if grade.is_none() && (points.is_none() || max_points.is_none()) {
+            return Err("Bitte eine Note oder Punkte mit Maximalpunktzahl angeben.".to_string());
+        }
+        if let (Some(points), Some(max_points)) = (points, max_points) {
+            if max_points <= 0.0 || points < 0.0 || points > max_points {
+                return Err("Punkte müssen zwischen 0 und der Maximalpunktzahl liegen.".to_string());
+            }
+        }
+        if !weight.is_finite() || weight <= 0.0 {
+            return Err("Das Gewicht muss größer als 0 sein.".to_string());
+        }
+        let date = if date.trim().is_empty() {
+            Local::now().date_naive().format("%Y-%m-%d").to_string()
+        } else {
+            Self::validate_event_date(date)?
+        };
+        let kind = match kind.trim() {
+            "klausur" => "klausur",
+            "test" => "test",
+            "muendlich" => "muendlich",
+            "hausaufgabe" => "hausaufgabe",
+            _ => "sonstiges",
+        }
+        .to_string();
+        let mut file = self.read_grades_file();
+        let now = now_iso();
+        let entry = GradeEntry {
+            id: Uuid::new_v4().to_string(),
+            title: title.to_string(),
+            kind,
+            grade,
+            points,
+            max_points,
+            weight,
+            date,
+            course: course.trim().to_string(),
+            created: now.clone(),
+            updated: now,
+        };
+        file.entries.push(entry.clone());
+        self.write_grades_file(&file)?;
+        Ok(entry)
+    }
+
+    pub fn delete_grade(&self, id: &str) -> Result<(), String> {
+        let mut file = self.read_grades_file();
+        let before = file.entries.len();
+        file.entries.retain(|entry| entry.id != id);
+        if file.entries.len() == before {
+            return Err("Die Note wurde nicht gefunden.".to_string());
+        }
+        self.write_grades_file(&file)
+    }
+
+    pub fn grade_summary(&self) -> Result<GradeSummary, String> {
+        let entries = self.read_grades_file().entries;
+        let mut weighted_sum = 0.0;
+        let mut total_weight = 0.0;
+        let mut count = 0usize;
+        for entry in &entries {
+            if let Some(grade) = Self::effective_grade(entry) {
+                weighted_sum += grade * entry.weight;
+                total_weight += entry.weight;
+                count += 1;
+            }
+        }
+        Ok(GradeSummary {
+            average: if total_weight > 0.0 {
+                Some(weighted_sum / total_weight)
+            } else {
+                None
+            },
+            total_weight,
+            count,
+        })
+    }
+
+    pub fn quick_capture(&self, text: &str) -> Result<Note, String> {
+        let text = text.trim();
+        if text.is_empty() {
+            return Err("Bitte einen Text für die Schnellerfassung angeben.".to_string());
+        }
+        let personal_root = self.root.join("persoenlich");
+        fs::create_dir_all(&personal_root)
+            .map_err(|error| format!("Persönlicher Ordner fehlt: {error}"))?;
+        let mut notebook_dir: Option<PathBuf> = None;
+        for path in subdirs(&personal_root)? {
+            let meta: Option<NotebookMeta> = read_meta(&path.join("notizbuch.md"));
+            if meta.as_ref().map(|value| value.slug.as_str()) == Some("schnellerfassung")
+                || meta.as_ref().map(|value| value.title.as_str()) == Some("Schnellerfassung")
+            {
+                notebook_dir = Some(path);
+                break;
+            }
+        }
+        let notebook = if let Some(path) = notebook_dir {
+            NotebookNode {
+                dir: self.relative(&path),
+                title: "Schnellerfassung".to_string(),
+                slug: "schnellerfassung".to_string(),
+                color: "#206A4F".to_string(),
+                order: 0,
+                notes: Vec::new(),
+            }
+        } else {
+            self.create_notebook("Schnellerfassung")?
+        };
+
+        let existing = self
+            .read_personal_note(&notebook.dir)
+            .ok();
+        if let Some(note) = existing {
+            let body = if note.body.trim().is_empty() {
+                text.to_string()
+            } else {
+                format!("{}\n\n{text}", note.body.trim_end())
+            };
+            let outcome = self.save_note(
+                &note.path,
+                &note.meta.title,
+                &body,
+                note.meta.tags.clone(),
+                Some(note.meta.updated.clone()),
+            )?;
+            return outcome
+                .note
+                .ok_or_else(|| "Schnellerfassung konnte nicht gespeichert werden.".to_string());
+        }
+
+        let created = self.create_personal_note(&notebook.dir, "Schnellerfassung")?;
+        let outcome = self.save_note(
+            &created.path,
+            &created.meta.title,
+            text,
+            Vec::new(),
+            Some(created.meta.updated.clone()),
+        )?;
+        outcome
+            .note
+            .ok_or_else(|| "Schnellerfassung konnte nicht gespeichert werden.".to_string())
+    }
+
+    fn read_personal_note(&self, notebook_dir: &str) -> Result<Note, String> {
+        let path = self.abs(&format!("{notebook_dir}/schnellerfassung.md"))?;
+        if !path.is_file() {
+            return Err("Noch keine Schnellerfassung.".to_string());
+        }
+        self.read_note(&format!("{notebook_dir}/schnellerfassung.md"))
+    }
+
+    pub fn import_anki(&self, deck_dir: &str, source: &str) -> Result<usize, String> {
+        let deck = self.deck_path(deck_dir)?;
+        let file = File::open(source)
+            .map_err(|error| format!("Anki-Datei konnte nicht geöffnet werden: {error}"))?;
+        let mut archive = ZipArchive::new(file)
+            .map_err(|error| format!("Anki-Datei ist keine gültige APKG-Datei: {error}"))?;
+        let entry_name = if archive.by_name("collection.anki21").is_ok() {
+            "collection.anki21"
+        } else {
+            "collection.anki2"
+        };
+        let tmp_path = self
+            .root
+            .join(".openstudy")
+            .join(format!("tmp-anki-{}.sqlite", Uuid::new_v4()));
+        let result = (|| -> Result<usize, String> {
+            {
+                let mut entry = archive
+                    .by_name(entry_name)
+                    .map_err(|_| "In der APKG-Datei fehlt die Anki-Sammlung.".to_string())?;
+                let mut out = File::create(&tmp_path)
+                    .map_err(|error| format!("Temporäre Datei konnte nicht angelegt werden: {error}"))?;
+                std::io::copy(&mut entry, &mut out)
+                    .map_err(|error| format!("Anki-Sammlung konnte nicht entpackt werden: {error}"))?;
+            }
+            let connection = rusqlite::Connection::open_with_flags(
+                &tmp_path,
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )
+            .map_err(|error| format!("Anki-Sammlung konnte nicht geöffnet werden: {error}"))?;
+            let mut statement = connection
+                .prepare("SELECT flds FROM notes")
+                .map_err(|error| format!("Anki-Notizen konnten nicht gelesen werden: {error}"))?;
+            let rows = statement
+                .query_map([], |row| row.get::<_, String>(0))
+                .map_err(|error| format!("Anki-Notizen konnten nicht gelesen werden: {error}"))?;
+
+            let mut deck_file = self.read_deck_file(&deck);
+            let existing: std::collections::HashSet<String> = deck_file
+                .cards
+                .iter()
+                .map(|card| card.front.trim().to_lowercase())
+                .collect();
+            let now = now_iso();
+            let mut added = 0usize;
+            for row in rows.flatten() {
+                let fields: Vec<&str> = row.split('\u{1f}').collect();
+                let front = strip_html(fields.first().copied().unwrap_or(""));
+                let back = strip_html(fields.get(1).copied().unwrap_or(""));
+                if front.is_empty() || back.is_empty() || existing.contains(&front.to_lowercase()) {
+                    continue;
+                }
+                deck_file.cards.push(Flashcard {
+                    id: Uuid::new_v4().to_string(),
+                    kind: "basic".to_string(),
+                    front,
+                    back,
+                    cloze: String::new(),
+                    image: None,
+                    masks: Vec::new(),
+                    reversed: false,
+                    typed: false,
+                    suspended: false,
+                    tags: vec!["anki".to_string()],
+                    source_note: String::new(),
+                    source_text: String::new(),
+                    created: now.clone(),
+                    updated: now.clone(),
+                    reviews: 0,
+                    last_review: None,
+                    fsrs: serde_json::json!({}),
+                    history: Vec::new(),
+                });
+                added += 1;
+            }
+            if added > 0 {
+                self.write_deck_file(&deck, &deck_file)?;
+            }
+            Ok(added)
+        })();
+        let _ = fs::remove_file(&tmp_path);
+        result
+    }
+
+    pub fn import_markdown_folder(&self, course_dir: &str, source_dir: &str) -> Result<usize, String> {
+        let course_path = self.abs(course_dir)?;
+        if !course_path.join("kurs.md").is_file() {
+            return Err("Der Zielkurs wurde nicht gefunden.".to_string());
+        }
+        let source = PathBuf::from(source_dir);
+        if !source.is_dir() {
+            return Err("Der Quellordner wurde nicht gefunden.".to_string());
+        }
+        let mut added = 0usize;
+        for entry in walkdir::WalkDir::new(&source)
+            .follow_links(false)
+            .into_iter()
+            .filter_entry(|entry| !entry.file_name().to_string_lossy().starts_with('.'))
+            .filter_map(Result::ok)
+        {
+            if !entry.file_type().is_file() || added >= 200 {
+                continue;
+            }
+            let path = entry.path();
+            if path.extension().and_then(|value| value.to_str()) != Some("md") {
+                continue;
+            }
+            let raw = fs::read_to_string(path).unwrap_or_default();
+            let (yaml, body) = frontmatter::split(&raw).unwrap_or_default();
+            let title = serde_yaml_ng::from_str::<serde_yaml_ng::Value>(&yaml)
+                .ok()
+                .and_then(|value| {
+                    value
+                        .get("title")
+                        .and_then(|title| title.as_str())
+                        .map(|title| title.to_string())
+                })
+                .filter(|title| !title.trim().is_empty())
+                .unwrap_or_else(|| {
+                    path.file_stem()
+                        .map(|value| value.to_string_lossy().to_string())
+                        .unwrap_or_else(|| "Notiz".to_string())
+                });
+            let cleaned = body.trim();
+            if cleaned.is_empty() {
+                continue;
+            }
+            let note = self.create_lecture(course_dir, &title)?;
+            let outcome = self.save_note(
+                &note.path,
+                &note.meta.title,
+                cleaned,
+                Vec::new(),
+                Some(note.meta.updated.clone()),
+            )?;
+            if outcome.note.is_some() {
+                added += 1;
+            }
+        }
+        Ok(added)
     }
 
     fn entry_kind(&self, path: &Path) -> &'static str {
@@ -6664,6 +7150,149 @@ mod tests {
         assert!(vocab.tags.contains(&"vokabel".to_string()));
         assert_eq!(workspace.import_vocab_csv(&course.dir, csv_path.to_str().unwrap()).unwrap(), 0);
     }
+
+    #[test]
+    fn supports_timetable_grades_quick_capture_and_imports() {
+        let (directory, workspace) = setup();
+        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let weekday: u8 = chrono::Local::now().format("%u").to_string().parse().unwrap();
+
+        let slot = workspace
+            .add_slot(weekday, "08:00", "09:30", "Mathematik", "Frau Muster", "R101")
+            .unwrap();
+        assert_eq!(slot.start, "08:00");
+        assert!(workspace.add_slot(0, "08:00", "09:00", "X", "", "").is_err());
+        assert!(workspace.add_slot(1, "9:00", "08:00", "X", "", "").is_err());
+        assert!(workspace.add_slot(1, "08:00", "09:00", "", "", "").is_err());
+        workspace
+            .add_slot(1, "10:00", "11:30", "Physik", "", "")
+            .unwrap();
+        let slots = workspace.list_slots().unwrap();
+        assert_eq!(slots.len(), 2);
+        assert_eq!(slots[0].day, 1);
+        let overview = workspace.today_overview().unwrap();
+        assert!(overview.today_slots.iter().any(|entry| entry.subject == "Mathematik"));
+        workspace.delete_slot(&slot.id).unwrap();
+        assert_eq!(workspace.list_slots().unwrap().len(), 1);
+
+        workspace
+            .add_grade("Klausur 1", "klausur", Some(2.0), None, None, 2.0, &today, "Mathe")
+            .unwrap();
+        workspace
+            .add_grade("Test", "test", None, Some(45.0), Some(60.0), 1.0, &today, "Mathe")
+            .unwrap();
+        workspace
+            .add_grade("Mündlich", "muendlich", Some(1.0), None, None, 1.0, &today, "Mathe")
+            .unwrap();
+        assert!(workspace
+            .add_grade("Ungültig", "test", Some(7.0), None, None, 1.0, &today, "")
+            .is_err());
+        let grades = workspace.list_grades().unwrap();
+        assert_eq!(grades.len(), 3);
+        let summary = workspace.grade_summary().unwrap();
+        assert_eq!(summary.count, 3);
+        assert!((summary.average.unwrap() - 1.75).abs() < 1e-9);
+        assert!((summary.total_weight - 4.0).abs() < 1e-9);
+        workspace.delete_grade(&grades[0].id).unwrap();
+        assert_eq!(workspace.list_grades().unwrap().len(), 2);
+
+        let first = workspace.quick_capture("Erste Idee").unwrap();
+        assert!(first.path.starts_with("persoenlich/"));
+        let second = workspace.quick_capture("Zweite Idee").unwrap();
+        assert_eq!(first.path, second.path);
+        assert!(second.body.contains("Erste Idee"));
+        assert!(second.body.contains("Zweite Idee"));
+        assert!(workspace.quick_capture("   ").is_err());
+
+        // Build an Anki APKG archive with one notes table.
+        let db_path = directory.path().join("anki.sqlite");
+        {
+            let connection = rusqlite::Connection::open(&db_path).unwrap();
+            connection
+                .execute_batch("CREATE TABLE notes (flds TEXT);")
+                .unwrap();
+            connection
+                .execute(
+                    "INSERT INTO notes (flds) VALUES (?1), (?2)",
+                    rusqlite::params![
+                        "Hauptstadt von Frankreich?\u{1f}<b>Paris</b>",
+                        "Hauptstadt von Italien?\u{1f}<div>Rom</div>"
+                    ],
+                )
+                .unwrap();
+        }
+        let apkg_path = directory.path().join("deck.apkg");
+        {
+            let file = std::fs::File::create(&apkg_path).unwrap();
+            let mut writer = zip::ZipWriter::new(file);
+            writer
+                .start_file("collection.anki2", SimpleFileOptions::default())
+                .unwrap();
+            let mut db_file = std::fs::File::open(&db_path).unwrap();
+            std::io::copy(&mut db_file, &mut writer).unwrap();
+            writer.finish().unwrap();
+        }
+        let program = workspace
+            .create_program("Test", "bachelor", Some(2026), None)
+            .unwrap();
+        let semester = workspace
+            .create_semester(&program.dir, "wise", 2026, Some(1))
+            .unwrap();
+        let course = workspace
+            .create_course(&semester.dir, "Geografie", None)
+            .unwrap();
+        let added = workspace.import_anki(&course.dir, apkg_path.to_str().unwrap()).unwrap();
+        assert_eq!(added, 2);
+        let deck = workspace.read_deck(&course.dir).unwrap();
+        assert_eq!(deck.cards.len(), 2);
+        let paris = deck.cards.iter().find(|card| card.front.contains("Frankreich")).unwrap();
+        assert_eq!(paris.front, "Hauptstadt von Frankreich?");
+        assert_eq!(paris.back, "Paris");
+        assert!(paris.tags.contains(&"anki".to_string()));
+        assert_eq!(workspace.import_anki(&course.dir, apkg_path.to_str().unwrap()).unwrap(), 0);
+
+        // Markdown folder import creates one lecture per note.
+        let source_dir = directory.path().join("obsidian-export");
+        std::fs::create_dir_all(&source_dir).unwrap();
+        std::fs::write(
+            source_dir.join("algebra.md"),
+            "---\ntitle: Algebra\n---\n\nSatz und Definition.",
+        )
+        .unwrap();
+        std::fs::write(source_dir.join("analysis.md"), "Grenzwerte und Stetigkeit.").unwrap();
+        let imported = workspace
+            .import_markdown_folder(&course.dir, source_dir.to_str().unwrap())
+            .unwrap();
+        assert_eq!(imported, 2);
+        let info = workspace.scan().unwrap();
+        let lectures = &info.programs[0].semesters[0].courses[0].lectures;
+        assert_eq!(lectures.len(), 2);
+        let algebra = lectures.iter().find(|lecture| lecture.title == "Algebra").unwrap();
+        let note = workspace.read_note(&algebra.note_path).unwrap();
+        assert!(note.body.contains("Satz und Definition"));
+    }
+}
+
+fn strip_html(value: &str) -> String {
+    let mut result = String::new();
+    let mut in_tag = false;
+    for character in value.chars() {
+        match character {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ if !in_tag => result.push(character),
+            _ => {}
+        }
+    }
+    result
+        .replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .trim()
+        .to_string()
 }
 
 fn ics_escape(value: &str) -> String {

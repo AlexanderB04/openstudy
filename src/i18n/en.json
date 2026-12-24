@@ -598,7 +598,7 @@
     "open": "Open source"
   },
   "footer": {
-    "phase": "Version 1.9 · Objectives & Quiz",
+    "phase": "Version 2.0 · School & university",
     "madeFor": "For students and everyone who takes notes"
   },
   "move": {
@@ -661,7 +661,8 @@
     "noEventsHint": "Add exams and deadlines in the calendar.",
     "recentNotes": "Recently edited",
     "noNotesHint": "Your notes will appear here as soon as you write them.",
-    "footer": "Everything stored locally – no accounts, no telemetry."
+    "footer": "Everything stored locally – no accounts, no telemetry.",
+    "scheduleTitle": "Timetable today"
   },
   "calendar": {
     "title": "Calendar",
@@ -688,7 +689,27 @@
       "test": "Test",
       "abgabe": "Submission",
       "sonstiges": "Other"
-    }
+    },
+    "timetableTitle": "Timetable",
+    "weekday": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "noSlots": "No timetable lessons yet.",
+    "addSlotTitle": "Add lesson",
+    "slotDay": "Day",
+    "slotSubject": "Subject",
+    "slotSubjectPlaceholder": "e.g. Mathematics",
+    "slotStart": "Start",
+    "slotEnd": "End",
+    "slotRoom": "Room",
+    "slotTeacher": "Teacher",
+    "addSlot": "Add lesson"
   },
   "progress": {
     "title": "Progress",
@@ -703,7 +724,13 @@
     "mastered": "Mastered (stability ≥ 7 days)",
     "cards": "{{count}} cards · {{due}} due",
     "noCards": "No card yet",
-    "openNote": "Open note"
+    "openNote": "Open note",
+    "importTitle": "Imports",
+    "importSubtitle": "Reuse existing cards and notes: Anki decks (.apkg) as flashcards, Obsidian/Markdown folders as new lessons in the selected course.",
+    "importAnki": "Import Anki deck (.apkg)",
+    "importMarkdown": "Import Markdown folder",
+    "importAnkiDone": "{{value}} cards imported from Anki.",
+    "importMarkdownDone": "{{value}} notes imported."
   },
   "quiz": {
     "title": "Quiz from note",
@@ -724,5 +751,40 @@
     "subtitle": "CSV/TSV with one line per word: word;meaning;example sentence (example optional). Each word becomes a typed, reversed card.",
     "import": "Choose vocabulary file …",
     "imported": "{{value}} vocabulary items imported."
+  },
+  "quick": {
+    "open": "Quick capture (⌘⇧N)",
+    "title": "Quick capture",
+    "description": "Jot something down – saved to “Personal › Quick capture” as a Markdown file.",
+    "placeholder": "What do you want to capture?",
+    "hint": "⌘⇧N opens quick capture from anywhere in the app.",
+    "save": "Save"
+  },
+  "grades": {
+    "title": "Grade overview",
+    "subtitle": "Optional local grade overview for exams, tests, oral contributions and homework – weighted and without cloud.",
+    "average": "Avg. of {{value}} grades",
+    "totalWeight": "Weight {{value}}",
+    "empty": "No grades entered yet.",
+    "pointsShort": "points",
+    "kindLabel": "Type",
+    "gradeTitle": "Title",
+    "gradePlaceholder": "e.g. Maths exam 1",
+    "gradeValue": "Grade (1–6)",
+    "points": "Points",
+    "maxPoints": "Max. points",
+    "weight": "Weight",
+    "date": "Date",
+    "course": "Subject/course",
+    "addTitle": "Add grade",
+    "add": "Save grade",
+    "invalidNumber": "Please enter valid numbers.",
+    "kind": {
+      "klausur": "Exam",
+      "test": "Test",
+      "muendlich": "Oral",
+      "hausaufgabe": "Homework",
+      "sonstiges": "Other"
+    }
   }
 }

@@ -637,6 +637,7 @@ pub struct TodayOverview {
     pub tasks_overdue: usize,
     pub upcoming_events: Vec<AppEvent>,
     pub recent_notes: Vec<RecentNote>,
+    pub today_slots: Vec<TimetableSlot>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -650,4 +651,78 @@ pub struct StudyPlan {
     pub due_cards: u32,
     pub cards_per_day: u32,
     pub minutes_per_day: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimetableSlot {
+    pub id: String,
+    pub day: u8,
+    pub start: String,
+    pub end: String,
+    #[serde(default)]
+    pub subject: String,
+    #[serde(default)]
+    pub teacher: String,
+    #[serde(default)]
+    pub room: String,
+    #[serde(default)]
+    pub created: String,
+    #[serde(default)]
+    pub updated: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimetableFile {
+    #[serde(default)]
+    pub schema: String,
+    #[serde(default)]
+    pub slots: Vec<TimetableSlot>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GradeEntry {
+    pub id: String,
+    pub title: String,
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grade: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub points: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_points: Option<f64>,
+    #[serde(default = "default_weight")]
+    pub weight: f64,
+    #[serde(default)]
+    pub date: String,
+    #[serde(default)]
+    pub course: String,
+    #[serde(default)]
+    pub created: String,
+    #[serde(default)]
+    pub updated: String,
+}
+
+fn default_weight() -> f64 {
+    1.0
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GradesFile {
+    #[serde(default)]
+    pub schema: String,
+    #[serde(default)]
+    pub entries: Vec<GradeEntry>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GradeSummary {
+    pub average: Option<f64>,
+    pub total_weight: f64,
+    pub count: usize,
 }

@@ -44,6 +44,7 @@ type SidebarProps = {
   onSelectNote: (path: string) => void;
   onOpenSearch: () => void;
   onCreate: (target: SidebarTarget) => void;
+  onQuickCapture: () => void;
   onDelete: (target: { path: string; title: string }) => void;
   onDailyNote: (notebookDir: string) => void;
   onReorderPrograms: (dirs: string[]) => void;
@@ -455,6 +456,7 @@ export function Sidebar({
   onSelectNote,
   onOpenSearch,
   onCreate,
+  onQuickCapture,
   onDelete,
   onDailyNote,
   onReorderPrograms,
@@ -588,12 +590,12 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="px-3">
+      <div className="flex items-center gap-1.5 px-3">
         <button
           type="button"
           onClick={onOpenSearch}
           title={t("search.dialogTitle")}
-          className="flex w-full items-center gap-2 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-left text-[13px] text-muted transition-colors hover:border-accent/40 hover:text-ink"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-left text-[13px] text-muted transition-colors hover:border-accent/40 hover:text-ink"
         >
           <Search size={14} className="shrink-0" />
           <span className="flex-1 truncate">{t("search.placeholder")}</span>
@@ -601,6 +603,9 @@ export function Sidebar({
             ⌘K
           </kbd>
         </button>
+        <IconAction label={t("quick.open")} onClick={onQuickCapture}>
+          <Plus size={14} />
+        </IconAction>
       </div>
 
       <div className="mt-5 flex-1 overflow-y-auto px-3 pb-4">

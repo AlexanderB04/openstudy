@@ -2,6 +2,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import {
   CalendarDays,
   ChevronLeft,
+  Clock,
   ChevronRight,
   Download,
   Plus,
@@ -10,7 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { api, type AppEvent } from "../lib/api";
+import { api, type AppEvent, type TimetableSlot } from "../lib/api";
 
 const INPUT =
   "w-full rounded-lg border border-line bg-elevated px-3 py-2 text-[13px] outline-none transition-colors focus:border-accent";
@@ -29,6 +30,7 @@ export function CalendarPage() {
   const todayIso = toIsoDate(today);
   const [cursor, setCursor] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [events, setEvents] = useState<AppEvent[]>([]);
+  const [slots, setSlots] = useState<TimetableSlot[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -37,11 +39,23 @@ export function CalendarPage() {
   const [kind, setKind] = useState("klausur");
   const [course, setCourse] = useState("");
   const [busy, setBusy] = useState(false);
+  const [slotDay, setSlotDay] = useState("1");
+  const [slotStart, setSlotStart] = useState("08:00");
+  const [slotEnd, setSlotEnd] = useState("09:30");
+  const [slotSubject, setSlotSubject] = useState("");
+  const [slotTeacher, setSlotTeacher] = useState("");
+  const [slotRoom, setSlotRoom] = useState("");
+  const [slotBusy, setSlotBusy] = useState(false);
 
   async function load() {
     setLoading(true);
     try {
-      setEvents(await api.listEvents());
+      const [nextEvents, nextSlots] = await Promise.all([
+        api.listEvents(),
+        api.listSlots(),
+      ]);
+      setEvents(nextEvents);
+      setSlots(nextSlots);
       setError(null);
     } catch (cause) {
       setError(String(cause));
@@ -70,6 +84,41 @@ export function CalendarPage() {
       setError(String(cause));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function addSlot(event: FormEvent) {
+    event.preventDefault();
+    if (!slotSubject.trim() || slotBusy) return;
+    setSlotBusy(true);
+    setError(null);
+    try {
+      await api.addSlot(
+        Number(slotDay),
+        slotStart,
+        slotEnd,
+        slotSubject.trim(),
+        slotTeacher.trim() || null,
+        slotRoom.trim() || null,
+      );
+      setSlotSubject("");
+      setSlotTeacher("");
+      setSlotRoom("");
+      await load();
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setSlotBusy(false);
+    }
+  }
+
+  async function removeSlot(id: string) {
+    setError(null);
+    try {
+      await api.deleteSlot(id);
+      await load();
+    } catch (cause) {
+      setError(String(cause));
     }
   }
 
@@ -376,6 +425,147 @@ export function CalendarPage() {
           </section>
         </aside>
       </div>
+
+      <section className="mt-8">
+        <h2 className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted">
+          <Clock size={13} />
+          {t("calendar.timetableTitle")}
+        </h2>
+        <div className="mt-3 grid gap-5 lg:grid-cols-[1fr_340px]">
+          <div className="rounded-2xl border border-line bg-surface p-4">
+            {[1, 2, 3, 4, 5, 6, 7].map((day) => {
+              const daySlots = slots.filter((slot) => slot.day === day);
+              if (daySlots.length === 0) return null;
+              return (
+                <div key={day} className="mb-3 last:mb-0">
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wide text-muted">
+                    {t(`calendar.weekday.${day}`)}
+                  </p>
+                  <ul className="mt-1 space-y-1">
+                    {daySlots.map((slot) => (
+                      <li
+                        key={slot.id}
+                        className="flex items-center gap-3 rounded-lg border border-line bg-elevated px-3 py-2 text-[12.5px]"
+                      >
+                        <span className="w-24 shrink-0 text-[11px] font-medium text-accent">
+                          {slot.start}–{slot.end}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-medium">{slot.subject}</span>
+                        <span className="hidden shrink-0 text-[10.5px] text-muted sm:block">
+                          {[slot.room, slot.teacher].filter(Boolean).join(" · ")}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void removeSlot(slot.id)}
+                          aria-label={t("sidebar.delete")}
+                          className="text-muted hover:text-warn"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+            {slots.length === 0 && (
+              <p className="rounded-xl border border-dashed border-line px-4 py-4 text-[12.5px] text-muted">
+                {t("calendar.noSlots")}
+              </p>
+            )}
+          </div>
+
+          <form
+            onSubmit={addSlot}
+            className="space-y-2.5 rounded-2xl border border-line bg-surface p-4"
+          >
+            <h3 className="text-[13px] font-semibold">{t("calendar.addSlotTitle")}</h3>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block">
+                <span className="mb-1 block text-[11.5px] font-medium">
+                  {t("calendar.slotDay")}
+                </span>
+                <select
+                  value={slotDay}
+                  onChange={(event) => setSlotDay(event.target.value)}
+                  className={INPUT}
+                >
+                  {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+                    <option key={day} value={day}>
+                      {t(`calendar.weekday.${day}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11.5px] font-medium">
+                  {t("calendar.slotSubject")}
+                </span>
+                <input
+                  value={slotSubject}
+                  onChange={(event) => setSlotSubject(event.target.value)}
+                  placeholder={t("calendar.slotSubjectPlaceholder")}
+                  className={INPUT}
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block">
+                <span className="mb-1 block text-[11.5px] font-medium">
+                  {t("calendar.slotStart")}
+                </span>
+                <input
+                  type="time"
+                  value={slotStart}
+                  onChange={(event) => setSlotStart(event.target.value)}
+                  className={INPUT}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11.5px] font-medium">
+                  {t("calendar.slotEnd")}
+                </span>
+                <input
+                  type="time"
+                  value={slotEnd}
+                  onChange={(event) => setSlotEnd(event.target.value)}
+                  className={INPUT}
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block">
+                <span className="mb-1 block text-[11.5px] font-medium">
+                  {t("calendar.slotRoom")}
+                </span>
+                <input
+                  value={slotRoom}
+                  onChange={(event) => setSlotRoom(event.target.value)}
+                  className={INPUT}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11.5px] font-medium">
+                  {t("calendar.slotTeacher")}
+                </span>
+                <input
+                  value={slotTeacher}
+                  onChange={(event) => setSlotTeacher(event.target.value)}
+                  className={INPUT}
+                />
+              </label>
+            </div>
+            <button
+              type="submit"
+              disabled={slotBusy || !slotSubject.trim()}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-[12.5px] font-medium text-accent-ink disabled:opacity-40"
+            >
+              <Plus size={13} />
+              {t("calendar.addSlot")}
+            </button>
+          </form>
+        </div>
+      </section>
     </div>
   );
 }

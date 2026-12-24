@@ -12,6 +12,7 @@ import { NotesLanding } from "./components/NotesLanding";
 import { OrderDialog } from "./components/OrderDialog";
 import { PlaceholderView } from "./components/PlaceholderView";
 import { ProgressPage } from "./components/ProgressPage";
+import { QuickCaptureModal } from "./components/QuickCaptureModal";
 import { RoadmapPage } from "./components/RoadmapPage";
 import { SearchDialog } from "./components/SearchDialog";
 import { SettingsPage } from "./components/SettingsPage";
@@ -113,6 +114,7 @@ export default function App() {
   const [editCourse, setEditCourse] = useState<CourseNode | null>(null);
   const [editNotebook, setEditNotebook] = useState<NotebookNode | null>(null);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{
     path: string;
     title: string;
@@ -144,6 +146,14 @@ export default function App() {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setSearchOpen(true);
+      }
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.shiftKey &&
+        event.key.toLowerCase() === "n"
+      ) {
+        event.preventDefault();
+        setQuickOpen(true);
       }
     };
     window.addEventListener("keydown", handleKey);
@@ -467,6 +477,7 @@ export default function App() {
         onSelectNote={openNote}
         onOpenSearch={() => setSearchOpen(true)}
         onCreate={setDialogTarget}
+        onQuickCapture={() => setQuickOpen(true)}
         onDelete={setDeleteTarget}
         onDailyNote={(notebookDir) => void handleDailyNote(notebookDir)}
         onReorderPrograms={(dirs) => void workspace.reorderPrograms(dirs)}
@@ -516,6 +527,16 @@ export default function App() {
           info={workspace.info}
           onClose={() => setMoveOpen(false)}
           onMove={handleMoveNote}
+        />
+      )}
+
+      {quickOpen && (
+        <QuickCaptureModal
+          onClose={() => setQuickOpen(false)}
+          onSaved={(note) => {
+            void workspace.refresh();
+            openNote(note.path);
+          }}
         />
       )}
 

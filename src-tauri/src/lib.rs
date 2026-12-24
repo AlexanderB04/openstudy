@@ -118,6 +118,16 @@ pub fn run() {
             commands::course_progress,
             commands::generate_quiz,
             commands::import_vocab_csv,
+            commands::list_slots,
+            commands::add_slot,
+            commands::delete_slot,
+            commands::list_grades,
+            commands::add_grade,
+            commands::delete_grade,
+            commands::grade_summary,
+            commands::quick_capture,
+            commands::import_anki,
+            commands::import_markdown_folder,
             commands::rebuild_index,
         ])
         .run(tauri::generate_context!())

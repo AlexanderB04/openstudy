@@ -325,6 +325,38 @@ export type RecentNote = {
   updated: string | null;
 };
 
+export type TimetableSlot = {
+  id: string;
+  day: number;
+  start: string;
+  end: string;
+  subject: string;
+  teacher: string;
+  room: string;
+  created: string;
+  updated: string;
+};
+
+export type GradeEntry = {
+  id: string;
+  title: string;
+  kind: string;
+  grade: number | null;
+  points: number | null;
+  maxPoints: number | null;
+  weight: number;
+  date: string;
+  course: string;
+  created: string;
+  updated: string;
+};
+
+export type GradeSummary = {
+  average: number | null;
+  totalWeight: number;
+  count: number;
+};
+
 export type TodayOverview = {
   dueCards: number;
   dueMinutes: number;
@@ -332,6 +364,7 @@ export type TodayOverview = {
   tasksOverdue: number;
   upcomingEvents: AppEvent[];
   recentNotes: RecentNote[];
+  todaySlots: TimetableSlot[];
 };
 
 export type StudyPlan = {
@@ -781,4 +814,60 @@ export const api = {
 
   importVocabCsv: (deckDir: string, source: string) =>
     invoke<number>("import_vocab_csv", { deckDir, source }),
+
+  listSlots: () => invoke<TimetableSlot[]>("list_slots"),
+
+  addSlot: (
+    day: number,
+    start: string,
+    end: string,
+    subject: string,
+    teacher?: string | null,
+    room?: string | null,
+  ) =>
+    invoke<TimetableSlot>("add_slot", {
+      day,
+      start,
+      end,
+      subject,
+      teacher: teacher ?? null,
+      room: room ?? null,
+    }),
+
+  deleteSlot: (id: string) => invoke<void>("delete_slot", { id }),
+
+  listGrades: () => invoke<GradeEntry[]>("list_grades"),
+
+  addGrade: (args: {
+    title: string;
+    kind?: string;
+    grade?: number | null;
+    points?: number | null;
+    maxPoints?: number | null;
+    weight?: number | null;
+    date?: string | null;
+    course?: string | null;
+  }) =>
+    invoke<GradeEntry>("add_grade", {
+      title: args.title,
+      kind: args.kind ?? "sonstiges",
+      grade: args.grade ?? null,
+      points: args.points ?? null,
+      maxPoints: args.maxPoints ?? null,
+      weight: args.weight ?? null,
+      date: args.date ?? null,
+      course: args.course ?? null,
+    }),
+
+  deleteGrade: (id: string) => invoke<void>("delete_grade", { id }),
+
+  gradeSummary: () => invoke<GradeSummary>("grade_summary"),
+
+  quickCapture: (text: string) => invoke<Note>("quick_capture", { text }),
+
+  importAnki: (deckDir: string, source: string) =>
+    invoke<number>("import_anki", { deckDir, source }),
+
+  importMarkdownFolder: (courseDir: string, sourceDir: string) =>
+    invoke<number>("import_markdown_folder", { courseDir, sourceDir }),
 };

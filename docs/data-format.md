@@ -336,6 +336,60 @@ BibTeX-Dateien werden beim Import gelesen; vorhandene Schlüssel werden nicht do
 - `course` ist optional und verweist auf einen Kartenstapel (Fach/Kurs) für den Lernplaner.
 - Export und Import als `.ics` sind möglich; der Export enthält ganztägige Termine.
 
+
+## Stundenplan
+
+`stundenplan.json` im Wurzelordner speichert wiederkehrende Unterrichtsstunden:
+
+```json
+{
+  "schema": "openstudy/timetable@1",
+  "slots": [
+    {
+      "id": "…",
+      "day": 1,
+      "start": "08:00",
+      "end": "09:30",
+      "subject": "Mathematik",
+      "teacher": "Frau Muster",
+      "room": "R101"
+    }
+  ]
+}
+```
+
+- `day`: `1` (Montag) bis `7` (Sonntag); `start`/`end` im Format `HH:MM`, `end` muss nach `start` liegen.
+- Die heutigen Stunden erscheinen im „Heute“-Dashboard.
+
+## Noten
+
+`noten.json` im Wurzelordner ist optional und lokal:
+
+```json
+{
+  "schema": "openstudy/grades@1",
+  "entries": [
+    {
+      "id": "…",
+      "title": "Mathe-Klausur 1",
+      "kind": "klausur",
+      "grade": 2.0,
+      "weight": 2.0,
+      "date": "2026-12-10",
+      "course": "Mathematik"
+    }
+  ]
+}
+```
+
+- `kind`: `klausur`, `test`, `muendlich`, `hausaufgabe` oder `sonstiges`; `grade` liegt zwischen 1,0 und 6,0.
+- Alternativ können `points` und `maxPoints` angegeben werden; daraus wird eine Note abgeleitet (≥87 % → 1, ≥75 % → 2, ≥63 % → 3, ≥50 % → 4, ≥30 % → 5, sonst 6).
+- Der gewichtete Schnitt wird über `weight` berechnet.
+
+## Schnellerfassung
+
+Kurznotizen landen im Notizbuch `persoenlich/schnellerfassung/` in der Datei `schnellerfassung.md` und werden als normale Markdown-Notiz gespeichert.
+
 ## Index
 
 `.openstudy/index.sqlite` ist wegwerfbar. Tabellen (geplant):

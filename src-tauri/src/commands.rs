@@ -781,6 +781,101 @@ pub fn import_ics(state: State<'_, AppState>, source: String) -> Result<usize, S
 }
 
 #[tauri::command]
+pub fn list_slots(state: State<'_, AppState>) -> Result<Vec<TimetableSlot>, String> {
+    state.workspace()?.list_slots()
+}
+
+#[tauri::command]
+pub fn add_slot(
+    state: State<'_, AppState>,
+    day: u8,
+    start: String,
+    end: String,
+    subject: String,
+    teacher: Option<String>,
+    room: Option<String>,
+) -> Result<TimetableSlot, String> {
+    state.workspace()?.add_slot(
+        day,
+        &start,
+        &end,
+        &subject,
+        teacher.as_deref().unwrap_or(""),
+        room.as_deref().unwrap_or(""),
+    )
+}
+
+#[tauri::command]
+pub fn delete_slot(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    state.workspace()?.delete_slot(&id)
+}
+
+#[tauri::command]
+pub fn list_grades(state: State<'_, AppState>) -> Result<Vec<GradeEntry>, String> {
+    state.workspace()?.list_grades()
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub fn add_grade(
+    state: State<'_, AppState>,
+    title: String,
+    kind: Option<String>,
+    grade: Option<f64>,
+    points: Option<f64>,
+    max_points: Option<f64>,
+    weight: Option<f64>,
+    date: Option<String>,
+    course: Option<String>,
+) -> Result<GradeEntry, String> {
+    state.workspace()?.add_grade(
+        &title,
+        kind.as_deref().unwrap_or("sonstiges"),
+        grade,
+        points,
+        max_points,
+        weight.unwrap_or(1.0),
+        date.as_deref().unwrap_or(""),
+        course.as_deref().unwrap_or(""),
+    )
+}
+
+#[tauri::command]
+pub fn delete_grade(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    state.workspace()?.delete_grade(&id)
+}
+
+#[tauri::command]
+pub fn grade_summary(state: State<'_, AppState>) -> Result<GradeSummary, String> {
+    state.workspace()?.grade_summary()
+}
+
+#[tauri::command]
+pub fn quick_capture(state: State<'_, AppState>, text: String) -> Result<Note, String> {
+    state.workspace()?.quick_capture(&text)
+}
+
+#[tauri::command]
+pub fn import_anki(
+    state: State<'_, AppState>,
+    deck_dir: String,
+    source: String,
+) -> Result<usize, String> {
+    state.workspace()?.import_anki(&deck_dir, &source)
+}
+
+#[tauri::command]
+pub fn import_markdown_folder(
+    state: State<'_, AppState>,
+    course_dir: String,
+    source_dir: String,
+) -> Result<usize, String> {
+    state
+        .workspace()?
+        .import_markdown_folder(&course_dir, &source_dir)
+}
+
+#[tauri::command]
 pub fn rebuild_index(state: State<'_, AppState>) -> Result<usize, String> {
     state.workspace()?.rebuild_index()
 }

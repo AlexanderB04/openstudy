@@ -183,6 +183,34 @@ export function TodayPage({ onNavigate, onOpenNote }: TodayPageProps) {
             </button>
           </div>
 
+          {overview.todaySlots.length > 0 && (
+            <section className="mt-6">
+              <h2 className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted">
+                {t("today.scheduleTitle")}
+              </h2>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {overview.todaySlots.map((slot) => (
+                  <li
+                    key={slot.id}
+                    className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5"
+                  >
+                    <span className="shrink-0 text-[11px] font-medium text-accent">
+                      {slot.start}–{slot.end}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium">{slot.subject}</span>
+                      {(slot.room || slot.teacher) && (
+                        <span className="block truncate text-[10.5px] text-muted">
+                          {[slot.room, slot.teacher].filter(Boolean).join(" · ")}
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
