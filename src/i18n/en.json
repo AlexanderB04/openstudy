@@ -224,6 +224,16 @@
       "committed": "Changes committed.",
       "pulled": "Updated (pull).",
       "pushed": "Uploaded (push)."
+    },
+    "ai": {
+      "title": "Optional local AI",
+      "description": "AI helpers are off by default. When enabled, OpenStudy only talks to a service on your own machine (e.g. Ollama at http://localhost:11434).",
+      "on": "On",
+      "off": "Off",
+      "enable": "Allow local AI helpers (e.g. card suggestions in the card dialog)",
+      "endpoint": "Local address",
+      "model": "Model name",
+      "hint": "Only localhost/127.0.0.1 are accepted; notes never leave your machine. Every AI action is triggered individually and all features work without AI."
     }
   },
   "create": {
@@ -501,7 +511,11 @@
       "image": "Image occlusion",
       "typed": "Typed answer",
       "reversed": "Asked in reverse"
-    }
+    },
+    "aiHint": "Optional: local AI ({{model}}) suggests cards from this note – nothing is sent automatically.",
+    "aiSuggest": "AI suggestions (local)",
+    "aiBusy": "Asking local AI …",
+    "aiDone": "{{value}} suggestions from the local AI – review them before using them."
   },
   "trash": {
     "open": "Trash",
@@ -618,7 +632,7 @@
     "open": "Open source"
   },
   "footer": {
-    "phase": "Version 2.1 · Git & bundles",
+    "phase": "Version 2.2 · Local AI (optional)",
     "madeFor": "For students and everyone who takes notes"
   },
   "move": {

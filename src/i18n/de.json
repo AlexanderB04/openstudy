@@ -224,6 +224,16 @@
       "committed": "Änderungen committet.",
       "pulled": "Aktualisiert (Pull).",
       "pushed": "Hochgeladen (Push)."
+    },
+    "ai": {
+      "title": "Optionale lokale KI",
+      "description": "KI-Helfer sind standardmäßig aus. Wenn du sie aktivierst, spricht OpenStudy ausschließlich mit einem Dienst auf deinem eigenen Rechner (z. B. Ollama unter http://localhost:11434).",
+      "on": "Aktiv",
+      "off": "Aus",
+      "enable": "Lokale KI-Helfer erlauben (z. B. Kartenvorschläge im Karten-Dialog)",
+      "endpoint": "Lokale Adresse",
+      "model": "Modellname",
+      "hint": "Nur localhost/127.0.0.1 werden akzeptiert; Notizen verlassen deinen Rechner nicht. Jede KI-Aktion wird einzeln ausgelöst und ist ohne KI vollständig nutzbar."
     }
   },
   "create": {
@@ -501,7 +511,11 @@
       "image": "Bildverdeckung",
       "typed": "Getippte Antwort",
       "reversed": "Umgekehrt abgefragt"
-    }
+    },
+    "aiHint": "Optional: lokale KI ({{model}}) schlägt Karten aus dieser Notiz vor – nichts wird automatisch gesendet.",
+    "aiSuggest": "KI-Vorschläge (lokal)",
+    "aiBusy": "Frage lokale KI …",
+    "aiDone": "{{value}} Vorschläge von der lokalen KI – prüfe sie vor dem Übernehmen."
   },
   "trash": {
     "open": "Papierkorb",
@@ -618,7 +632,7 @@
     "open": "Quelle öffnen"
   },
   "footer": {
-    "phase": "Version 2.1 · Git & Bundles",
+    "phase": "Version 2.2 · Lokale KI (optional)",
     "madeFor": "Für Studierende und alle, die Notizen machen"
   },
   "move": {

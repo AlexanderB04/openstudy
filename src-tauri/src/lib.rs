@@ -1,3 +1,4 @@
+mod ai;
 mod commands;
 mod config;
 mod frontmatter;
@@ -134,6 +135,7 @@ pub fn run() {
             commands::git_commit,
             commands::git_pull,
             commands::git_push,
+            commands::ai_suggest_cards,
             commands::rebuild_index,
         ])
         .run(tauri::generate_context!())

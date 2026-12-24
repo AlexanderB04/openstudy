@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [2.2.0] – 2026-12-24
+
+### Hinzugefügt
+
+- Optionale lokale KI-Helfer (standardmäßig aus): Kartenvorschläge über einen Ollama-kompatiblen Dienst auf `localhost`/`127.0.0.1`
+- Einstellungen für lokale KI (Adresse, Modell), gespeichert unter `openstudy.ai.config` in der lokalen WebView
+- KI-Vorschläge im Karten-Dialog mit ausdrücklicher Bestätigung pro Aktion; nur lokale Adressen werden akzeptiert, alle Funktionen bleiben ohne KI nutzbar
+
 ## [2.1.0] – 2026-12-24
 
 ### Hinzugefügt
@@ -223,7 +231,8 @@ Erste vollständige Version mit allen geplanten Phasen.
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v2.2.0
 [2.1.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v2.1.0
 [2.0.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v2.0.0
 [1.9.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.9.0

@@ -1,9 +1,10 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { Archive, ArchiveRestore, FolderOpen, GitBranch, Loader2, Trash2, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, FolderOpen, GitBranch, Loader2, Sparkles, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { platformLabel, type AppInfo } from "../lib/appInfo";
 import { api, type GitStatus, type WorkspaceInfo } from "../lib/api";
+import { loadAiConfig, saveAiConfig } from "../lib/aiConfig";
 import type { Language } from "../lib/i18n";
 import type { Theme } from "../lib/theme";
 import { BackupDialog, TrashDialog } from "./DataDialogs";
@@ -49,6 +50,15 @@ export function SettingsPage({
   const [gitBusy, setGitBusy] = useState(false);
   const [gitError, setGitError] = useState<string | null>(null);
   const [gitMessage, setGitMessage] = useState<string | null>(null);
+  const [aiConfig, setAiConfig] = useState(loadAiConfig);
+
+  function updateAiConfig(patch: Partial<ReturnType<typeof loadAiConfig>>) {
+    setAiConfig((current) => {
+      const next = { ...current, ...patch };
+      saveAiConfig(next);
+      return next;
+    });
+  }
 
   async function loadGit() {
     try {
@@ -372,6 +382,71 @@ export function SettingsPage({
                   {gitError}
                 </p>
               )}
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-line bg-surface p-5">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+              <Sparkles size={16} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-[14px] font-semibold">{t("settings.ai.title")}</h2>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                    aiConfig.enabled
+                      ? "bg-accent-soft text-accent"
+                      : "border border-line text-muted"
+                  }`}
+                >
+                  {aiConfig.enabled ? t("settings.ai.on") : t("settings.ai.off")}
+                </span>
+              </div>
+              <p className="mt-0.5 max-w-lg text-[12.5px] leading-relaxed text-muted">
+                {t("settings.ai.description")}
+              </p>
+
+              <label className="mt-4 flex items-center gap-2 text-[12.5px] font-medium">
+                <input
+                  type="checkbox"
+                  checked={aiConfig.enabled}
+                  onChange={(event) => updateAiConfig({ enabled: event.target.checked })}
+                />
+                {t("settings.ai.enable")}
+              </label>
+
+              {aiConfig.enabled && (
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="mb-1 block text-[11.5px] font-medium">
+                      {t("settings.ai.endpoint")}
+                    </span>
+                    <input
+                      value={aiConfig.endpoint}
+                      onChange={(event) => updateAiConfig({ endpoint: event.target.value })}
+                      placeholder="http://localhost:11434"
+                      className="w-full rounded-lg border border-line bg-elevated px-3 py-1.5 font-mono text-[11.5px] outline-none focus:border-accent"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-[11.5px] font-medium">
+                      {t("settings.ai.model")}
+                    </span>
+                    <input
+                      value={aiConfig.model}
+                      onChange={(event) => updateAiConfig({ model: event.target.value })}
+                      placeholder="llama3.2"
+                      className="w-full rounded-lg border border-line bg-elevated px-3 py-1.5 font-mono text-[11.5px] outline-none focus:border-accent"
+                    />
+                  </label>
+                </div>
+              )}
+
+              <p className="mt-3 border-t border-line pt-3 text-[11px] leading-relaxed text-muted">
+                {t("settings.ai.hint")}
+              </p>
             </div>
           </div>
         </section>

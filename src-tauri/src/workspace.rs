@@ -4700,6 +4700,17 @@ impl Workspace {
             .map_err(|error| format!("Git konnte nicht ausgeführt werden: {error}"))
     }
 
+    pub fn ai_suggest_cards(
+        &self,
+        note_path: &str,
+        endpoint: &str,
+        model: &str,
+        count: u8,
+    ) -> Result<Vec<CardSuggestion>, String> {
+        let note = self.read_note(note_path)?;
+        crate::ai::suggest_cards(endpoint, model, &note.body, count)
+    }
+
     pub fn git_status(&self) -> Result<GitStatus, String> {
         let is_repo = self.run_git(&["rev-parse", "--is-inside-work-tree"])
             .map(|output| output.status.success())

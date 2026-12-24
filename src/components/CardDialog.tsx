@@ -1,7 +1,8 @@
-import { Sparkles } from "lucide-react";
+import { Loader2, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { api, type CardMask, type CardSuggestion, type Flashcard } from "../lib/api";
+import { loadAiConfig } from "../lib/aiConfig";
 import { Modal } from "./Modal";
 
 type CardDialogProps = {
@@ -40,6 +41,9 @@ export function CardDialog({
   const imageRef = useRef<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [aiConfig] = useState(loadAiConfig);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiStatus, setAiStatus] = useState<string | null>(null);
 
   const selectedImage = useMemo(
     () => images.find((image) => image.src === imageSrc),
@@ -147,6 +151,30 @@ export function CardDialog({
         ? Boolean(selectedImage) && masks.length > 0
         : Boolean(front.trim() && back.trim());
 
+  async function requestAi() {
+    if (aiBusy) return;
+    setAiBusy(true);
+    setAiStatus(null);
+    setError(null);
+    try {
+      const items = await api.aiSuggestCards(
+        notePath,
+        aiConfig.endpoint,
+        aiConfig.model,
+        5,
+      );
+      setSuggestions((current) => {
+        const known = new Set(current.map((item) => item.front.toLowerCase()));
+        return [...current, ...items.filter((item) => !known.has(item.front.toLowerCase()))];
+      });
+      setAiStatus(t("cards.aiDone", { value: items.length }));
+    } catch (cause) {
+      setAiStatus(String(cause));
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!canSubmit || busy) {
@@ -217,6 +245,28 @@ export function CardDialog({
             ))}
           </div>
         </div>
+
+        {aiConfig.enabled && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-elevated px-3 py-2">
+            <span className="text-[11px] text-muted">
+              {t("cards.aiHint", { model: aiConfig.model })}
+            </span>
+            <button
+              type="button"
+              disabled={aiBusy}
+              onClick={() => void requestAi()}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-1 text-[11.5px] font-medium text-accent disabled:opacity-40"
+            >
+              {aiBusy ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
+              {aiBusy ? t("cards.aiBusy") : t("cards.aiSuggest")}
+            </button>
+          </div>
+        )}
+        {aiStatus && (
+          <p className="rounded-lg border border-line bg-elevated px-3 py-2 text-[11.5px] text-muted">
+            {aiStatus}
+          </p>
+        )}
 
         {suggestions.length > 0 && kind !== "image-occlusion" && (
           <div>

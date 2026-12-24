@@ -906,6 +906,19 @@ pub fn git_push(state: State<'_, AppState>) -> Result<GitStatus, String> {
 }
 
 #[tauri::command]
+pub fn ai_suggest_cards(
+    state: State<'_, AppState>,
+    note_path: String,
+    endpoint: String,
+    model: String,
+    count: Option<u8>,
+) -> Result<Vec<CardSuggestion>, String> {
+    state
+        .workspace()?
+        .ai_suggest_cards(&note_path, &endpoint, &model, count.unwrap_or(5))
+}
+
+#[tauri::command]
 pub fn rebuild_index(state: State<'_, AppState>) -> Result<usize, String> {
     state.workspace()?.rebuild_index()
 }

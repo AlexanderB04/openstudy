@@ -894,4 +894,12 @@ export const api = {
   gitPull: () => invoke<GitStatus>("git_pull"),
 
   gitPush: () => invoke<GitStatus>("git_push"),
+
+  aiSuggestCards: (notePath: string, endpoint: string, model: string, count = 5) =>
+    invoke<CardSuggestion[]>("ai_suggest_cards", {
+      notePath,
+      endpoint,
+      model,
+      count,
+    }),
 };
