@@ -229,7 +229,7 @@ Regeln:
 
 ## Karteikarten
 
-`karten/karten.json` bündelt die Karten eines Kurses.
+`karten/karten.json` bündelt die Karten eines Kurses oder Fachs. Seit Version 1.7 wird das Schema `openstudy/cards@2` geschrieben; ältere `@1`-Dateien werden weiter gelesen und beim nächsten Speichern aktualisiert. Zusätzliche Felder: `kind` (`basic`, `cloze`, `image-occlusion`), `cloze`, `image`, `masks`, `reversed`, `typed`, `suspended` und `history` (letzte 200 Bewertungen mit `rating` und vorherigem FSRS-Zustand für „Rückgängig“).
 
 ```json
 {

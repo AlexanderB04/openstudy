@@ -441,7 +441,44 @@
     "frontPlaceholder": "What is a vector space?",
     "backPlaceholder": "A set with addition and scalar multiplication …",
     "suggestions": "Suggestions from the note",
-    "create": "Create card"
+    "create": "Create card",
+    "type": "Card type",
+    "typeBasic": "Question & answer",
+    "typeCloze": "Cloze deletion",
+    "typeTyped": "Typed answer",
+    "typeImage": "Image occlusion",
+    "clozeLabel": "Text with gaps",
+    "clozePlaceholder": "The capital of France is {{c1::Paris}}.",
+    "clozeHint": "Wrap answers in double curly braces: {{c1::answer}} or {{c1::answer::hint}}.",
+    "noImages": "This note has no images yet. Add an image to the note first.",
+    "imageLabel": "Image from the note",
+    "removeMask": "Remove area",
+    "masksHint": "{{value}} hidden areas – drag with the mouse to add rectangles. Click an area to remove it.",
+    "promptLabel": "Question / prompt (optional)",
+    "promptPlaceholder": "Which areas are hidden?",
+    "typedHint": "Type the answer and press Enter – capitalisation does not matter.",
+    "reversed": "Also ask the back side as a question",
+    "typedPlaceholder": "Type your answer …",
+    "checkAnswer": "Check answer",
+    "typedCorrect": "Correct!",
+    "typedWrong": "Not quite – compare with the solution.",
+    "occlusionRevealed": "The hidden areas are now visible.",
+    "clozeRevealed": "The gaps are now visible.",
+    "undo": "Undo",
+    "suspend": "Pause until tomorrow",
+    "shortcuts": "Space: answer · 1–4: grade",
+    "weakOpen": "Mistake log",
+    "weakTitle": "Mistake log",
+    "weakDescription": "Cards whose last rating was “Again” or “Hard”.",
+    "weakEmpty": "No mistake cards – great!",
+    "weakRefresh": "Refresh",
+    "kind": {
+      "basic": "Question & answer",
+      "cloze": "Cloze deletion",
+      "image": "Image occlusion",
+      "typed": "Typed answer",
+      "reversed": "Asked in reverse"
+    }
   },
   "trash": {
     "open": "Trash",
@@ -545,7 +582,7 @@
     "open": "Open source"
   },
   "footer": {
-    "phase": "Version 1.6 · School & university",
+    "phase": "Version 1.7 · Flashcards 2.0",
     "madeFor": "For students and everyone who takes notes"
   },
   "move": {
@@ -556,5 +593,33 @@
     "empty": "There is no other destination yet.",
     "hint": "Links to this note are updated automatically. The old folder is left clean.",
     "action": "Move"
+  },
+  "stats": {
+    "title": "Learning statistics",
+    "accuracy": "Accuracy",
+    "reviews": "Reviews",
+    "streak": "Streak",
+    "days": "{{value}} days",
+    "new": "New cards",
+    "forecast": "Forecast (7 days)",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "history": "History",
+    "noHistory": "No reviews yet.",
+    "correctShort": "correct"
+  },
+  "exam": {
+    "start": "Exam mode",
+    "setupTitle": "Exam mode",
+    "setupDescription": "Timed self-test – your FSRS schedule is not changed.",
+    "deck": "Deck",
+    "count": "Card count",
+    "minutes": "Time (minutes)",
+    "note": "Cards are drawn from the selected deck; the test is evaluated automatically when time runs out.",
+    "startNow": "Start",
+    "badge": "Exam mode · {{title}}",
+    "finishedTitle": "Exam finished",
+    "summary": "{{correct}} of {{total}} correct ({{percent}} %) in {{minutes}} minutes.",
+    "wrongCards": "Answered incorrectly ({{value}})"
   }
 }

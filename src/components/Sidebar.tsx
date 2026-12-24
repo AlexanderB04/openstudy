@@ -194,7 +194,7 @@ function SchoolSection({
         <div className="mt-3 space-y-2 px-2">
           <div className="h-3 w-2/3 animate-pulse rounded bg-elevated" />
         </div>
-      ) : !info || info.school.length === 0 ? (
+      ) : !info || (info.school ?? []).length === 0 ? (
         <div className="mt-2 rounded-lg border border-dashed border-line px-3 py-3">
           <p className="text-[12px] font-medium">{t("sidebar.noSchool")}</p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
@@ -211,7 +211,7 @@ function SchoolSection({
         </div>
       ) : (
         <div className="mt-2 space-y-3">
-          {info.school.map((program) => (
+          {(info.school ?? []).map((program) => (
             <div key={program.dir}>
               <div className="group flex items-center gap-1 rounded-md px-1 py-1">
                 <School size={14} className="shrink-0 text-accent" />

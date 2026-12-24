@@ -337,12 +337,50 @@ pub struct AnnotationFile {
     pub ink: Vec<InkStroke>,
 }
 
+fn default_card_kind() -> String {
+    "basic".to_string()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CardMask {
+    #[serde(default)]
+    pub id: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewEvent {
+    pub at: String,
+    pub rating: u32,
+    #[serde(default)]
+    pub fsrs_before: serde_json::Value,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Flashcard {
     pub id: String,
+    #[serde(default = "default_card_kind")]
+    pub kind: String,
     pub front: String,
     pub back: String,
+    #[serde(default)]
+    pub cloze: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
+    #[serde(default)]
+    pub masks: Vec<CardMask>,
+    #[serde(default)]
+    pub reversed: bool,
+    #[serde(default)]
+    pub typed: bool,
+    #[serde(default)]
+    pub suspended: bool,
     #[serde(default)]
     pub tags: Vec<String>,
     #[serde(default)]
@@ -359,6 +397,38 @@ pub struct Flashcard {
     pub last_review: Option<String>,
     #[serde(default)]
     pub fsrs: serde_json::Value,
+    #[serde(default)]
+    pub history: Vec<ReviewEvent>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DayStat {
+    pub date: String,
+    pub reviews: u32,
+    pub correct: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ForecastDay {
+    pub date: String,
+    pub due: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CardStats {
+    pub total: u32,
+    pub due: u32,
+    pub new_cards: u32,
+    pub suspended: u32,
+    pub reviews: u32,
+    pub correct: u32,
+    pub accuracy: f64,
+    pub streak_days: u32,
+    pub history: Vec<DayStat>,
+    pub forecast: Vec<ForecastDay>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

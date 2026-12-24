@@ -187,10 +187,31 @@ export type AnnotationFile = {
   ink: InkStroke[];
 };
 
+export type CardMask = {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
+export type ReviewEvent = {
+  at: string;
+  rating: number;
+  fsrsBefore: Record<string, unknown>;
+};
+
 export type Flashcard = {
   id: string;
+  kind: string;
   front: string;
   back: string;
+  cloze: string;
+  image?: string | null;
+  masks: CardMask[];
+  reversed: boolean;
+  typed: boolean;
+  suspended: boolean;
   tags: string[];
   sourceNote: string;
   sourceText: string;
@@ -199,6 +220,31 @@ export type Flashcard = {
   reviews: number;
   lastReview: string | null;
   fsrs: Record<string, unknown>;
+  history: ReviewEvent[];
+};
+
+export type DayStat = {
+  date: string;
+  reviews: number;
+  correct: number;
+};
+
+export type ForecastDay = {
+  date: string;
+  due: number;
+};
+
+export type CardStats = {
+  total: number;
+  due: number;
+  newCards: number;
+  suspended: number;
+  reviews: number;
+  correct: number;
+  accuracy: number;
+  streakDays: number;
+  history: DayStat[];
+  forecast: ForecastDay[];
 };
 
 export type FlashcardDeck = {
@@ -456,6 +502,33 @@ export const api = {
 
   listDecks: () => invoke<DeckSummary[]>("list_decks"),
 
+  createCardTyped: (
+    notePath: string,
+    args: {
+      kind?: string;
+      front: string;
+      back?: string;
+      cloze?: string;
+      image?: string | null;
+      masks?: CardMask[];
+      reversed?: boolean;
+      typed?: boolean;
+      sourceText?: string;
+    },
+  ) =>
+    invoke<Flashcard>("create_card_typed", {
+      notePath,
+      kind: args.kind ?? "basic",
+      front: args.front,
+      back: args.back ?? "",
+      cloze: args.cloze ?? "",
+      image: args.image ?? null,
+      masks: args.masks ?? [],
+      reversed: args.reversed ?? false,
+      typed: args.typed ?? false,
+      sourceText: args.sourceText ?? "",
+    }),
+
   saveCard: (
     deckDir: string,
     cardId: string,
@@ -469,6 +542,37 @@ export const api = {
       front,
       back,
       tags,
+    }),
+
+  saveCardFull: (
+    deckDir: string,
+    cardId: string,
+    args: {
+      kind: string;
+      front: string;
+      back: string;
+      cloze?: string;
+      image?: string | null;
+      masks?: CardMask[];
+      reversed?: boolean;
+      typed?: boolean;
+      suspended?: boolean;
+      tags: string[];
+    },
+  ) =>
+    invoke<Flashcard>("save_card_full", {
+      deckDir,
+      cardId,
+      kind: args.kind,
+      front: args.front,
+      back: args.back,
+      cloze: args.cloze ?? "",
+      image: args.image ?? null,
+      masks: args.masks ?? [],
+      reversed: args.reversed ?? false,
+      typed: args.typed ?? false,
+      suspended: args.suspended ?? false,
+      tags: args.tags,
     }),
 
   reviewCard: (
@@ -486,6 +590,18 @@ export const api = {
 
   deleteCard: (deckDir: string, cardId: string) =>
     invoke<void>("delete_card", { deckDir, cardId }),
+
+  moveCard: (deckDir: string, cardId: string, targetDeck: string) =>
+    invoke<Flashcard>("move_card", { deckDir, cardId, targetDeck }),
+
+  suspendCard: (deckDir: string, cardId: string, suspended: boolean) =>
+    invoke<Flashcard>("suspend_card", { deckDir, cardId, suspended }),
+
+  undoReview: (deckDir: string, cardId: string) =>
+    invoke<Flashcard>("undo_review", { deckDir, cardId }),
+
+  cardStats: (scope?: string | null) =>
+    invoke<CardStats>("card_stats", { scope: scope ?? null }),
 
   suggestCards: (notePath: string) =>
     invoke<CardSuggestion[]>("suggest_cards", { notePath }),

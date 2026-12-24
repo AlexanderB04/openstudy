@@ -1940,6 +1940,48 @@ impl Workspace {
         tags: Vec<String>,
     ) -> Result<Flashcard, String> {
         let deck = self.deck_path(deck_dir)?;
+        let existing = self
+            .read_deck_file(&deck)
+            .cards
+            .into_iter()
+            .find(|card| card.id == card_id)
+            .ok_or_else(|| "Die Karte wurde nicht gefunden.".to_string())?;
+
+        self.save_card_full(
+            deck_dir,
+            card_id,
+            &existing.kind,
+            front,
+            back,
+            &existing.cloze,
+            existing.image.as_deref(),
+            existing.masks,
+            existing.reversed,
+            existing.typed,
+            existing.suspended,
+            tags,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn save_card_full(
+        &self,
+        deck_dir: &str,
+        card_id: &str,
+        kind: &str,
+        front: &str,
+        back: &str,
+        cloze: &str,
+        image: Option<&str>,
+        masks: Vec<CardMask>,
+        reversed: bool,
+        typed: bool,
+        suspended: bool,
+        tags: Vec<String>,
+    ) -> Result<Flashcard, String> {
+        validate_card_fields(kind, front, back, cloze, image, &masks)?;
+
+        let deck = self.deck_path(deck_dir)?;
         let mut file = self.read_deck_file(&deck);
 
         let card = file
@@ -1948,12 +1990,17 @@ impl Workspace {
             .find(|card| card.id == card_id)
             .ok_or_else(|| "Die Karte wurde nicht gefunden.".to_string())?;
 
-        if front.trim().is_empty() || back.trim().is_empty() {
-            return Err("Vorder- und Rückseite dürfen nicht leer sein.".to_string());
-        }
-
+        card.kind = kind.to_string();
         card.front = front.trim().to_string();
         card.back = back.trim().to_string();
+        card.cloze = cloze.trim().to_string();
+        card.image = image
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty());
+        card.masks = masks;
+        card.reversed = reversed;
+        card.typed = typed;
+        card.suspended = suspended;
         card.tags = tags;
         card.updated = now_iso();
         let updated = card.clone();
@@ -1969,9 +2016,26 @@ impl Workspace {
         back: &str,
         source_text: &str,
     ) -> Result<Flashcard, String> {
-        if front.trim().is_empty() || back.trim().is_empty() {
-            return Err("Vorder- und Rückseite dürfen nicht leer sein.".to_string());
-        }
+        self.create_card_typed(
+            note_path, "basic", front, back, "", None, Vec::new(), false, false, source_text,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn create_card_typed(
+        &self,
+        note_path: &str,
+        kind: &str,
+        front: &str,
+        back: &str,
+        cloze: &str,
+        image: Option<&str>,
+        masks: Vec<CardMask>,
+        reversed: bool,
+        typed: bool,
+        source_text: &str,
+    ) -> Result<Flashcard, String> {
+        validate_card_fields(kind, front, back, cloze, image, &masks)?;
 
         let deck = self.deck_for_note(note_path)?;
         let mut file = self.read_deck_file(&deck);
@@ -1979,8 +2043,17 @@ impl Workspace {
 
         let card = Flashcard {
             id: Uuid::new_v4().to_string(),
+            kind: kind.to_string(),
             front: front.trim().to_string(),
             back: back.trim().to_string(),
+            cloze: cloze.trim().to_string(),
+            image: image
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty()),
+            masks,
+            reversed,
+            typed,
+            suspended: false,
             tags: Vec::new(),
             source_note: note_path.to_string(),
             source_text: source_text.trim().to_string(),
@@ -1989,6 +2062,7 @@ impl Workspace {
             reviews: 0,
             last_review: None,
             fsrs: serde_json::json!({}),
+            history: Vec::new(),
         };
 
         file.cards.push(card.clone());
@@ -2020,7 +2094,7 @@ impl Workspace {
                         due: file
                             .cards
                             .iter()
-                            .filter(|card| card_is_due(card, now))
+                            .filter(|card| !card.suspended && card_is_due(card, now))
                             .count(),
                     });
                 }
@@ -2040,7 +2114,7 @@ impl Workspace {
                         due: file
                             .cards
                             .iter()
-                            .filter(|card| card_is_due(card, now))
+                            .filter(|card| !card.suspended && card_is_due(card, now))
                             .count(),
                     });
                 }
@@ -2058,7 +2132,7 @@ impl Workspace {
                 due: file
                     .cards
                     .iter()
-                    .filter(|card| card_is_due(card, now))
+                    .filter(|card| !card.suspended && card_is_due(card, now))
                     .count(),
             });
         }
@@ -2088,9 +2162,46 @@ impl Workspace {
             .find(|card| card.id == card_id)
             .ok_or_else(|| "Die Karte wurde nicht gefunden.".to_string())?;
 
+        let previous = card.fsrs.clone();
+        let rating = fsrs
+            .get("rating")
+            .and_then(|value| value.as_u64())
+            .unwrap_or(0) as u32;
+        card.history.push(ReviewEvent {
+            at: reviewed_at.to_string(),
+            rating,
+            fsrs_before: previous,
+        });
+        if card.history.len() > 200 {
+            let overflow = card.history.len() - 200;
+            card.history.drain(0..overflow);
+        }
         card.fsrs = fsrs;
         card.reviews += 1;
         card.last_review = Some(reviewed_at.to_string());
+        card.updated = now_iso();
+        let updated = card.clone();
+
+        self.write_deck_file(&deck, &file)?;
+        Ok(updated)
+    }
+
+    pub fn undo_review(&self, deck_dir: &str, card_id: &str) -> Result<Flashcard, String> {
+        let deck = self.deck_path(deck_dir)?;
+        let mut file = self.read_deck_file(&deck);
+
+        let card = file
+            .cards
+            .iter_mut()
+            .find(|card| card.id == card_id)
+            .ok_or_else(|| "Die Karte wurde nicht gefunden.".to_string())?;
+
+        let Some(previous) = card.history.pop() else {
+            return Err("Für diese Karte gibt es keine Bewertung zum Rückgängigmachen.".to_string());
+        };
+        card.fsrs = previous.fsrs_before;
+        card.reviews = card.reviews.saturating_sub(1);
+        card.last_review = card.history.last().map(|event| event.at.clone());
         card.updated = now_iso();
         let updated = card.clone();
 
@@ -2109,6 +2220,192 @@ impl Workspace {
         }
 
         self.write_deck_file(&deck, &file)
+    }
+
+    pub fn move_card(
+        &self,
+        deck_dir: &str,
+        card_id: &str,
+        target_deck: &str,
+    ) -> Result<Flashcard, String> {
+        let source_path = self.deck_path(deck_dir)?;
+        let target_path = self.deck_path(target_deck)?;
+        if source_path == target_path {
+            return Err("Die Karte liegt bereits in diesem Stapel.".to_string());
+        }
+
+        let mut source = self.read_deck_file(&source_path);
+        let position = source
+            .cards
+            .iter()
+            .position(|card| card.id == card_id)
+            .ok_or_else(|| "Die Karte wurde nicht gefunden.".to_string())?;
+        let mut card = source.cards.remove(position);
+        card.updated = now_iso();
+
+        let mut target = self.read_deck_file(&target_path);
+        target.cards.push(card.clone());
+
+        self.write_deck_file(&source_path, &source)?;
+        self.write_deck_file(&target_path, &target)?;
+        Ok(card)
+    }
+
+    pub fn suspend_card(
+        &self,
+        deck_dir: &str,
+        card_id: &str,
+        suspended: bool,
+    ) -> Result<Flashcard, String> {
+        let deck = self.deck_path(deck_dir)?;
+        let mut file = self.read_deck_file(&deck);
+        let card = file
+            .cards
+            .iter_mut()
+            .find(|card| card.id == card_id)
+            .ok_or_else(|| "Die Karte wurde nicht gefunden.".to_string())?;
+        card.suspended = suspended;
+        card.updated = now_iso();
+        let updated = card.clone();
+        self.write_deck_file(&deck, &file)?;
+        Ok(updated)
+    }
+
+    pub fn card_stats(&self, scope: Option<&str>) -> Result<CardStats, String> {
+        let decks: Vec<PathBuf> = if let Some(scope) = scope.filter(|value| !value.trim().is_empty()) {
+            vec![self.deck_path(scope)?]
+        } else {
+            let info = self.scan()?;
+            let mut dirs = Vec::new();
+            for program in info.programs.iter().chain(info.school.iter()) {
+                for semester in &program.semesters {
+                    for course in &semester.courses {
+                        dirs.push(self.abs(&course.dir)?);
+                    }
+                }
+            }
+            for notebook in &info.notebooks {
+                dirs.push(self.abs(&notebook.dir)?);
+            }
+            dirs
+        };
+
+        let now = chrono::Utc::now();
+        let today_date = chrono::Local::now().date_naive();
+        let mut total = 0u32;
+        let mut due = 0u32;
+        let mut new_cards = 0u32;
+        let mut suspended = 0u32;
+        let mut reviews = 0u32;
+        let mut correct = 0u32;
+        let mut day_map: std::collections::BTreeMap<String, (u32, u32)> =
+            std::collections::BTreeMap::new();
+        let mut forecast_map: std::collections::BTreeMap<String, u32> =
+            std::collections::BTreeMap::new();
+        for offset in 0..7 {
+            let date = today_date + chrono::Duration::days(offset);
+            forecast_map.insert(date.format("%Y-%m-%d").to_string(), 0);
+        }
+        for deck in decks {
+            for card in self.read_deck_file(&deck).cards {
+                total += 1;
+                if card.suspended {
+                    suspended += 1;
+                    continue;
+                }
+                if card.reviews == 0 {
+                    new_cards += 1;
+                }
+                if card_is_due(&card, now) {
+                    due += 1;
+                }
+                reviews += card.reviews;
+                for event in &card.history {
+                    let date = event.at.get(0..10).unwrap_or("").to_string();
+                    let entry = day_map.entry(date).or_insert((0, 0));
+                    entry.0 += 1;
+                    if event.rating >= 3 {
+                        entry.1 += 1;
+                    }
+                }
+                let due_date = card
+                    .fsrs
+                    .get("due")
+                    .and_then(|value| value.as_str())
+                    .and_then(|value| chrono::DateTime::parse_from_rfc3339(value).ok())
+                    .map(|value| value.with_timezone(&chrono::Local).date_naive())
+                    .unwrap_or(today_date);
+                let clamped = if due_date < today_date {
+                    today_date
+                } else {
+                    due_date
+                };
+                let key = clamped.format("%Y-%m-%d").to_string();
+                if let Some(count) = forecast_map.get_mut(&key) {
+                    *count += 1;
+                }
+            }
+        }
+
+        for (_, (day_reviews, day_correct)) in &day_map {
+            let _ = day_reviews;
+            correct += *day_correct;
+        }
+        let history: Vec<DayStat> = day_map
+            .iter()
+            .rev()
+            .take(30)
+            .rev()
+            .map(|(date, (day_reviews, day_correct))| DayStat {
+                date: date.clone(),
+                reviews: *day_reviews,
+                correct: *day_correct,
+            })
+            .collect();
+        let forecast: Vec<ForecastDay> = forecast_map
+            .iter()
+            .map(|(date, count)| ForecastDay {
+                date: date.clone(),
+                due: *count,
+            })
+            .collect();
+
+        let streak_days = {
+            let mut streak = 0u32;
+            let mut cursor = if day_map.contains_key(&today_date.format("%Y-%m-%d").to_string()) {
+                today_date
+            } else {
+                today_date - chrono::Duration::days(1)
+            };
+            loop {
+                let key = cursor.format("%Y-%m-%d").to_string();
+                match day_map.get(&key) {
+                    Some((count, _)) if *count > 0 => {
+                        streak += 1;
+                        cursor -= chrono::Duration::days(1);
+                    }
+                    _ => break,
+                }
+            }
+            streak
+        };
+
+        Ok(CardStats {
+            total,
+            due,
+            new_cards,
+            suspended,
+            reviews,
+            correct,
+            accuracy: if reviews > 0 {
+                correct as f64 / reviews as f64
+            } else {
+                0.0
+            },
+            streak_days,
+            history,
+            forecast,
+        })
     }
 
     pub fn suggest_cards(&self, note_path: &str) -> Result<Vec<CardSuggestion>, String> {
@@ -2173,7 +2470,82 @@ impl Workspace {
             index += 1;
         }
 
-        suggestions.truncate(12);
+        // Markdown tables: first column is the prompt, second column the answer.
+        for i in 0..lines.len() {
+            let line = lines[i].trim();
+            if !line.starts_with('|') {
+                continue;
+            }
+            let next = lines.get(i + 1).map(|value| value.trim()).unwrap_or("");
+            if line.contains("---") || next.contains("---") {
+                continue;
+            }
+            let cells: Vec<&str> = line
+                .trim_matches('|')
+                .split('|')
+                .map(|cell| cell.trim())
+                .collect();
+            if cells.len() < 2 {
+                continue;
+            }
+            let front = clean_markdown(cells[0]);
+            let back = clean_markdown(cells[1]);
+            if front.chars().count() >= 3
+                && back.chars().count() >= 2
+                && !front.eq_ignore_ascii_case("begriff")
+                && !front.eq_ignore_ascii_case("term")
+                && seen.insert(front.clone())
+            {
+                suggestions.push(CardSuggestion {
+                    front,
+                    back: truncate_text(back, 320),
+                });
+            }
+        }
+
+        // List items of the form "Begriff: Erklärung" or "Begriff – Erklärung".
+        for line in &lines {
+            let trimmed = line.trim();
+            let Some(rest) = trimmed
+                .strip_prefix("- ")
+                .or_else(|| trimmed.strip_prefix("* "))
+            else {
+                continue;
+            };
+            let cleaned = clean_markdown(rest);
+            let pair = cleaned
+                .split_once(": ")
+                .or_else(|| cleaned.split_once(" – "))
+                .or_else(|| cleaned.split_once(" - "));
+            let Some((front, back)) = pair else {
+                continue;
+            };
+            let front = front.trim().to_string();
+            let back = back.trim().to_string();
+            if front.chars().count() >= 3
+                && front.chars().count() <= 80
+                && back.chars().count() >= 3
+                && seen.insert(front.clone())
+            {
+                suggestions.push(CardSuggestion {
+                    front,
+                    back: truncate_text(back, 320),
+                });
+            }
+        }
+
+        // Do not propose cards that already exist in the deck.
+        if let Ok(deck) = self.deck_for_note(note_path) {
+            let existing: std::collections::HashSet<String> = self
+                .read_deck_file(&deck)
+                .cards
+                .into_iter()
+                .map(|card| card.front.trim().to_lowercase())
+                .collect();
+            suggestions.retain(|item| !existing.contains(&item.front.trim().to_lowercase()));
+        }
+
+        suggestions.truncate(24);
         Ok(suggestions)
     }
 
@@ -2225,25 +2597,25 @@ impl Workspace {
 
         if !path.is_file() {
             return FlashcardDeck {
-                schema: "openstudy/cards@1".to_string(),
+                schema: "openstudy/cards@2".to_string(),
                 cards: Vec::new(),
             };
         }
 
         let Ok(raw) = fs::read_to_string(&path) else {
             return FlashcardDeck {
-                schema: "openstudy/cards@1".to_string(),
+                schema: "openstudy/cards@2".to_string(),
                 cards: Vec::new(),
             };
         };
 
         let mut file: FlashcardDeck = serde_json::from_str(&raw).unwrap_or(FlashcardDeck {
-            schema: "openstudy/cards@1".to_string(),
+            schema: "openstudy/cards@2".to_string(),
             cards: Vec::new(),
         });
 
         if file.schema.is_empty() {
-            file.schema = "openstudy/cards@1".to_string();
+            file.schema = "openstudy/cards@2".to_string();
         }
 
         file
@@ -2255,7 +2627,9 @@ impl Workspace {
             .map_err(|error| format!("Kartenordner konnte nicht angelegt werden: {error}"))?;
 
         let path = directory.join("karten.json");
-        let raw = serde_json::to_string_pretty(file)
+        let mut file = file.clone();
+        file.schema = "openstudy/cards@2".to_string();
+        let raw = serde_json::to_string_pretty(&file)
             .map_err(|error| format!("Karten konnten nicht geschrieben werden: {error}"))?;
 
         self.backup(&path)?;
@@ -3899,6 +4273,41 @@ fn migrate_studium_layout(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
+fn validate_card_fields(
+    kind: &str,
+    front: &str,
+    back: &str,
+    cloze: &str,
+    image: Option<&str>,
+    masks: &[CardMask],
+) -> Result<(), String> {
+    match kind {
+        "cloze" => {
+            let text = if cloze.trim().is_empty() { front } else { cloze };
+            if !text.contains("{{") || !text.contains("::") || !text.contains("}}") {
+                return Err(
+                    "Ein Lückentext braucht mindestens eine Lücke wie {{c1::Antwort}}."
+                        .to_string(),
+                );
+            }
+        }
+        "image-occlusion" => {
+            if image.map(|value| value.trim().is_empty()).unwrap_or(true) {
+                return Err("Für eine Bildverdeckung wird ein Bild benötigt.".to_string());
+            }
+            if masks.is_empty() {
+                return Err("Markiere mindestens einen Bereich im Bild.".to_string());
+            }
+        }
+        _ => {
+            if front.trim().is_empty() || back.trim().is_empty() {
+                return Err("Vorder- und Rückseite dürfen nicht leer sein.".to_string());
+            }
+        }
+    }
+    Ok(())
+}
+
 fn card_is_due(card: &Flashcard, now: chrono::DateTime<chrono::Utc>) -> bool {
     let Some(due) = card.fsrs.get("due").and_then(|value| value.as_str()) else {
         return true;
@@ -5137,5 +5546,177 @@ mod tests {
         let other_info = other.scan().unwrap();
         assert_eq!(other_info.school.len(), 1);
         assert_eq!(other_info.school[0].semesters.len(), 1);
+    }
+    #[test]
+    fn supports_card_types_history_stats_and_moving() {
+        let (_directory, workspace) = setup();
+        let program = workspace
+            .create_program("Test", "bachelor", Some(2026), None)
+            .unwrap();
+        let semester = workspace
+            .create_semester(&program.dir, "wise", 2026, Some(1))
+            .unwrap();
+        let course = workspace
+            .create_course(&semester.dir, "Biologie", None)
+            .unwrap();
+        let other = workspace
+            .create_course(&semester.dir, "Chemie", None)
+            .unwrap();
+        let note = workspace.create_lecture(&course.dir, "Zelle").unwrap();
+        workspace
+            .save_note(
+                &note.path,
+                "Zelle",
+                "## Aufbau\n\n| Begriff | Bedeutung |\n| --- | --- |\n| Zellkern | Steuert die Zelle |\n\n- Mitochondrium: Kraftwerk der Zelle\n",
+                Vec::new(),
+                None,
+            )
+            .unwrap();
+
+        let suggestions = workspace.suggest_cards(&note.path).unwrap();
+        assert!(suggestions.iter().any(|item| item.front == "Zellkern"));
+        assert!(suggestions.iter().any(|item| item.front == "Mitochondrium"));
+
+        let cloze = workspace
+            .create_card_typed(
+                &note.path,
+                "cloze",
+                "Die {{c1::Zelle}} ist die kleinste Einheit.",
+                "",
+                "Die {{c1::Zelle}} ist die kleinste Einheit.",
+                None,
+                Vec::new(),
+                false,
+                false,
+                "",
+            )
+            .unwrap();
+        assert_eq!(cloze.kind, "cloze");
+        let occlusion = workspace
+            .create_card_typed(
+                &note.path,
+                "image-occlusion",
+                "Beschrifte die Zelle",
+                "Zellkern",
+                "",
+                Some("bilder/zelle.png"),
+                vec![CardMask { id: "m1".to_string(), x: 0.1, y: 0.1, w: 0.2, h: 0.2 }],
+                false,
+                false,
+                "",
+            )
+            .unwrap();
+        assert_eq!(occlusion.masks.len(), 1);
+        let typed = workspace
+            .create_card_typed(
+                &note.path,
+                "basic",
+                "Hauptstadt von Frankreich?",
+                "Paris",
+                "",
+                None,
+                Vec::new(),
+                true,
+                true,
+                "",
+            )
+            .unwrap();
+        assert!(typed.typed && typed.reversed);
+
+        let invalid = workspace.create_card_typed(
+            &note.path,
+            "cloze",
+            "Ohne Lücke",
+            "",
+            "",
+            None,
+            Vec::new(),
+            false,
+            false,
+            "",
+        );
+        assert!(invalid.is_err());
+        let invalid_image = workspace.create_card_typed(
+            &note.path,
+            "image-occlusion",
+            "Bild",
+            "Antwort",
+            "",
+            Some("bilder/zelle.png"),
+            Vec::new(),
+            false,
+            false,
+            "",
+        );
+        assert!(invalid_image.is_err());
+
+        let raw = std::fs::read_to_string(
+            workspace.root().join(&course.dir).join("karten/karten.json"),
+        )
+        .unwrap();
+        assert!(raw.contains("openstudy/cards@2"));
+        assert!(raw.contains("\"kind\": \"cloze\""));
+
+        // Existing fronts are not suggested again.
+        workspace
+            .create_card(&note.path, "Zellkern", "Steuert", "")
+            .unwrap();
+        let suggestions = workspace.suggest_cards(&note.path).unwrap();
+        assert!(!suggestions.iter().any(|item| item.front == "Zellkern"));
+
+        let first: serde_json::Value = serde_json::from_str(
+            r#"{"due":"2099-12-01T08:00:00Z","stability":2.0,"difficulty":4.0,"rating":4}"#,
+        )
+        .unwrap();
+        let second: serde_json::Value = serde_json::from_str(
+            r#"{"due":"2099-12-05T08:00:00Z","stability":1.0,"difficulty":6.0,"rating":1}"#,
+        )
+        .unwrap();
+        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let reviewed = workspace
+            .review_card(&course.dir, &cloze.id, first.clone(), &format!("{today}T10:00:00+01:00"))
+            .unwrap();
+        assert_eq!(reviewed.reviews, 1);
+        assert_eq!(reviewed.history.len(), 1);
+        assert_eq!(reviewed.history[0].rating, 4);
+        workspace
+            .review_card(&course.dir, &cloze.id, second, &format!("{today}T10:05:00+01:00"))
+            .unwrap();
+        let undone = workspace.undo_review(&course.dir, &cloze.id).unwrap();
+        assert_eq!(undone.reviews, 1);
+        assert_eq!(undone.history.len(), 1);
+        assert_eq!(undone.fsrs["rating"], 4);
+        assert!(undone.fsrs["due"].as_str().unwrap().starts_with("2099-12-01"));
+        assert!(workspace.undo_review(&course.dir, &cloze.id).is_ok());
+        assert!(workspace.undo_review(&course.dir, &cloze.id).is_err());
+
+        workspace
+            .review_card(&course.dir, &cloze.id, first, &format!("{today}T11:00:00+01:00"))
+            .unwrap();
+
+        let stats = workspace.card_stats(Some(&course.dir)).unwrap();
+        assert_eq!(stats.total, 4);
+        assert_eq!(stats.reviews, 1);
+        assert_eq!(stats.correct, 1);
+        assert!((stats.accuracy - 1.0).abs() < 1e-9);
+        assert_eq!(stats.streak_days, 1);
+        assert_eq!(stats.forecast.len(), 7);
+        assert!(stats.forecast[0].due >= 3);
+
+        let moved = workspace.move_card(&course.dir, &typed.id, &other.dir).unwrap();
+        assert_eq!(moved.id, typed.id);
+        assert_eq!(workspace.read_deck(&course.dir).unwrap().cards.len(), 3);
+        assert_eq!(workspace.read_deck(&other.dir).unwrap().cards.len(), 1);
+
+        let paused = workspace.suspend_card(&course.dir, &cloze.id, true).unwrap();
+        assert!(paused.suspended);
+        let deck = workspace
+            .list_decks()
+            .unwrap()
+            .into_iter()
+            .find(|entry| entry.dir == course.dir)
+            .unwrap();
+        assert_eq!(deck.total, 3);
+        assert_eq!(deck.due, 2);
     }
 }

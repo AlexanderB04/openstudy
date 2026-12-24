@@ -441,7 +441,44 @@
     "frontPlaceholder": "Was ist ein Vektorraum?",
     "backPlaceholder": "Eine Menge mit Addition und Skalarmultiplikation …",
     "suggestions": "Vorschläge aus der Notiz",
-    "create": "Karte anlegen"
+    "create": "Karte anlegen",
+    "type": "Kartentyp",
+    "typeBasic": "Frage & Antwort",
+    "typeCloze": "Lückentext",
+    "typeTyped": "Getippte Antwort",
+    "typeImage": "Bildverdeckung",
+    "clozeLabel": "Text mit Lücken",
+    "clozePlaceholder": "Die Hauptstadt von Frankreich ist {{c1::Paris}}.",
+    "clozeHint": "Antworten in doppelte geschweifte Klammern setzen: {{c1::Antwort}} oder {{c1::Antwort::Hinweis}}.",
+    "noImages": "Diese Notiz enthält keine Bilder. Füge zuerst ein Bild in die Notiz ein.",
+    "imageLabel": "Bild aus der Notiz",
+    "removeMask": "Bereich entfernen",
+    "masksHint": "{{value}} verdeckte Bereiche – ziehe mit der Maus weitere Rechtecke auf. Klicke einen Bereich zum Entfernen an.",
+    "promptLabel": "Frage / Hinweis (optional)",
+    "promptPlaceholder": "Welche Bereiche sind verdeckt?",
+    "typedHint": "Antwort eintippen und mit Enter prüfen – Groß-/Kleinschreibung spielt keine Rolle.",
+    "reversed": "Rückseite auch als Frage abfragen",
+    "typedPlaceholder": "Antwort eingeben …",
+    "checkAnswer": "Antwort prüfen",
+    "typedCorrect": "Richtig!",
+    "typedWrong": "Nicht ganz – vergleiche mit der Lösung.",
+    "occlusionRevealed": "Die verdeckten Bereiche sind jetzt sichtbar.",
+    "clozeRevealed": "Die Lücken sind jetzt sichtbar.",
+    "undo": "Rückgängig",
+    "suspend": "Bis morgen pausieren",
+    "shortcuts": "Leertaste: Antwort · 1–4: bewerten",
+    "weakOpen": "Fehlerheft",
+    "weakTitle": "Fehlerheft",
+    "weakDescription": "Karten, deren letzte Bewertung „Nochmal“ oder „Schwer“ war.",
+    "weakEmpty": "Keine Fehlerkarten – stark!",
+    "weakRefresh": "Aktualisieren",
+    "kind": {
+      "basic": "Frage & Antwort",
+      "cloze": "Lückentext",
+      "image": "Bildverdeckung",
+      "typed": "Getippte Antwort",
+      "reversed": "Umgekehrt abgefragt"
+    }
   },
   "trash": {
     "open": "Papierkorb",
@@ -545,7 +582,7 @@
     "open": "Quelle öffnen"
   },
   "footer": {
-    "phase": "Version 1.6 · Schule & Studium",
+    "phase": "Version 1.7 · Karteikarten 2.0",
     "madeFor": "Für Studierende und alle, die Notizen machen"
   },
   "move": {
@@ -556,5 +593,33 @@
     "empty": "Es gibt noch kein anderes Ziel.",
     "hint": "Links auf diese Notiz werden automatisch angepasst. Der alte Ordner bleibt sauber zurück.",
     "action": "Verschieben"
+  },
+  "stats": {
+    "title": "Lernstatistik",
+    "accuracy": "Trefferquote",
+    "reviews": "Wiederholungen",
+    "streak": "Lernstreak",
+    "days": "{{value}} Tage",
+    "new": "Neue Karten",
+    "forecast": "Prognose (7 Tage)",
+    "today": "Heute",
+    "tomorrow": "Morgen",
+    "history": "Verlauf",
+    "noHistory": "Noch keine Wiederholungen.",
+    "correctShort": "richtig"
+  },
+  "exam": {
+    "start": "Prüfungsmodus",
+    "setupTitle": "Prüfungsmodus",
+    "setupDescription": "Zeitlich begrenzter Selbsttest – die FSRS-Planung wird dabei nicht verändert.",
+    "deck": "Stapel",
+    "count": "Kartenanzahl",
+    "minutes": "Zeit (Minuten)",
+    "note": "Die Karten werden zufällig aus dem gewählten Stapel gezogen; nach Ablauf der Zeit wird automatisch ausgewertet.",
+    "startNow": "Starten",
+    "badge": "Prüfungsmodus · {{title}}",
+    "finishedTitle": "Prüfung beendet",
+    "summary": "{{correct}} von {{total}} richtig ({{percent}} %) in {{minutes}} Minuten.",
+    "wrongCards": "Falsch beantwortet ({{value}})"
   }
 }

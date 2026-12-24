@@ -384,6 +384,109 @@ pub fn create_card(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub fn create_card_typed(
+    state: State<'_, AppState>,
+    note_path: String,
+    kind: Option<String>,
+    front: String,
+    back: Option<String>,
+    cloze: Option<String>,
+    image: Option<String>,
+    masks: Option<Vec<CardMask>>,
+    reversed: Option<bool>,
+    typed: Option<bool>,
+    source_text: Option<String>,
+) -> Result<Flashcard, String> {
+    state.workspace()?.create_card_typed(
+        &note_path,
+        kind.as_deref().unwrap_or("basic"),
+        &front,
+        back.as_deref().unwrap_or(""),
+        cloze.as_deref().unwrap_or(""),
+        image.as_deref(),
+        masks.unwrap_or_default(),
+        reversed.unwrap_or(false),
+        typed.unwrap_or(false),
+        source_text.as_deref().unwrap_or(""),
+    )
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub fn save_card_full(
+    state: State<'_, AppState>,
+    deck_dir: String,
+    card_id: String,
+    kind: String,
+    front: String,
+    back: String,
+    cloze: Option<String>,
+    image: Option<String>,
+    masks: Option<Vec<CardMask>>,
+    reversed: Option<bool>,
+    typed: Option<bool>,
+    suspended: Option<bool>,
+    tags: Vec<String>,
+) -> Result<Flashcard, String> {
+    state.workspace()?.save_card_full(
+        &deck_dir,
+        &card_id,
+        &kind,
+        &front,
+        &back,
+        cloze.as_deref().unwrap_or(""),
+        image.as_deref(),
+        masks.unwrap_or_default(),
+        reversed.unwrap_or(false),
+        typed.unwrap_or(false),
+        suspended.unwrap_or(false),
+        tags,
+    )
+}
+
+#[tauri::command]
+pub fn move_card(
+    state: State<'_, AppState>,
+    deck_dir: String,
+    card_id: String,
+    target_deck: String,
+) -> Result<Flashcard, String> {
+    state
+        .workspace()?
+        .move_card(&deck_dir, &card_id, &target_deck)
+}
+
+#[tauri::command]
+pub fn suspend_card(
+    state: State<'_, AppState>,
+    deck_dir: String,
+    card_id: String,
+    suspended: bool,
+) -> Result<Flashcard, String> {
+    state
+        .workspace()?
+        .suspend_card(&deck_dir, &card_id, suspended)
+}
+
+#[tauri::command]
+pub fn undo_review(
+    state: State<'_, AppState>,
+    deck_dir: String,
+    card_id: String,
+) -> Result<Flashcard, String> {
+    state.workspace()?.undo_review(&deck_dir, &card_id)
+}
+
+#[tauri::command]
+pub fn card_stats(
+    state: State<'_, AppState>,
+    scope: Option<String>,
+) -> Result<CardStats, String> {
+    state.workspace()?.card_stats(scope.as_deref())
+}
+
+#[tauri::command]
 pub fn read_deck(state: State<'_, AppState>, deck_dir: String) -> Result<FlashcardDeck, String> {
     state.workspace()?.read_deck(&deck_dir)
 }

@@ -18,7 +18,7 @@ export function OrderDialog({
 }) {
   const { t } = useTranslation();
   const [programs, setPrograms] = useState<ProgramRow[]>(
-    [...info.programs, ...info.school].map((program) => ({
+    [...info.programs, ...(info.school ?? [])].map((program) => ({
       dir: program.dir,
       title: program.title,
       semesters: program.semesters.map((semester) => ({

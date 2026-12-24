@@ -4,6 +4,17 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [1.7.0] – 2026-12-24
+
+### Hinzugefügt
+
+- Kartentypen: Lückentext (Cloze), Bildverdeckung, getippte Antwort und umgekehrte Abfrage (`openstudy/cards@2`)
+- Bewertungshistorie pro Karte (bis 200 Einträge), Rückgängig-Funktion und Pausieren von Karten
+- Karten verschieben, Kartenqualitäts-Hinweise und erweiterte Kartenvorschläge (Tabellen, Listenpaare, ohne Duplikate)
+- Lernstatistik mit Trefferquote, Lernstreak, Verlauf und 7-Tage-Prognose
+- Fehlerheft und Prüfungsmodus mit Zeitlimit und Auswertung
+- Tastaturkürzel im Lernmodus (Leertaste, 1–4)
+
 ## [1.6.0] – 2026-12-24
 
 ### Hinzugefügt
@@ -169,7 +180,8 @@ Erste vollständige Version mit allen geplanten Phasen.
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.7.0
 [1.6.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.6.0
 [1.5.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.5.0
 [1.4.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.4.0

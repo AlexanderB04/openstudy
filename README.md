@@ -2,7 +2,7 @@
 
 **Notizen für Schule, Studium und Alltag – lokal, offen, als Markdown.**
 
-[![Status](https://img.shields.io/badge/status-1.6-206a4f)](docs/roadmap.md)
+[![Status](https://img.shields.io/badge/status-1.7-206a4f)](docs/roadmap.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-206a4f)](LICENSE)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24c8db)](https://tauri.app)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev)
