@@ -128,6 +128,12 @@ pub fn run() {
             commands::quick_capture,
             commands::import_anki,
             commands::import_markdown_folder,
+            commands::git_status,
+            commands::git_init,
+            commands::git_set_remote,
+            commands::git_commit,
+            commands::git_pull,
+            commands::git_push,
             commands::rebuild_index,
         ])
         .run(tauri::generate_context!())

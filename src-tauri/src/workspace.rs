@@ -4692,6 +4692,167 @@ impl Workspace {
         Ok(added)
     }
 
+    fn run_git(&self, args: &[&str]) -> Result<std::process::Output, String> {
+        std::process::Command::new("git")
+            .args(args)
+            .current_dir(&self.root)
+            .output()
+            .map_err(|error| format!("Git konnte nicht ausgeführt werden: {error}"))
+    }
+
+    pub fn git_status(&self) -> Result<GitStatus, String> {
+        let is_repo = self.run_git(&["rev-parse", "--is-inside-work-tree"])
+            .map(|output| output.status.success())
+            .unwrap_or(false);
+        if !is_repo {
+            return Ok(GitStatus {
+                is_repo: false,
+                branch: String::new(),
+                remote: String::new(),
+                changes: Vec::new(),
+                ahead: 0,
+                behind: 0,
+                last_commit: String::new(),
+            });
+        }
+
+        let branch = self
+            .run_git(&["rev-parse", "--abbrev-ref", "HEAD"])
+            .ok()
+            .filter(|output| output.status.success())
+            .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
+            .unwrap_or_default();
+        let remote = self
+            .run_git(&["remote", "get-url", "origin"])
+            .ok()
+            .filter(|output| output.status.success())
+            .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
+            .unwrap_or_default();
+        let changes = self
+            .run_git(&["status", "--porcelain"])
+            .ok()
+            .filter(|output| output.status.success())
+            .map(|output| {
+                String::from_utf8_lossy(&output.stdout)
+                    .lines()
+                    .map(|line| line.trim_end().to_string())
+                    .filter(|line| !line.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let last_commit = self
+            .run_git(&["log", "-1", "--format=%h %s"])
+            .ok()
+            .filter(|output| output.status.success())
+            .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
+            .unwrap_or_default();
+        let mut ahead = 0;
+        let mut behind = 0;
+        if !remote.is_empty() {
+            if let Ok(output) = self.run_git(&["rev-list", "--left-right", "--count", "HEAD...@{u}"]) {
+                if output.status.success() {
+                    let raw = String::from_utf8_lossy(&output.stdout);
+                    let mut parts = raw.split_whitespace();
+                    ahead = parts.next().and_then(|value| value.parse().ok()).unwrap_or(0);
+                    behind = parts.next().and_then(|value| value.parse().ok()).unwrap_or(0);
+                }
+            }
+        }
+
+        Ok(GitStatus {
+            is_repo: true,
+            branch,
+            remote,
+            changes,
+            ahead,
+            behind,
+            last_commit,
+        })
+    }
+
+    pub fn git_init(&self) -> Result<GitStatus, String> {
+        if !self.git_status()?.is_repo {
+            let output = self.run_git(&["init"])?;
+            if !output.status.success() {
+                return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
+            }
+        }
+        let exclude = self.root.join(".git/info/exclude");
+        if let Some(parent) = exclude.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        let mut raw = fs::read_to_string(&exclude).unwrap_or_default();
+        if !raw.lines().any(|line| line.trim() == ".openstudy/") {
+            if !raw.is_empty() && !raw.ends_with('\n') {
+                raw.push('\n');
+            }
+            raw.push_str(".openstudy/\n");
+            let _ = fs::write(&exclude, raw);
+        }
+        self.git_status()
+    }
+
+    pub fn git_set_remote(&self, url: &str) -> Result<GitStatus, String> {
+        let url = url.trim();
+        if url.is_empty() || url.starts_with('-') || url.chars().any(|character| character.is_whitespace()) {
+            return Err("Bitte eine gültige Git-Remote-URL angeben.".to_string());
+        }
+        if !self.git_status()?.is_repo {
+            return Err("Bitte zuerst ein Git-Repository initialisieren.".to_string());
+        }
+        let has_origin = self
+            .run_git(&["remote", "get-url", "origin"])
+            .map(|output| output.status.success())
+            .unwrap_or(false);
+        let output = if has_origin {
+            self.run_git(&["remote", "set-url", "origin", url])?
+        } else {
+            self.run_git(&["remote", "add", "origin", url])?
+        };
+        if !output.status.success() {
+            return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
+        }
+        self.git_status()
+    }
+
+    pub fn git_commit(&self, message: &str) -> Result<GitStatus, String> {
+        let message = message.trim();
+        if message.is_empty() {
+            return Err("Bitte eine Commit-Nachricht angeben.".to_string());
+        }
+        if !self.git_status()?.is_repo {
+            return Err("Bitte zuerst ein Git-Repository initialisieren.".to_string());
+        }
+        let add = self.run_git(&["add", "-A"])?;
+        if !add.status.success() {
+            return Err(String::from_utf8_lossy(&add.stderr).trim().to_string());
+        }
+        let commit = self.run_git(&["commit", "-m", message])?;
+        if !commit.status.success() {
+            let stderr = String::from_utf8_lossy(&commit.stderr).to_string();
+            if !stderr.contains("nothing to commit") && !stderr.contains("nichts zu committen") {
+                return Err(stderr.trim().to_string());
+            }
+        }
+        self.git_status()
+    }
+
+    pub fn git_pull(&self) -> Result<GitStatus, String> {
+        let output = self.run_git(&["pull", "--ff-only"])?;
+        if !output.status.success() {
+            return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
+        }
+        self.git_status()
+    }
+
+    pub fn git_push(&self) -> Result<GitStatus, String> {
+        let output = self.run_git(&["push", "-u", "origin", "HEAD"])?;
+        if !output.status.success() {
+            return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
+        }
+        self.git_status()
+    }
+
     fn entry_kind(&self, path: &Path) -> &'static str {
         if path.is_file() {
             return "note";
@@ -7270,6 +7431,53 @@ mod tests {
         let algebra = lectures.iter().find(|lecture| lecture.title == "Algebra").unwrap();
         let note = workspace.read_note(&algebra.note_path).unwrap();
         assert!(note.body.contains("Satz und Definition"));
+    }
+
+    #[test]
+    fn supports_git_initialization_commit_push_and_status() {
+        let (directory, workspace) = setup();
+        assert!(!workspace.git_status().unwrap().is_repo);
+        assert!(workspace.git_commit("Ohne Repo").is_err());
+
+        let status = workspace.git_init().unwrap();
+        assert!(status.is_repo);
+        let root = workspace.root().to_path_buf();
+        for (key, value) in [("user.email", "test@example.invalid"), ("user.name", "OpenStudy Test")] {
+            let output = std::process::Command::new("git")
+                .args(["config", key, value])
+                .current_dir(&root)
+                .output()
+                .unwrap();
+            assert!(output.status.success());
+        }
+
+        workspace.quick_capture("Git-Testnotiz").unwrap();
+        workspace
+            .add_event("Git-Klausur", "2026-12-20", "klausur", "")
+            .unwrap();
+        let status = workspace.git_status().unwrap();
+        assert!(!status.changes.is_empty());
+        assert!(!status.changes.iter().any(|line| line.contains(".openstudy")));
+
+        let committed = workspace.git_commit("Notizen sichern").unwrap();
+        assert!(committed.changes.is_empty());
+        assert!(committed.last_commit.contains("Notizen sichern"));
+
+        let remote_dir = directory.path().join("remote.git");
+        let init = std::process::Command::new("git")
+            .args(["init", "--bare"])
+            .arg(&remote_dir)
+            .output()
+            .unwrap();
+        assert!(init.status.success());
+        assert!(workspace.git_set_remote("-ungueltig").is_err());
+        let status = workspace.git_set_remote(remote_dir.to_str().unwrap()).unwrap();
+        assert_eq!(status.remote, remote_dir.to_string_lossy());
+        let pushed = workspace.git_push().unwrap();
+        assert_eq!(pushed.ahead, 0);
+        assert_eq!(pushed.behind, 0);
+        let pulled = workspace.git_pull().unwrap();
+        assert_eq!(pulled.ahead, 0);
     }
 }
 

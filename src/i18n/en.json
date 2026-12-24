@@ -204,6 +204,26 @@
       "version": "Version",
       "platform": "Platform",
       "license": "Licence"
+    },
+    "git": {
+      "title": "Git versioning & sync",
+      "description": "Version your data folder with Git and optionally sync it with GitHub, GitLab or your own server. The internal .openstudy folder is excluded automatically.",
+      "notRepo": "No Git repository in this data folder yet.",
+      "init": "Initialise Git repository",
+      "defaultMessage": "Save notes",
+      "changes": "{{value}} changes",
+      "aheadBehind": "↑{{ahead}} ↓{{behind}}",
+      "remotePlaceholder": "Remote URL, e.g. git@github.com:name/notes.git",
+      "saveRemote": "Save remote",
+      "messagePlaceholder": "Commit message",
+      "commit": "Commit",
+      "pull": "Pull",
+      "push": "Push",
+      "initialized": "Git repository initialised – .openstudy/ is ignored.",
+      "remoteSaved": "Remote saved.",
+      "committed": "Changes committed.",
+      "pulled": "Updated (pull).",
+      "pushed": "Uploaded (push)."
     }
   },
   "create": {
@@ -598,7 +618,7 @@
     "open": "Open source"
   },
   "footer": {
-    "phase": "Version 2.0 · School & university",
+    "phase": "Version 2.1 · Git & bundles",
     "madeFor": "For students and everyone who takes notes"
   },
   "move": {

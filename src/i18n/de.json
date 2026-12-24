@@ -204,6 +204,26 @@
       "version": "Version",
       "platform": "Plattform",
       "license": "Lizenz"
+    },
+    "git": {
+      "title": "Git-Versionierung & Sync",
+      "description": "Versioniere deinen Datenordner mit Git und synchronisiere ihn optional mit GitHub, GitLab oder einem eigenen Server. Der interne Ordner .openstudy bleibt automatisch außen vor.",
+      "notRepo": "Noch kein Git-Repository in diesem Datenordner.",
+      "init": "Git-Repository initialisieren",
+      "defaultMessage": "Notizen sichern",
+      "changes": "{{value}} Änderungen",
+      "aheadBehind": "↑{{ahead}} ↓{{behind}}",
+      "remotePlaceholder": "Remote-URL, z. B. git@github.com:name/notizen.git",
+      "saveRemote": "Remote speichern",
+      "messagePlaceholder": "Commit-Nachricht",
+      "commit": "Committen",
+      "pull": "Pull",
+      "push": "Push",
+      "initialized": "Git-Repository initialisiert – .openstudy/ wird ignoriert.",
+      "remoteSaved": "Remote gespeichert.",
+      "committed": "Änderungen committet.",
+      "pulled": "Aktualisiert (Pull).",
+      "pushed": "Hochgeladen (Push)."
     }
   },
   "create": {
@@ -598,7 +618,7 @@
     "open": "Quelle öffnen"
   },
   "footer": {
-    "phase": "Version 2.0 · Studium & Schule",
+    "phase": "Version 2.1 · Git & Bundles",
     "madeFor": "Für Studierende und alle, die Notizen machen"
   },
   "move": {

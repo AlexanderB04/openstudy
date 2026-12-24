@@ -357,6 +357,16 @@ export type GradeSummary = {
   count: number;
 };
 
+export type GitStatus = {
+  isRepo: boolean;
+  branch: string;
+  remote: string;
+  changes: string[];
+  ahead: number;
+  behind: number;
+  lastCommit: string;
+};
+
 export type TodayOverview = {
   dueCards: number;
   dueMinutes: number;
@@ -870,4 +880,18 @@ export const api = {
 
   importMarkdownFolder: (courseDir: string, sourceDir: string) =>
     invoke<number>("import_markdown_folder", { courseDir, sourceDir }),
+
+  gitStatus: () => invoke<GitStatus>("git_status"),
+
+  gitInit: () => invoke<GitStatus>("git_init"),
+
+  gitSetRemote: (url: string) =>
+    invoke<GitStatus>("git_set_remote", { url }),
+
+  gitCommit: (message: string) =>
+    invoke<GitStatus>("git_commit", { message }),
+
+  gitPull: () => invoke<GitStatus>("git_pull"),
+
+  gitPush: () => invoke<GitStatus>("git_push"),
 };

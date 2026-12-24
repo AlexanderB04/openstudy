@@ -876,6 +876,36 @@ pub fn import_markdown_folder(
 }
 
 #[tauri::command]
+pub fn git_status(state: State<'_, AppState>) -> Result<GitStatus, String> {
+    state.workspace()?.git_status()
+}
+
+#[tauri::command]
+pub fn git_init(state: State<'_, AppState>) -> Result<GitStatus, String> {
+    state.workspace()?.git_init()
+}
+
+#[tauri::command]
+pub fn git_set_remote(state: State<'_, AppState>, url: String) -> Result<GitStatus, String> {
+    state.workspace()?.git_set_remote(&url)
+}
+
+#[tauri::command]
+pub fn git_commit(state: State<'_, AppState>, message: String) -> Result<GitStatus, String> {
+    state.workspace()?.git_commit(&message)
+}
+
+#[tauri::command]
+pub fn git_pull(state: State<'_, AppState>) -> Result<GitStatus, String> {
+    state.workspace()?.git_pull()
+}
+
+#[tauri::command]
+pub fn git_push(state: State<'_, AppState>) -> Result<GitStatus, String> {
+    state.workspace()?.git_push()
+}
+
+#[tauri::command]
 pub fn rebuild_index(state: State<'_, AppState>) -> Result<usize, String> {
     state.workspace()?.rebuild_index()
 }

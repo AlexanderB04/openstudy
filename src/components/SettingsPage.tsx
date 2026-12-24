@@ -1,9 +1,9 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { Archive, ArchiveRestore, FolderOpen, Loader2, Trash2, Upload } from "lucide-react";
-import { useState } from "react";
+import { Archive, ArchiveRestore, FolderOpen, GitBranch, Loader2, Trash2, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { platformLabel, type AppInfo } from "../lib/appInfo";
-import { api, type WorkspaceInfo } from "../lib/api";
+import { api, type GitStatus, type WorkspaceInfo } from "../lib/api";
 import type { Language } from "../lib/i18n";
 import type { Theme } from "../lib/theme";
 import { BackupDialog, TrashDialog } from "./DataDialogs";
@@ -43,6 +43,49 @@ export function SettingsPage({
   const [safetyBusy, setSafetyBusy] = useState(false);
   const [safetyMessage, setSafetyMessage] = useState<string | null>(null);
   const [safetyError, setSafetyError] = useState<string | null>(null);
+  const [git, setGit] = useState<GitStatus | null>(null);
+  const [gitUrl, setGitUrl] = useState("");
+  const [gitCommitMessage, setGitCommitMessage] = useState(t("settings.git.defaultMessage"));
+  const [gitBusy, setGitBusy] = useState(false);
+  const [gitError, setGitError] = useState<string | null>(null);
+  const [gitMessage, setGitMessage] = useState<string | null>(null);
+
+  async function loadGit() {
+    try {
+      const status = await api.gitStatus();
+      setGit(status);
+      if (status.remote) setGitUrl(status.remote);
+      setGitError(null);
+    } catch (cause) {
+      setGitError(String(cause));
+    }
+  }
+
+  useEffect(() => {
+    void loadGit();
+  }, []);
+
+  async function runGitAction(action: "init" | "remote" | "commit" | "pull" | "push") {
+    setGitBusy(true);
+    setGitError(null);
+    setGitMessage(null);
+    try {
+      let status: GitStatus;
+      if (action === "init") status = await api.gitInit();
+      else if (action === "remote") status = await api.gitSetRemote(gitUrl.trim());
+      else if (action === "commit") status = await api.gitCommit(gitCommitMessage.trim());
+      else if (action === "pull") status = await api.gitPull();
+      else status = await api.gitPush();
+      setGit(status);
+      if (status.remote) setGitUrl(status.remote);
+      const key = { init: "initialized", remote: "remoteSaved", commit: "committed", pull: "pulled", push: "pushed" }[action];
+      setGitMessage(t(`settings.git.${key}`));
+    } catch (cause) {
+      setGitError(String(cause));
+    } finally {
+      setGitBusy(false);
+    }
+  }
 
   async function exportWorkspace() {
     setSafetyBusy(true);
@@ -223,6 +266,114 @@ export function SettingsPage({
               {error}
             </p>
           )}
+        </section>
+
+        <section className="rounded-2xl border border-line bg-surface p-5">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+              <GitBranch size={16} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[14px] font-semibold">{t("settings.git.title")}</h2>
+              <p className="mt-0.5 max-w-lg text-[12.5px] leading-relaxed text-muted">
+                {t("settings.git.description")}
+              </p>
+
+              {!git ? (
+                <div className="mt-3 h-10 animate-pulse rounded-lg bg-elevated" />
+              ) : !git.isRepo ? (
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={gitBusy}
+                    onClick={() => void runGitAction("init")}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[12px] font-medium text-accent-ink disabled:opacity-40"
+                  >
+                    {gitBusy ? <Loader2 size={13} className="animate-spin" /> : <GitBranch size={13} />}
+                    {t("settings.git.init")}
+                  </button>
+                  <span className="text-[11px] text-muted">{t("settings.git.notRepo")}</span>
+                </div>
+              ) : (
+                <div className="mt-4 space-y-3">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-muted">
+                    <span className="rounded-md border border-line bg-elevated px-2 py-0.5 font-mono text-[11px] text-ink">
+                      {git.branch || "HEAD"}
+                    </span>
+                    <span>{t("settings.git.changes", { value: git.changes.length })}</span>
+                    {git.remote && (
+                      <span>{t("settings.git.aheadBehind", { ahead: git.ahead, behind: git.behind })}</span>
+                    )}
+                    {git.lastCommit && <span className="truncate">↳ {git.lastCommit}</span>}
+                  </div>
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      value={gitUrl}
+                      onChange={(event) => setGitUrl(event.target.value)}
+                      placeholder={t("settings.git.remotePlaceholder")}
+                      className="min-w-0 flex-1 rounded-lg border border-line bg-elevated px-3 py-1.5 text-[12px] outline-none focus:border-accent"
+                    />
+                    <button
+                      type="button"
+                      disabled={gitBusy || !gitUrl.trim()}
+                      onClick={() => void runGitAction("remote")}
+                      className="shrink-0 rounded-lg border border-line bg-elevated px-3 py-1.5 text-[12px] font-medium disabled:opacity-40"
+                    >
+                      {t("settings.git.saveRemote")}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      value={gitCommitMessage}
+                      onChange={(event) => setGitCommitMessage(event.target.value)}
+                      placeholder={t("settings.git.messagePlaceholder")}
+                      className="min-w-0 flex-1 rounded-lg border border-line bg-elevated px-3 py-1.5 text-[12px] outline-none focus:border-accent"
+                    />
+                    <button
+                      type="button"
+                      disabled={gitBusy || !gitCommitMessage.trim()}
+                      onClick={() => void runGitAction("commit")}
+                      className="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-[12px] font-medium text-accent-ink disabled:opacity-40"
+                    >
+                      {t("settings.git.commit")}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={gitBusy || !git.remote}
+                      onClick={() => void runGitAction("pull")}
+                      className="rounded-lg border border-line bg-elevated px-3 py-1.5 text-[12px] font-medium disabled:opacity-40"
+                    >
+                      {t("settings.git.pull")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={gitBusy || !git.remote}
+                      onClick={() => void runGitAction("push")}
+                      className="rounded-lg border border-line bg-elevated px-3 py-1.5 text-[12px] font-medium disabled:opacity-40"
+                    >
+                      {t("settings.git.push")}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {gitMessage && (
+                <p className="mt-3 rounded-lg border border-accent/30 bg-accent-soft px-3 py-2 text-[11.5px]">
+                  {gitMessage}
+                </p>
+              )}
+              {gitError && (
+                <p className="mt-3 whitespace-pre-wrap rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[11.5px] text-warn">
+                  {gitError}
+                </p>
+              )}
+            </div>
+          </div>
         </section>
 
         <section className="rounded-2xl border border-line bg-surface p-5">

@@ -726,3 +726,15 @@ pub struct GradeSummary {
     pub total_weight: f64,
     pub count: usize,
 }
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GitStatus {
+    pub is_repo: bool,
+    pub branch: String,
+    pub remote: String,
+    pub changes: Vec<String>,
+    pub ahead: u32,
+    pub behind: u32,
+    pub last_commit: String,
+}

@@ -4,6 +4,20 @@ Alle nennenswerten Änderungen an OpenStudy. Format angelehnt an [Keep a Changel
 
 ## [Unreleased]
 
+## [2.1.0] – 2026-12-24
+
+### Hinzugefügt
+
+- Git-Versionierung in den Einstellungen: Repository initialisieren, Remote setzen, committen, pullen, pushen und Status anzeigen
+- Automatischer Ausschluss von `.openstudy/` in `.git/info/exclude` beim Initialisieren
+- macOS-App- und DMG-Bundle (Debug/Ad-hoc) erfolgreich gebaut
+
+### Offen
+
+- Signierung/Notarisierung mit Developer ID (benötigt Apple-Developer-Zugang)
+- Mobile Begleit-App und verschlüsselter Cloud-Sync (benötigen Mobile-SDK bzw. Sync-Dienst)
+- Windows-/Linux-Bundles (im CI-Release-Workflow vorgesehen, lokal auf macOS nicht baubar)
+
 ## [2.0.0] – 2026-12-24
 
 ### Hinzugefügt
@@ -209,7 +223,8 @@ Erste vollständige Version mit allen geplanten Phasen.
 - Projekt-Dokumentation: Vision, Roadmap, Architektur, Datenformat, User Stories, ADRs
 - GitHub-Vorlagen für Issues und Pull Requests, CI für Frontend und Rust
 
-[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/AlexanderB04/openstudy/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v2.1.0
 [2.0.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v2.0.0
 [1.9.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.9.0
 [1.8.0]: https://github.com/AlexanderB04/openstudy/releases/tag/v1.8.0
